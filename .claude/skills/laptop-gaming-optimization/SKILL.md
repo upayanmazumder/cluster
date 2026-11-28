@@ -1,11 +1,11 @@
 ---
 name: laptop-gaming-optimization
-description: Tune laptop games for stable FPS and clean image quality. Covers Radeon 780M, Hyprland, Quickshell/Illogical Impulse, hyprglass, Windows dual boot, and game-specific presets.
+description: Tune laptop games for stable FPS, clean image quality, and device-specific audio. Covers Radeon 780M, Hyprland/Quickshell, game modes, and Windows dual boot.
 ---
 
 # Laptop gaming optimization
 
-Use this skill for game settings, FPS, frame pacing, antialiasing, upscaling, display sizing, and rendering faults on this workstation.
+Use this skill for game graphics, frame pacing, display sizing, rendering faults, game audio, and device switching on this workstation.
 This is workstation guidance, not a Kubernetes deployment procedure.
 Do not change cluster resources to tune a local game.
 
@@ -13,8 +13,9 @@ Do not change cluster resources to tune a local game.
 
 1. Read [hardware and operating systems](references/machine.md).
 2. Read the relevant entry in [Linux game presets and evidence](references/games.md).
-3. For GTA V, read [Windows and GTA V](references/windows-gta-v.md).
-4. Recheck the running system and game configuration before applying historical values.
+3. For game audio, device switching, or GameMode interactions, read [Linux audio policy](references/audio.md).
+4. For GTA V, read [Windows and GTA V](references/windows-gta-v.md).
+5. Recheck the running system and game configuration before applying historical values.
 
 The owner prioritizes clean edges and good image quality alongside smooth frame rates.
 The requested range is roughly 60–120 FPS where the hardware permits it.
