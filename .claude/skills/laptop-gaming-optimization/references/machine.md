@@ -182,7 +182,9 @@ RDR2 retains a direct Steam launch with explicit MangoHud limiter override.
 
 All seven installed Steam games have reviewed launch options in dotfiles `scripts/gaming/launch-options.json`.
 Native in-game limiters remain authoritative for RDR2, BeamNG, KSP, and Max Payne 2.
-CS2 overrides the global MangoHud cap to target 120 FPS without changing VSync.
+CS2 targets 120 FPS through MangoHud, with VSync off.
+Its per-game SDL3 Wayland override and CS2-only fullscreen rule avoid the observed XWayland scaling failure.
+The repaired rendering target is 1680×1050. The desktop remains at its native mode and scale.
 Max Payne 3 and Red Dead Redemption retain the 60 FPS MangoHud default.
 Red Dead Redemption still has a pending Steam update.
 The separate Trespasser desktop entry selects the existing `trespasser-11` prefix and preserves its renderer's own cap.
