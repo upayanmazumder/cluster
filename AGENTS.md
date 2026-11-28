@@ -91,7 +91,7 @@ Workloads use two deployment patterns:
 | `docs/` | Architecture, runbooks, and disaster recovery procedures |
 | `changelog/` | Append-only changelog entries split by month |
 | `scripts/` | Local verification scripts for CI parity |
-| `.claude/skills/` | Operational task playbooks |
+| `.claude/skills/` | Operational playbooks and separate workstation guidance |
 | `.claude/agents/` | Sub-agent definitions for common workflows |
 
 ## Operational Skills
@@ -106,6 +106,15 @@ Use operational skills located in `.claude/skills/`:
 | `cluster-state` | Live topology, application inventory, and project map |
 | `cluster-validation` | Local validation scripts and pre-commit checks |
 | `secrets-tls` | Secrets policy, SOPS usage, and TLS certificate reference |
+
+## Workstation Skills
+
+Use [laptop-gaming-optimization](.claude/skills/laptop-gaming-optimization/SKILL.md) for local gaming performance and image quality.
+It includes this Radeon 780M laptop's hardware, Linux game presets, diagnostic evidence, and Windows dual-boot guidance for GTA V.
+Read its linked references before recommending or applying settings.
+Treat saved presets as starting points, not measured frame-rate guarantees.
+This skill does not authorize cluster, boot, driver, account, or security changes.
+
 
 ## Sub-Agents
 
