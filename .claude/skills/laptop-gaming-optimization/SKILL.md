@@ -137,11 +137,14 @@ Do not downgrade drivers, erase caches, or install graphics mods as an unexplain
 
 ## Instrumentation and persistence
 
-For Steam games, the recorded MangoHud launch option is:
+The baseline Steam launch option requests both GameMode and MangoHud:
 
 ```text
-mangohud %command%
+gamemoderun mangohud %command%
 ```
+
+Use the game-specific options in dotfiles `scripts/gaming/launch-options.json` instead of applying the baseline indiscriminately.
+They retain shared HUD settings while overriding its limiter for CS2 and games with their own frame caps.
 
 The local overlay toggle is Right Shift + F12.
 Check actual injection and visible output instead of assuming the launcher applied it.

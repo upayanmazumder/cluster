@@ -27,7 +27,7 @@ Saved target:
 - `graphics/fsr2Sharpen = 0.300000`.
 - Ultra textures, 8× anisotropic filtering, reduced shadows, reflections, grass distance, water physics, and volumetrics.
 - HDR, motion blur, MSAA, FXAA, and tree tessellation disabled.
-- Steam launch option `mangohud %command%`, without the generic gamescope wrapper.
+- Steam launch option `MANGOHUD_CONFIG=read_cfg,fps_limit=0 gamemoderun mangohud %command%`, without the generic wrapper or another scaling layer.
 
 Quality escalation: test 1920×1200 with FSR Quality only after obtaining a gameplay baseline.
 It raises the internal rendering target from approximately 960×600 to 1280×800.

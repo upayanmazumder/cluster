@@ -121,7 +121,7 @@ Do not kill Quickshell or install competing opacity rules for this purpose.
 
 **Feral GameMode** is the separate performance service invoked through `gamemoderun`.
 The installed version was 1.8.2, and its status was inactive during inspection.
-`~/.config/gamemode.ini` requests high AMD GPU performance, renicing, and screensaver inhibition.
+`~/.config/gamemode.ini` requests renicing and screensaver inhibition. Its ineffective user-directory GPU stanza was removed during the audio task.
 Its custom hooks select the performance power profile on entry and balanced on exit.
 These are configured actions, not proof that every hook works or that every game activates the service.
 The exit hook selects balanced rather than restoring an arbitrary previous profile.
@@ -176,9 +176,21 @@ Check the live file before quoting its cap or shortcut.
 Simply starting Steam with a new environment does not prove an already-running client changed a game's launch environment.
 
 The existing `~/Scripts/bin/game-launch` wrapper points into dotfiles.
-It adds gamescope spatial FSR around a 1440×900 game image.
-Do not combine it blindly with a game's own temporal reconstruction.
-RDR2 uses direct Steam launch with MangoHud instead.
+It now requests GameMode and MangoHud without forcing gamescope, spatial FSR, or a resolution.
+The former forced 1440×900-to-panel scaling path was removed to avoid duplicating native reconstruction.
+RDR2 retains a direct Steam launch with explicit MangoHud limiter override.
+
+All seven installed Steam games have reviewed launch options in dotfiles `scripts/gaming/launch-options.json`.
+Native in-game limiters remain authoritative for RDR2, BeamNG, KSP, and Max Payne 2.
+CS2 overrides the global MangoHud cap to target 120 FPS without changing VSync.
+Max Payne 3 and Red Dead Redemption retain the 60 FPS MangoHud default.
+Red Dead Redemption still has a pending Steam update.
+The separate Trespasser desktop entry selects the existing `trespasser-11` prefix and preserves its renderer's own cap.
+These settings do not configure Windows GTA V or prove measured gameplay performance.
+
+Right Shift + F12 toggles the HUD. Left Shift + F2 records a 30-second local sample.
+Logs stay in private `~/.local/state/MangoHud`, with uploads disabled.
+Both 64-bit and 32-bit overlay and GameMode packages were already installed.
 
 Steam's `userdata/*/config/localconfig.vdf` contains private account material.
 Read only the necessary game record.
