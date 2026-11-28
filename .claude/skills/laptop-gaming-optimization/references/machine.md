@@ -26,26 +26,110 @@ Native 2880×1800 rendering is expensive for this integrated GPU.
 Neither resolution guarantees 60 FPS.
 Avoid 16:9 stretching on this 16:10 panel.
 
-## Linux environment
+## Linux desktop stack
 
-The observed environment was CachyOS, Linux 7.3.6-2-cachyos, Hyprland on Wayland, and the amdgpu kernel driver.
-The RADV/Mesa version observed during RDR2 diagnosis was 26.3.1-5.
-These versions are diagnostic history, not required versions to install.
+The active session was inspected again on 2026-11-28.
+These are observations, not versions or appearance settings to impose on another installation.
+
+| Role | Active component |
+| --- | --- |
+| Distribution and kernel | CachyOS, Linux 7.3.6-2-cachyos |
+| Session starter | SDDM starts `start-hyprland` |
+| Wayland compositor | Hyprland 0.57.2 |
+| Desktop shell runtime | Quickshell 0.3.2, process `qs -c ii` |
+| Active shell configuration | Illogical Impulse, panel family `ii` |
+| Glass integration | Nothing Liquid, with the loaded `hyprglass` plugin |
+| Login and interactive shell | fish |
+| X11 compatibility | XWayland 24.1.15 |
+| Graphics driver | amdgpu kernel driver and RADV/Mesa 26.3.1-5 |
+
+Hyprland, Quickshell, and fish have different roles.
+Quickshell draws the desktop panels and controls. It is not the compositor.
+The shell supports a separate Waffle panel family, but `ii` was selected during inspection.
+Theme names in unrelated application files do not identify the active desktop shell.
 Steam used Proton Experimental for RDR2.
 Other games can use native Linux builds, different Proton versions, or existing compatibility plugins.
 
-Observed monitor state:
+### Configuration ownership and load order
 
-- 2880×1800 at approximately 120 Hz.
-- Compositor scale 1.5.
-- Adaptive refresh capable, but VRR disabled in the active compositor state.
-- SDR output with an sRGB management preset.
-- HDR disabled in the compositor.
+- `~/.config/hypr/hyprland.lua` is the Lua entry point.
+- It loads the framework's `hyprland.*` modules before the corresponding `custom.*` overrides.
+- `custom/general.lua` sets the 1.5 monitor scale and loads `custom/liquidglass.lua`.
+- Optional monitor/workspace files and `hyprland.shellOverrides.main` load later.
+- The upstream desktop base is the end-4/dots-hyprland-derived configuration.
+- Keep persistent local overrides under `~/.config/hypr/custom/`, rather than editing framework defaults.
+- `~/.config/quickshell/ii/shell.qml` loads `services/LiquidGlass.qml`.
+- `~/.config/illogical-impulse/config.json` stores the selected panel family and glass preferences.
+- `~/.local/lib/nothing-liquid/hyprglass.so` supplies compositor glass.
+- The shell writes `~/.local/state/quickshell/user/generated/liquidglass.lua`.
+- `custom/liquidglass.lua` reads that generated state and applies plugin settings and window opacity.
+
+Do not edit the generated Lua file as the persistent source of truth.
+The shell can overwrite it during preference changes.
+Its service also applies changes through Hyprland's Lua interface.
+Do not add legacy `.conf` syntax or X11 compositor workarounds to this Lua/Wayland setup.
+
+### Display and presentation snapshot
+
+| Setting | Observed value |
+| --- | --- |
+| Physical output | eDP-1, 2880×1800 at approximately 120.001 Hz |
+| Compositor scale | 1.5 |
+| Logical desktop size | 1920×1200 |
+| HDR and color mode | SDR, sRGB preset, XRGB8888, HDR disabled |
+| VRR | Capable at 48–120 Hz, currently disabled with `misc:vrr = 0` |
+| Direct scanout | Disabled with `render:direct_scanout = 0` |
+| Tearing permission | `general:allow_tearing = true`, but not actively tearing during inspection |
+| XWayland scaling | `xwayland:force_zero_scaling = true` |
+| X11 DPI resource | `Xft.dpi = 144` |
+| Animations | Enabled |
+| Built-in blur option | Enabled, with per-window rules able to suppress it |
+
+The logical desktop size is not proof of a game's output or internal rendering resolution.
+XWayland windows, fullscreen presentation, game output, and FSR reconstruction can use different coordinate sizes.
+Read the game or renderer rather than inferring GPU workload from logical window dimensions.
+Steam has a configured UI scaling hint of 1.5.
+That hint and the X11 DPI resource are UI settings, not game rendering scales.
+
+The framework includes immediate-presentation rules for Steam game classes and some game titles.
+Global tearing permission does not prove that a particular game actually tears.
+Check the current monitor's blocking reasons and the game's synchronization state.
+VRR capability, direct scanout eligibility, and effective activation are also separate observations.
+Built-in `no_blur` window rules do not establish that the separate glass plugin is disabled.
 
 Keep game HDR disabled until the entire HDR presentation path is verified.
 EDID HDR support alone does not establish working HDR output.
-Do not impose compositor, power, or driver changes globally as part of one game's preset.
+Do not enable VRR, direct scanout, or tearing globally merely to complete a game preset.
 Use the charger and inspect thermal behavior during sustained gameplay.
+
+### Two different game modes
+
+**Quickshell's Game mode** controls desktop presentation.
+Its quick toggle changes Hyprland animations, shadows, blur, gaps, borders, rounding, and tearing permission.
+`Appearance.qml` detects that mode through the compositor's `animations:enabled` option.
+The glass service follows this state, disables shell and window glass, and forces window opacity to 1.0.
+Disabling animations manually can therefore also activate the shell's game-mode behavior.
+
+The inspected mode was off: animations and glass were enabled.
+The user's normal opacity preferences were active 0.94, inactive 0.92, and fullscreen 0.90.
+Fullscreen alone does not force opaque presentation in this configuration.
+These preferences are intentional appearance settings, not a demonstrated configuration error.
+Do not change the game's gamma or HDR to compensate for compositor transparency.
+For a clean performance or image-quality comparison, use the existing shell Game mode and verify its effective state.
+Restore the owner's prior mode after a temporary test.
+Do not kill Quickshell or install competing opacity rules for this purpose.
+
+**Feral GameMode** is the separate performance service invoked through `gamemoderun`.
+The installed version was 1.8.2, and its status was inactive during inspection.
+`~/.config/gamemode.ini` requests high AMD GPU performance, renicing, and screensaver inhibition.
+Its custom hooks select the performance power profile on entry and balanced on exit.
+These are configured actions, not proof that every hook works or that every game activates the service.
+The exit hook selects balanced rather than restoring an arbitrary previous profile.
+Quickshell's toggle does not itself invoke Feral GameMode.
+Likewise, MangoHud activation does not establish either game mode is active.
+
+Hyprland reported no configuration errors during this inspection.
+No compositor, display, glass, driver, or power setting changed during this context correction.
 
 ## Windows dual boot
 

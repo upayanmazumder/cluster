@@ -1,6 +1,6 @@
 ---
 name: laptop-gaming-optimization
-description: Tune laptop games for stable FPS and clean image quality. Covers this Radeon 780M laptop, Linux/Hyprland, Windows dual boot, RDR2, BeamNG, CS2, Max Payne, KSP, Trespasser, and GTA V.
+description: Tune laptop games for stable FPS and clean image quality. Covers Radeon 780M, Hyprland, Quickshell/Illogical Impulse, hyprglass, Windows dual boot, and game-specific presets.
 ---
 
 # Laptop gaming optimization
@@ -40,14 +40,15 @@ Never report the panel refresh rate as the game's FPS.
 
 1. Identify the OS, game edition, renderer, launcher, and active profile.
 2. Inspect connected displays, native resolution, refresh rate, scaling, and adaptive refresh.
-3. Check charger status, memory pressure, temperatures, and active FPS instrumentation.
-4. Preserve a timestamped recovery copy before editing configuration.
-5. Close the target game before editing its files.
-6. Change one performance mechanism at a time when diagnosing a fault.
-7. Start the game through its normal launcher.
-8. Confirm settings in the actual game surface or renderer log.
-9. Measure a short, repeatable gameplay segment without concurrent games.
-10. Record the tested OS, game version, renderer, settings, and result.
+3. Identify the active Quickshell configuration, glass plugin, and both game-mode states.
+4. Check charger status, memory pressure, temperatures, and active FPS instrumentation.
+5. Preserve a timestamped recovery copy before editing configuration.
+6. Close the target game before editing its files.
+7. Change one performance mechanism at a time when diagnosing a fault.
+8. Start the game through its normal launcher.
+9. Confirm settings in the actual game surface or renderer log.
+10. Measure a short, repeatable gameplay segment without concurrent games.
+11. Record the tested OS, game version, renderer, settings, and result.
 
 Ask before closing unrelated applications or interrupting unsaved gameplay.
 Do not terminate a game forcibly to simplify configuration changes.
@@ -61,6 +62,8 @@ Do not make configuration files read-only to conceal an unexplained reset.
 Keep the panel's 16:10 aspect ratio unless the game requires another ratio.
 A lower-resolution window does not automatically become a correctly scaled fullscreen image.
 Confirm the image fills the intended display area.
+The 1.5 compositor scale gives a 1920×1200 logical desktop on this panel.
+That logical size does not identify a game's physical output or internal render size.
 
 **Temporal upscaling:** prefer the game's built-in FSR where suitable.
 It uses motion and prior frames to reconstruct detail from a lower internal resolution.
@@ -103,6 +106,15 @@ Check every layer before diagnosing a cap: game, plugin, MangoHud, compositor, a
 MangoHud's current global configuration can cap games at 60 FPS when the overlay is active.
 Do not change that global cap to tune one game.
 Use a reviewed per-game configuration when a different cap is appropriate.
+
+Use the desktop's existing presentation controls rather than a competing compositor workaround.
+This machine runs Hyprland with Quickshell's Illogical Impulse shell and the Nothing Liquid/hyprglass integration.
+Quickshell's Game mode controls visual effects and forces opaque windows.
+Feral GameMode controls separate performance requests through `gamemoderun`.
+They are not interchangeable, and neither is established by enabling MangoHud.
+Normal fullscreen opacity is 0.90, so confirm opaque game-mode presentation before judging brightness or image quality.
+Preserve the owner's normal appearance and restore temporary test settings.
+Read [the desktop stack and load order](references/machine.md) before changing shell or compositor behavior.
 
 ## Render fault procedure
 
