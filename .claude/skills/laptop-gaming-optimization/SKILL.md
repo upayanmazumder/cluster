@@ -66,8 +66,9 @@ Confirm the image fills the intended display area.
 The 1.5 compositor scale gives a 1920×1200 logical desktop on this panel.
 That logical size does not identify a game's physical output or internal render size.
 
-**Temporal upscaling:** prefer the game's built-in FSR where suitable.
-It uses motion and prior frames to reconstruct detail from a lower internal resolution.
+**Temporal upscaling:** prefer the game's built-in FSR 2 or later where suitable.
+FSR 1 uses spatial upscaling without motion vectors or frame history.
+FSR 2 and later temporal upscalers use motion information and prior frames to reconstruct detail.
 Quality mode commonly uses about two-thirds of the output resolution on each axis.
 Check the game's implementation instead of assuming all FSR versions use identical controls.
 Higher output resolution can improve edge stability but adds reconstruction cost.
