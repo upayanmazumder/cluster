@@ -62,20 +62,29 @@ Resolve the active Steam account before choosing a file.
 
 Saved changes:
 
-- 1920×1200 fullscreen, refresh numerator 120000 and denominator 1000.
+- 1680×1050 native Wayland fullscreen, refresh numerator 120000 and denominator 1000.
 - `setting.r_csgo_cmaa_enable = 1` and `setting.msaa_samples = 0`.
 - `setting.r_texturefilteringquality = 4` and `setting.videocfg_texture_detail = 1`.
 - `setting.videocfg_dynamic_shadows = 1` to retain useful player-shadow information.
 - Low effect settings remain, and VSync stays off for responsiveness.
 - The existing FSR setting remains unchanged.
 
-The previous resolution was 2880×1800 with AA disabled.
+The earlier preset did not reliably enter fullscreen on this fractional-scale desktop.
 Lowering the output reduces rasterization work without forcing a stretched aspect ratio.
 CMAA2 is the chosen inexpensive edge treatment.
 Check enemy visibility and frame times before changing shadow behavior further.
 Do not apply cinematic VSync or a global frame cap automatically to this game.
 
-Verification: saved configuration assertions passed. Gameplay FPS remains unmeasured.
+Observed on 2026-11-29: native Wayland CS2 filled the panel while MangoHud reported 1680×1050 rendering.
+The visible counter was a menu sample, not a gameplay benchmark.
+
+The launcher policy explicitly sets `SDL_VIDEO_DRIVER=wayland` and `SDL_VIDEO_WAYLAND_SCALE_TO_DISPLAY=0`.
+It uses the supported `-fullscreen_windowed` mode and explicit output dimensions.
+A CS2-only fullscreen rule lives in dotfiles `home/.config/hypr/custom/rules.lua`.
+Saved video flags and `-fullscreen` alone did not establish actual fullscreen.
+The XWayland compositor-only fullscreen attempt also left an undersized image.
+Keep the desktop's global XWayland scaling policy unchanged.
+Source: [SDL's native Wayland scaling contract](https://wiki.libsdl.org/SDL3/SDL_HINT_VIDEO_WAYLAND_SCALE_TO_DISPLAY).
 
 ## BeamNG.drive — Steam 284160
 
