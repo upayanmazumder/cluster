@@ -44,6 +44,10 @@ Only exit 0 plus a unique JSON summary snapshot ID permits `restic tag` to add t
 `class-A`/`class-C` tag and remove the untrusted tag from that exact snapshot. Restic exit 3 can
 create a partial snapshot; it stays untrusted and the success metric remains unchanged. A crash
 before promotion also leaves the snapshot untrusted. No failure cleanup deletes backup history.
+Promotion uses `restic --retry-lock 5m tag`: tagging needs an exclusive repository lock, while
+class A and C backups legitimately overlap under shared Restic locks and separate staging locks.
+It waits at most five minutes to acquire that lock. A timeout still leaves the exact completed
+snapshot untrusted and preserves the old success metric; no live lock is removed or bypassed.
 Existing class-based restore and retention selectors do not select these untrusted snapshots.
 The unchanged hourly offsite copy still copies every tag, including untrusted ones; offsite
 presence alone does not make a snapshot complete. Untrusted snapshots are not automatically
@@ -128,6 +132,10 @@ rules are intended to make deletion impossible. The offsite repository grows mon
 3. Requires each configured `mongo` archive to be non-empty before any scratch import, then checks
    collections and document counts. The registry has no `mongo` target today, so this loop does
    nothing.
+   Both engines require successful live and scratch count queries before comparison. The shared
+   count parser rejects malformed, negative or duplicate records instead of skipping them; a
+   query/parser/comparison failure fails the drill and preserves its existing per-class timestamp.
+   Empty query output is accepted only after a successful query (an actually empty database).
 4. For each `file` target, validates raw database trees where present. It treats a directory that
    holds `PG_VERSION` as a cluster root only when a sibling `global/` directory exists. The
    `PG_VERSION` file must record version 16. The `global/pg_control` file must not be empty. At
@@ -166,12 +174,18 @@ real templates with synthetic paths, runs real restic backups/restores and Docke
 dumps/imports/count queries, and adapts only fixture Kubernetes metadata/transport to Docker.
 It checks successful backup/drill metrics, target/copy/registry/repository failures, a real restic
 exit-3 partial snapshot, missing/empty/truncated artifacts, a real restic restore read failure,
-and SQLite/file backup behavior. No live Kubernetes context or host credentials are used.
+and SQLite/file backup behavior. Real PostgreSQL division-by-zero views exercise live-only,
+scratch-only and both-side count failures; a newline identifier exercises malformed count output.
+Concurrent real Restic stdin backups hold shared locks while promotion waits: releasing the lock
+must promote the exact completed snapshot, while expiry must leave it untrusted without advancing
+the metric. No live Kubernetes context or host credentials are used.
 All fixtures, repositories and containers are disposable; corruption tests touch only those fixtures.
 The real unreadable-file test deliberately requires a non-root user rather than skipping coverage.
 
 `backup_lock_dir` and `backup_restore_test_workdir` are optional render-time path overrides for
-isolation; defaults remain `/var/lock` and `/var/tmp`. The scratch namespace remains `restore-test`
+isolation; defaults remain `/var/lock` and `/var/tmp`. `backup_restic_promotion_retry_lock` overrides
+only the bounded promotion lock wait (default `5m`; the regression timeout uses `2s`).
+The scratch namespace remains `restore-test`
 for class A and `restore-test-c` for class C. Locks and successful/error cleanup remain in use;
 preflight failures clean only local scratch files and never delete a scratch namespace they did not use.
 

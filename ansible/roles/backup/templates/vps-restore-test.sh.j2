@@ -299,7 +299,7 @@ MANIFEST
   fi
 }
 
-scratch_psql() { kubectl -n "$SCRATCH_NS" exec "$1" -- psql -U drill -d "$2" -tAc "$3" 2>/dev/null; }
+scratch_psql() { kubectl -n "$SCRATCH_NS" exec "$1" -- psql -U drill -d "$2" -tAc "$3"; }
 
 scratch_mongo_pod_for() {
   local slug
@@ -367,6 +367,37 @@ MANIFEST
 # Per-table row counts in one query, so this is one round trip per side rather than one per table.
 COUNT_SQL="select table_name || '|' || (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from %I.%I', table_schema, table_name), false, true, '')))[1]::text::bigint from information_schema.tables where table_schema='public' order by table_name"
 
+# Parse both engines identically, without silently dropping malformed counts or treating a failed
+# parser as an empty comparison. Empty output is valid only when the query itself succeeded.
+compare_counts() {
+  python3 - "$1" "$2" "$3" "$4" <<'PYCOUNTS'
+import re
+import sys
+
+def parse(text):
+    counts = {}
+    for line in text.splitlines():
+        name, separator, count = line.rpartition("|")
+        if not separator or not name or not re.fullmatch(r"[0-9]+", count) or name in counts:
+            raise ValueError(f"invalid or duplicate count record: {line!r}")
+        counts[name] = int(count)
+    return counts
+
+try:
+    live, restored = parse(sys.argv[1]), parse(sys.argv[2])
+except ValueError as error:
+    sys.exit(f"invalid count query output: {error}")
+if live.keys() != restored.keys():
+    sys.exit(f"{sys.argv[3]} list differs (live {len(live)} vs restored {len(restored)})")
+empty = [f"{name}(live={count},restored=0)" for name, count in sorted(live.items())
+         if count > 0 and restored[name] == 0]
+if empty:
+    sys.exit(f"{sys.argv[3]} empty after restore but populated live: {' '.join(empty)}")
+print(f"{len(restored)} {sys.argv[3]} imported; {sys.argv[4]} "
+      f"live={sum(live.values())} restored={sum(restored.values())}")
+PYCOUNTS
+}
+
 # --- 3. import each dump next to its live database and compare -------------------------------
 while IFS= read -r target; do
   tns=$(yq -r .namespace <<<"$target"); workload=$(yq -r .workload <<<"$target")
@@ -425,37 +456,20 @@ while IFS= read -r target; do
     echo "  note: pg_restore reported $(grep -ciE '^pg_restore: error' /tmp/drill-restore.log) error lines for $base (comparison below decides)"
   fi
 
-  live_pod_tables=$(kubectl -n "$tns" exec "$pod" -- sh -c \
-    "psql -U \"\$POSTGRES_USER\" -d \"\$POSTGRES_DB\" -tAc \"$COUNT_SQL\" 2>/dev/null")
-  scratch_tables=$(scratch_psql "$scratch_pod" "$scratch_db" "$COUNT_SQL")
-
-  live_list=$(printf '%s\n' "$live_pod_tables" | cut -d'|' -f1 | sed '/^$/d' | sort)
-  scratch_list=$(printf '%s\n' "$scratch_tables" | cut -d'|' -f1 | sed '/^$/d' | sort)
-  if [ "$live_list" != "$scratch_list" ]; then
-    fail "$tns/$workload: table list differs (live $(printf '%s\n' "$live_list" | grep -c .) vs restored $(printf '%s\n' "$scratch_list" | grep -c .))"
+  if ! live_pod_tables=$(kubectl -n "$tns" exec "$pod" -- sh -c \
+    "psql -U \"\$POSTGRES_USER\" -d \"\$POSTGRES_DB\" -tAc \"$COUNT_SQL\""); then
+    fail "$tns/$workload: live table count query failed"
+    continue
   fi
-
-  # Row counts: the invariant that matters is "nothing that had rows live came back empty".
-  empty_after_restore=$(python3 - "$live_pod_tables" "$scratch_tables" <<'PY'
-import sys
-def parse(t):
-    out={}
-    for line in t.splitlines():
-        if '|' in line:
-            k,v=line.rsplit('|',1)
-            try: out[k]=int(v)
-            except ValueError: pass
-    return out
-live, rest = parse(sys.argv[1]), parse(sys.argv[2])
-print(' '.join(f"{k}(live={live[k]},restored=0)" for k in sorted(live) if live.get(k,0) > 0 and rest.get(k,0) == 0))
-PY
-)
-  if [ -n "$empty_after_restore" ]; then
-    fail "$tns/$workload: tables empty after restore but populated live: $empty_after_restore"
+  if ! scratch_tables=$(scratch_psql "$scratch_pod" "$scratch_db" "$COUNT_SQL"); then
+    fail "$tns/$workload: scratch table count query failed"
+    continue
   fi
-  live_rows=$(printf '%s\n' "$live_pod_tables" | awk -F'|' '{s+=$2} END{print s+0}')
-  rest_rows=$(printf '%s\n' "$scratch_tables" | awk -F'|' '{s+=$2} END{print s+0}')
-  echo "  $tns/$workload: $toc TOC entries, $(printf '%s\n' "$scratch_list" | grep -c .) tables imported; rows live=$live_rows restored=$rest_rows"
+  if ! comparison=$(compare_counts "$live_pod_tables" "$scratch_tables" tables rows); then
+    fail "$tns/$workload: table count comparison failed"
+    continue
+  fi
+  echo "  $tns/$workload: $toc TOC entries, $comparison"
 done < <(jq -c '.[] | select(.engine == "postgres")' <<<"$TARGETS")
 
 # --- 3b. Mongo: restore the archive into a scratch instance and compare collections -------------
@@ -493,7 +507,7 @@ while IFS= read -r target; do
   # line — "0 document(s) failed to restore" — which is how the first version of this reported "1
   # error/failed line(s)" on a perfectly clean restore. A check that cries wolf is one that gets
   # ignored, so this counts the numbers and fails on them rather than printing a note.
-  mongo_failed=$(python3 - /tmp/drill-mongo-restore.log <<'PYMONGOFAIL'
+  if ! mongo_failed=$(python3 - /tmp/drill-mongo-restore.log <<'PYMONGOFAIL'
 import re, sys
 n = 0
 for line in open(sys.argv[1], errors="replace"):
@@ -505,43 +519,33 @@ for line in open(sys.argv[1], errors="replace"):
         n += 1
 print(n)
 PYMONGOFAIL
-)
-  if [ "${mongo_failed:-0}" -gt 0 ]; then
+); then
+    fail "$tns/$workload: could not read mongorestore failure report"
+    continue
+  fi
+  if ! [[ "$mongo_failed" =~ ^[0-9]+$ ]]; then
+    fail "$tns/$workload: invalid mongorestore failure count"
+    continue
+  fi
+  if [ "$mongo_failed" -gt 0 ]; then
     fail "$tns/$workload: mongorestore reported $mongo_failed failed document(s)/collection(s) — see /tmp/drill-mongo-restore.log"
   else
     echo "  $(basename "$archive"): mongorestore reported no failures"
   fi
 
-  live_collections=$(kubectl -n "$tns" exec "$pod" -- mongosh --quiet --host 127.0.0.1 --eval "$MONGO_COUNT_EVAL" 2>/dev/null)
-  scratch_collections=$(scratch_mongo "$scratch_pod" "$MONGO_COUNT_EVAL")
-
-  live_list=$(printf '%s\n' "$live_collections" | cut -d'|' -f1 | sed '/^$/d' | sort)
-  scratch_list=$(printf '%s\n' "$scratch_collections" | cut -d'|' -f1 | sed '/^$/d' | sort)
-  if [ "$live_list" != "$scratch_list" ]; then
-    fail "$tns/$workload: collection list differs (live $(printf '%s\n' "$live_list" | grep -c .) vs restored $(printf '%s\n' "$scratch_list" | grep -c .))"
+  if ! live_collections=$(kubectl -n "$tns" exec "$pod" -- mongosh --quiet --host 127.0.0.1 --eval "$MONGO_COUNT_EVAL"); then
+    fail "$tns/$workload: live collection count query failed"
+    continue
   fi
-  empty_after_restore=$(python3 - "$live_collections" "$scratch_collections" <<'PYMONGO'
-import sys
-def parse(t):
-    out = {}
-    for line in t.splitlines():
-        if '|' in line:
-            k, v = line.rsplit('|', 1)
-            try:
-                out[k] = int(v)
-            except ValueError:
-                pass
-    return out
-live, rest = parse(sys.argv[1]), parse(sys.argv[2])
-print(' '.join(f"{k}(live={live[k]},restored=0)" for k in sorted(live) if live.get(k, 0) > 0 and rest.get(k, 0) == 0))
-PYMONGO
-)
-  if [ -n "$empty_after_restore" ]; then
-    fail "$tns/$workload: collections empty after restore but populated live: $empty_after_restore"
+  if ! scratch_collections=$(scratch_mongo "$scratch_pod" "$MONGO_COUNT_EVAL"); then
+    fail "$tns/$workload: scratch collection count query failed"
+    continue
   fi
-  live_docs=$(printf '%s\n' "$live_collections" | awk -F'|' '{s+=$2} END{print s+0}')
-  rest_docs=$(printf '%s\n' "$scratch_collections" | awk -F'|' '{s+=$2} END{print s+0}')
-  echo "  $tns/$workload: $(printf '%s\n' "$scratch_list" | grep -c .) collections restored; documents live=$live_docs restored=$rest_docs"
+  if ! comparison=$(compare_counts "$live_collections" "$scratch_collections" collections documents); then
+    fail "$tns/$workload: collection count comparison failed"
+    continue
+  fi
+  echo "  $tns/$workload: $comparison"
 done < <(jq -c '.[] | select(.engine == "mongo")' <<<"$TARGETS")
 
 # --- 4. file trees: every restored object must exist live -------------------------------------

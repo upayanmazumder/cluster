@@ -9,7 +9,7 @@ All data is synthetic. Containers, repositories, locks, workdirs and metrics are
 """
 from __future__ import annotations
 
-from contextlib import closing
+from contextlib import closing, contextmanager
 import json
 import os
 from pathlib import Path
@@ -118,8 +118,10 @@ def restic_adapter(args: list[str]) -> int:
     # and create its real partial snapshot. No fabricated restic outputs or exit statuses.
     if args[0] == "backup" and os.environ.get("UNREADABLE_AT_BACKUP"):
         Path(os.environ["UNREADABLE_AT_BACKUP"]).chmod(0)
+    command = next(arg for arg in args if arg in {"backup", "tag", "restore"})
+    event({"restic_start": command, "args": args})
     result = subprocess.run([os.environ["REAL_RESTIC"], *args], check=False)
-    event({"restic": args[0], "rc": result.returncode})
+    event({"restic": command, "rc": result.returncode})
     return result.returncode
 
 
@@ -197,12 +199,13 @@ class BackupBehavior(unittest.TestCase):
         self.render()
         self.restic("init")
 
-    def render(self, repository: str | None = None) -> None:
+    def render(self, repository: str | None = None, promotion_retry_lock: str = "5m") -> None:
         variables = {
             "backup_staging_dir": str(self.staging), "backup_targets_path": str(self.registry),
             "backup_node_exporter_textfile_dir": str(self.metric_dir),
             "backup_restic_repository": str(self.repo) if repository is None else repository,
             "backup_lock_dir": str(self.base / "locks"), "backup_restore_test_workdir": str(self.base / "scratch"),
+            "backup_restic_promotion_retry_lock": promotion_retry_lock,
         }
         env = jinja2.Environment(undefined=jinja2.StrictUndefined)
         for name in ("vps-backup.sh", "vps-restore-test.sh"):
@@ -251,6 +254,129 @@ class BackupBehavior(unittest.TestCase):
             if suffix == truncated:
                 dest.write_bytes(dest.read_bytes()[:5])
         self.restic("backup", str(self.staging / "class-A"), str(self.raw), "--tag", "class-A")
+
+    def psql(self, sql: str) -> None:
+        run(["docker", "exec", self.live, "psql", "-v", "ON_ERROR_STOP=1",
+             "-U", "fixture", "-d", "fixture", "-c", sql])
+
+    def add_bad_count_view(self) -> None:
+        self.psql("create view fixture_bad_count as "
+                  "select id from fixture_rows where 1/(id-id)>0")
+        self.addCleanup(self.psql, "drop view if exists fixture_bad_count")
+
+    def assert_failed_drill(self, message: str) -> None:
+        output = self.script("vps-restore-test.sh", False)
+        self.assertIn(message, output)
+        self.assertNotIn("drill passed", output)
+        self.assertEqual(self.drill_metric.read_text(),
+                         'vps_restore_test_last_success_timestamp{class="A"} 11\n')
+        self.assertFalse((self.base / "scratch" / "vps-restore-test-A").exists())
+        self.assertFalse(Path(self.env["FIXTURE_NAMESPACE"]).exists())
+
+    @contextmanager
+    def background(self, args: list[str], log):
+        """Keep concurrent fixtures finite, including when an assertion fails."""
+        with subprocess.Popen(args, env=self.env, stdin=subprocess.PIPE,
+                              stdout=log, stderr=subprocess.STDOUT, text=True) as process:
+            try:
+                yield process
+            finally:
+                if process.poll() is None:
+                    process.terminate()
+                try:
+                    process.communicate(timeout=10)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.communicate(timeout=10)
+
+    def wait_for(self, condition, message: str, timeout: float = 30) -> None:
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            if condition():
+                return
+            time.sleep(0.1)
+        self.fail(message)
+
+    def concurrent_promotion(self, release: bool) -> None:
+        self.render(promotion_retry_lock="30s" if release else "2s")
+        with tempfile.TemporaryFile(mode="w+") as lock_log, tempfile.TemporaryFile(mode="w+") as backup_log:
+            with self.background(
+                [RESTIC, "backup", "--stdin", "--stdin-filename", "concurrent-class-C-fixture",
+                 "--tag", "untrusted-class-C"], lock_log,
+            ) as blocker:
+                self.wait_for(lambda: (self.repo / "locks").exists()
+                              and any((self.repo / "locks").iterdir()),
+                              "real concurrent backup did not acquire its lock")
+                lock_id = next((self.repo / "locks").iterdir()).name
+                lock = json.loads(self.restic("cat", "lock", lock_id).stdout)
+                self.assertFalse(lock["exclusive"])
+                self.assertEqual(lock["pid"], blocker.pid)
+                with self.background(["bash", str(self.base / "vps-backup.sh"), "A"], backup_log) as backup:
+                    def promotion_waiting() -> bool:
+                        return "waiting up to" in os.pread(backup_log.fileno(), 1_048_576, 0).decode()
+
+                    self.wait_for(promotion_waiting, "promotion did not wait for the real shared lock")
+                    snapshots = json.loads(self.restic("snapshots", "--json", "--tag", "untrusted-class-A").stdout)
+                    self.assertEqual(len(snapshots), 1)
+                    completed_id = snapshots[0]["id"]
+                    self.assert_unpublished()
+                    if release:
+                        self.assertIsNone(backup.poll(), "promotion exited before lock release")
+                        blocker.communicate(input="synthetic concurrent class C data\n", timeout=30)
+                        self.assertEqual(blocker.returncode, 0)
+                    backup.communicate(timeout=60)
+                    output = os.pread(backup_log.fileno(), 1_048_576, 0).decode()
+                    if release:
+                        self.assertEqual(backup.returncode, 0, output)
+                    else:
+                        self.assertNotEqual(backup.returncode, 0, output)
+                        self.assertIn("cannot publish completed snapshot", output)
+                        self.assertIsNone(blocker.poll(), "shared lock ended before promotion timed out")
+                        blocker.communicate(input="synthetic concurrent class C data\n", timeout=30)
+                        self.assertEqual(blocker.returncode, 0)
+                tag_calls = [item["args"] for item in self.events() if item.get("restic_start") == "tag"]
+                self.assertEqual(len(tag_calls), 1)
+                self.assertEqual(tag_calls[0][-1], completed_id)
+                if release:
+                    promoted = json.loads(self.restic("snapshots", "--json", "--tag", "class-A").stdout)
+                    self.assertEqual(len(promoted), 1)
+                    self.assertEqual(promoted[0]["original"], completed_id)
+                    self.assertNotIn("untrusted-class-A", promoted[0]["tags"])
+                    self.assertNotEqual(self.backup_metric.read_text(),
+                                        'vps_backup_last_success_timestamp{class="A"} 11\n')
+                else:
+                    self.assert_unpublished()
+                    untrusted = json.loads(self.restic("snapshots", "--json", "--tag", "untrusted-class-A").stdout)
+                    self.assertEqual([snapshot["id"] for snapshot in untrusted], [completed_id])
+
+    def test_concurrent_shared_lock_releases_and_exact_snapshot_is_promoted(self) -> None:
+        self.concurrent_promotion(release=True)
+
+    def test_concurrent_shared_lock_timeout_stays_untrusted(self) -> None:
+        self.concurrent_promotion(release=False)
+
+    def test_live_count_query_error_preserves_drill_metric(self) -> None:
+        self.script("vps-backup.sh", True)
+        self.add_bad_count_view()
+        self.assert_failed_drill("live table count query failed")
+
+    def test_scratch_count_query_error_preserves_drill_metric(self) -> None:
+        self.add_bad_count_view()
+        self.script("vps-backup.sh", True)
+        self.psql("drop view fixture_bad_count")
+        self.assert_failed_drill("scratch table count query failed")
+
+    def test_both_count_query_errors_cannot_compare_equal(self) -> None:
+        self.add_bad_count_view()
+        self.script("vps-backup.sh", True)
+        self.assert_failed_drill("live table count query failed")
+
+    def test_malformed_real_count_output_preserves_drill_metric(self) -> None:
+        # PostgreSQL permits a newline in an identifier; never silently discard its count record.
+        self.psql('create table "fixture_bad\ncount"(id integer)')
+        self.addCleanup(self.psql, 'drop table if exists "fixture_bad\ncount"')
+        self.script("vps-backup.sh", True)
+        self.assert_failed_drill("table count comparison failed")
 
     def test_complete_backup_and_drill(self) -> None:
         self.script("vps-backup.sh", True)

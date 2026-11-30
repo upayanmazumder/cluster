@@ -186,7 +186,10 @@ snapshot_id=$(jq -ers '
     | select(type == "string" and test("^[0-9a-f]{64}$"))]
   | if length == 1 then .[0] else error("missing unique backup snapshot ID") end
 ' "$backup_output") || { echo "FAILED: cannot identify completed snapshot" >&2; exit 1; }
-restic tag --add "class-${CLASS}" --remove "untrusted-class-${CLASS}" "$snapshot_id" \
+# Tagging needs an exclusive repository lock even though backups can share it across classes.
+# Wait for legitimate overlapping writers, but leave the snapshot untrusted on timeout.
+restic --retry-lock "{{ backup_restic_promotion_retry_lock | default('5m') }}" \
+  tag --add "class-${CLASS}" --remove "untrusted-class-${CLASS}" "$snapshot_id" \
   || { echo "FAILED: cannot publish completed snapshot $snapshot_id" >&2; exit 1; }
 
 mkdir -p "$TEXTFILE_DIR" || exit 1

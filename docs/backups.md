@@ -96,6 +96,9 @@ Postgres logical dump. Class C has 12.
     and the `pg_dumpall` completion marker. A failed restic restore stops before scratch operations;
     a failed `pg_restore --list` stops before import. Class A requires `gitorgasm/postgres`, then
     imports into scratch and compares tables/counts with live. Class C has no logical targets.
+    Live and scratch Postgres/Mongo count queries must both succeed; malformed, negative or
+    duplicate count records and count-processing failures fail the drill without advancing the
+    per-class metric. Query errors cannot become two empty results that compare equal.
   - Raw `file` targets are checked directly. The drill finds `PG_VERSION` and requires version 16. It
     requires a non-empty `global/pg_control` and at least one entry under `base/`. It finds
     `WiredTiger` and requires the sibling `journal/` directory.
@@ -238,6 +241,9 @@ datasets, daily for class C, 12-hourly for etcd.
    to `class-<X>`. Restic exit 3 can leave a real partial snapshot; it remains untrusted, is excluded
    from class-based restore/retention, and does not advance the success metric. Missing registry or
    repository configuration also fails closed. No failure cleanup deletes backup history.
+   Promotion takes an exclusive repository lock with `--retry-lock 5m`, so overlapping class A/C
+   shared-lock backups can finish first. If the bounded wait expires, the snapshot remains
+   untrusted and the previous success timestamp remains unchanged. No locks are bypassed or removed.
    The unchanged hourly `restic copy` copies all tags to Cloudflare R2 bucket `vps-backups`, including
    untrusted ones. Offsite presence alone is not completeness proof. Untrusted snapshots are not
    covered by class retention and require separately reviewed operator attention if they accumulate.
