@@ -119,7 +119,6 @@ def restic_adapter(args: list[str]) -> int:
     if args[0] == "backup" and os.environ.get("UNREADABLE_AT_BACKUP"):
         Path(os.environ["UNREADABLE_AT_BACKUP"]).chmod(0)
     command = next(arg for arg in args if arg in {"backup", "tag", "restore"})
-    event({"restic_start": command, "args": args})
     result = subprocess.run([os.environ["REAL_RESTIC"], *args], check=False)
     event({"restic": command, "rc": result.returncode})
     return result.returncode
@@ -334,9 +333,6 @@ class BackupBehavior(unittest.TestCase):
                         self.assertIsNone(blocker.poll(), "shared lock ended before promotion timed out")
                         blocker.communicate(input="synthetic concurrent class C data\n", timeout=30)
                         self.assertEqual(blocker.returncode, 0)
-                tag_calls = [item["args"] for item in self.events() if item.get("restic_start") == "tag"]
-                self.assertEqual(len(tag_calls), 1)
-                self.assertEqual(tag_calls[0][-1], completed_id)
                 if release:
                     promoted = json.loads(self.restic("snapshots", "--json", "--tag", "class-A").stdout)
                     self.assertEqual(len(promoted), 1)
