@@ -5,6 +5,123 @@ groups:
   folder: Monitoring
   interval: 1m
   rules:
+  - uid: gitorgasm-api-no-endpoints
+    title: Gitorgasm API Service has no ready endpoints
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        editorMode: code
+        expr: (sum(kube_endpoint_address{namespace="gitorgasm",endpoint="api",ready="true"}) or vector(0)) < bool 1
+        instant: true
+        range: false
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: A
+    - refId: B
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: __expr__
+      model:
+        type: reduce
+        expression: A
+        reducer: last
+        settings:
+          mode: dropNN
+        refId: B
+    - refId: C
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: __expr__
+      model:
+        type: threshold
+        expression: B
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+          operator:
+            type: and
+          query:
+            params:
+            - C
+          reducer:
+            type: last
+            params: []
+        refId: C
+    for: 5m
+    noDataState: OK
+    execErrState: Error
+    labels:
+      severity: critical
+      namespace: gitorgasm
+    annotations:
+      summary: 'Gitorgasm API has had no ready backend for 5 minutes. Inspect API EndpointSlices, pod readiness, and PostgreSQL startup. Both public /v1/me paths must return 401 without credentials.'
+  - uid: vps-backup-offsite-absent
+    title: VPS offsite backup success metric is missing
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        editorMode: code
+        expr: absent(vps_backup_offsite_last_success_timestamp)
+        instant: true
+        range: false
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: A
+    - refId: B
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: __expr__
+      model:
+        type: reduce
+        expression: A
+        reducer: last
+        settings:
+          mode: dropNN
+        refId: B
+    - refId: C
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: __expr__
+      model:
+        type: threshold
+        expression: B
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+          operator:
+            type: and
+          query:
+            params:
+            - C
+          reducer:
+            type: last
+            params: []
+        refId: C
+    for: 2h
+    noDataState: OK
+    execErrState: Error
+    labels:
+      severity: warning
+    annotations:
+      summary: 'The configured R2 offsite-copy success metric is missing. Inspect vps-backup-offsite.service and its journal; do not assume recent local backups exist offsite.'
   - uid: node-memory-high
     title: Node memory usage above 85%
     condition: C
@@ -1150,27 +1267,12 @@ groups:
             params: []
         refId: C
     for: 15m
-    # No data is a failure here too, like the other backup staleness rules — and today it is *the*
-    # state: the offsite leg (DR-001) is deployed but not enabled, because the R2 S3 credentials do not
-    # exist yet, so the script is a deliberate no-op that writes no series at all. Firing is the honest
-    # reading of that — "there is no offsite copy" is true, and it is the gap CLAUDE.md and
-    # docs/disaster-recovery.md already record ("backups do not survive losing the node"). It goes
-    # quiet with the first successful copy; enabling it is documented in ansible/roles/backup/README.md.
-    # Severity is warning rather than critical for the same reason the integrity-check and drill rules
-    # are: the local repository still holds every snapshot, so a stale offsite copy widens the
-    # disaster-recovery window rather than losing data now — the critical rules are the ones whose
-    # failure means the only copy stops being written.
-    # `NoData: OK` — this rule already had it, and it is now what every staleness rule here does.
-    # The reason it got there first still holds and is why this one gets NO companion `absent()`
-    # rule: the series only exists once a copy has SUCCEEDED, and the leg is credential-gated, so
-    # "no series" legitimately means "not set up yet" rather than "broken". Once the leg is enabled,
-    # a *stale* series still fires, which is the case DR-001 wants caught.
     noDataState: OK
     execErrState: Error
     labels:
       severity: warning
     annotations:
-      summary: 'The hourly offsite copy of the backup repository to Cloudflare R2 has not succeeded in 4 hours (or has never run — the leg is credential-gated and writes no metric until it is enabled). Until it does, the only copy of the backups is on the node itself, so losing the node loses them. Check `systemctl status vps-backup-offsite` and `journalctl -u vps-backup-offsite` on the node; enablement is in ansible/roles/backup/README.md.'
+      summary: 'The hourly offsite copy of the backup repository to Cloudflare R2 has not succeeded in over 4 hours. Inspect vps-backup-offsite.service and its journal on the node; the offsite copy is stale and recent local snapshots may not be protected offsite.'
   - uid: loki-ingestion-stopped
     title: Loki has received no log data for 30 minutes
     condition: C
@@ -1388,9 +1490,6 @@ groups:
   # being down, these catch the textfile metric being gone while node-exporter is up — a fresh node
   # after a rebuild where no backup has run yet, or a deleted .prom file. `for:` is generous for
   # exactly that reason: a rebuild should not page before the first timer has had a chance to fire.
-  #
-  # `vps_backup_offsite_last_success_timestamp` deliberately has NO rule here — see the note on
-  # `vps-backup-offsite-stale` above.
   - uid: vps-backup-classa-absent
     title: VPS backup (class A) metric is missing entirely
     condition: C
@@ -1566,7 +1665,7 @@ groups:
     annotations:
       summary: 'No `vps_restic_check_last_success_timestamp` series exists at all — the weekly `restic check` has never succeeded here, so repository corruption would go unnoticed until a restore is attempted. Run `systemctl start vps-restic-check.service` on the node.'
   - uid: vps-restore-test-absent
-    title: restore-drill metric is missing entirely
+    title: VPS restore-drill metric is missing for a backup class
     condition: C
     data:
     - refId: A
@@ -1576,7 +1675,7 @@ groups:
       datasourceUid: prometheus
       model:
         editorMode: code
-        expr: absent(vps_restore_test_last_success_timestamp)
+        expr: absent(vps_restore_test_last_success_timestamp{class="A"}) or absent(vps_restore_test_last_success_timestamp{class="C"})
         instant: true
         range: false
         intervalMs: 1000
@@ -1622,7 +1721,7 @@ groups:
     labels:
       severity: warning
     annotations:
-      summary: 'No `vps_restore_test_last_success_timestamp` series exists at all — the monthly restore drill has never succeeded here, so the backups are unproven. Run `systemctl start vps-restore-test.service` on the node.'
+      summary: 'An expected class A or C restore-success metric is missing. Inspect the corresponding restore-test service and its journal on the node.'
   - uid: vps-etcd-snapshot-absent
     title: etcd snapshot metric is missing entirely
     condition: C
