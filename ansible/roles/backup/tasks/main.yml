@@ -122,9 +122,8 @@
   when: restic_password is defined
 
 - name: Render the restic environment file from SOPS-encrypted group vars
-  # Skipped (rather than failing) until S4's credentials exist: `backup_restic_repository` empty and
-  # no secret means the backup script degrades to "dump only, skip restic" (its own RESTIC_REPOSITORY
-  # check), which is the documented pre-R2 state.
+  # Skipped until credentials exist. Backup and restore scripts fail without a configured repository
+  # and do not advance success metrics; dump-only preparation is not a successful backup.
   when: restic_password | default('') | length > 0
   ansible.builtin.copy:
     content: |

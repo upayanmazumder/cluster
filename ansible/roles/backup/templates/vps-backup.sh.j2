@@ -12,6 +12,10 @@
 set -uo pipefail # deliberately not -e — see per-target error handling below
 
 CLASS="${1:?usage: vps-backup.sh <A|C>}"
+case "$CLASS" in
+  A|C) ;;
+  *) echo "usage: vps-backup.sh <A|C>" >&2; exit 2 ;;
+esac
 STAGING_DIR="{{ backup_staging_dir }}/class-${CLASS}"
 TARGETS_FILE="{{ backup_targets_path }}"
 TEXTFILE_DIR="{{ backup_node_exporter_textfile_dir | default('/var/lib/node_exporter/textfile_collector') }}"
@@ -34,12 +38,33 @@ RESTIC_REPOSITORY="{{ backup_restic_repository | default('') }}"
 # Otherwise a target removed from the registry stays on disk forever, and every later snapshot
 # carries the stale dump. The class-A timer can overlap a manual run, so serialize per class
 # before deleting anything that another run may be about to snapshot.
-exec 9>"/var/lock/vps-backup-${CLASS}.lock"
+exec 9>"{{ backup_lock_dir | default('/var/lock') }}/vps-backup-${CLASS}.lock"
 flock -w 300 9 || { echo "class-${CLASS} backup already running" >&2; exit 1; }
-install -d -m 700 "$STAGING_DIR"
-find "$STAGING_DIR" -mindepth 1 -delete
-install -d -m 700 "$STAGING_DIR/pg" "$STAGING_DIR/mongo"
+install -d -m 700 "$STAGING_DIR" || exit 1
+find "$STAGING_DIR" -mindepth 1 -delete || exit 1
+install -d -m 700 "$STAGING_DIR/pg" "$STAGING_DIR/mongo" || exit 1
 overall_rc=0
+
+# Capture and validate once: a failed producer in process substitution otherwise looks like an
+# empty successful loop. All later selections use this same registry, not another read of the file.
+TARGETS=$(yq -o=json '.' "$TARGETS_FILE" | jq -ce --arg class "$CLASS" '
+  if type != "array" then error("target registry must be an array") else . end
+  | if all(.[];
+      type == "object"
+      and (.class == "A" or .class == "C")
+      and (.namespace | type == "string" and length > 0)
+      and (.workload | type == "string" and length > 0)
+      and (.engine == "postgres" or .engine == "mongo" or .engine == "file")
+      and (if .engine == "file" then
+        (.path | type == "string" and startswith("/"))
+        and (.sqlite == null or (.sqlite | type == "string" and length > 0))
+        else true end))
+    then . else error("invalid backup target") end
+  | [.[] | select(.class == $class)]
+  | if length > 0 then . else error("no targets configured for requested class") end
+') || { echo "FAILED: target registry $TARGETS_FILE" >&2; exit 1; }
+FILE_PATHS=()
+SQLITE_EXCLUDES=()
 
 # Shared by both dump helpers. `--field-selector=status.phase=Running` is the whole point: the
 # previous form took the FIRST name `kubectl get pods` returned, in any phase, so a Terminating or
@@ -69,7 +94,9 @@ pg_dump_target() {
   ' || return 1
   kubectl cp "$ns/$pod:/tmp/backup.dump" "$STAGING_DIR/pg/${ns}-${workload}.dump" || return 1
   kubectl cp "$ns/$pod:/tmp/backup-globals.sql" "$STAGING_DIR/pg/${ns}-${workload}-globals.sql" || return 1
-  kubectl exec -n "$ns" "$pod" -- rm -f /tmp/backup.dump /tmp/backup-globals.sql
+  kubectl exec -n "$ns" "$pod" -- rm -f /tmp/backup.dump /tmp/backup-globals.sql || return 1
+  [ -s "$STAGING_DIR/pg/${ns}-${workload}.dump" ] \
+    && [ -s "$STAGING_DIR/pg/${ns}-${workload}-globals.sql" ]
 }
 
 mongo_dump_target() {
@@ -83,7 +110,8 @@ mongo_dump_target() {
   # shellcheck disable=SC2086
   kubectl exec -n "$ns" "$pod" -- mongodump --archive=/tmp/backup.archive.gz --gzip $oplog_flag || return 1
   kubectl cp "$ns/$pod:/tmp/backup.archive.gz" "$STAGING_DIR/mongo/${ns}-${workload}.archive.gz" || return 1
-  kubectl exec -n "$ns" "$pod" -- rm -f /tmp/backup.archive.gz
+  kubectl exec -n "$ns" "$pod" -- rm -f /tmp/backup.archive.gz || return 1
+  [ -s "$STAGING_DIR/mongo/${ns}-${workload}.archive.gz" ]
 }
 
 # file-engine targets need no dump step — restic reads each target's `path` directly (see the
@@ -102,53 +130,85 @@ while IFS= read -r target_json; do
       mongo_dump_target "$ns" "$workload" || { echo "FAILED: $ns/$workload (mongo)"; overall_rc=1; }
       ;;
     file)
+      target_path=$(jq -r .path <<<"$target_json")
+      FILE_PATHS+=("$target_path")
+      if [ ! -e "$target_path" ]; then
+        echo "FAILED: $ns/$workload file path $target_path is missing" >&2
+        overall_rc=1
+        continue
+      fi
       # Targets that name a `sqlite:` file get a consistent copy taken first (SQLite's own `.backup`
       # API), which then lands in $STAGING_DIR and is picked up by the restic invocation below.
       # Without this, restic reads a database that may be mid-write.
       sqlite_file=$(jq -r '.sqlite // empty' <<<"$target_json")
       if [ -n "$sqlite_file" ]; then
-        sqlite_path="$(jq -r .path <<<"$target_json")/$sqlite_file"
-        if command -v sqlite3 >/dev/null 2>&1; then
+        sqlite_path="$target_path/$sqlite_file"
+        SQLITE_EXCLUDES+=(--exclude "$sqlite_path")
+        if [ ! -s "$sqlite_path" ]; then
+          echo "FAILED: sqlite source $sqlite_path is missing or empty" >&2
+          overall_rc=1
+        elif command -v sqlite3 >/dev/null 2>&1; then
           sqlite3 "$sqlite_path" ".backup '$STAGING_DIR/${ns}-${workload}.db'" \
             || { echo "FAILED: sqlite .backup of $sqlite_path"; overall_rc=1; }
         else
-          echo "WARNING: sqlite3 not installed — $sqlite_path will be read live (possibly torn)" >&2
+          echo "FAILED: sqlite3 not installed — refusing a possibly torn copy of $sqlite_path" >&2
           overall_rc=1
         fi
       fi
       ;;
   esac
-done < <(yq -o=json ".[] | select(.class == \"$CLASS\")" "$TARGETS_FILE" | jq -c .)
+done < <(jq -c '.[]' <<<"$TARGETS")
 
-FILE_PATHS=$(yq -o=json ".[] | select(.class == \"$CLASS\" and .engine == \"file\") | .path" "$TARGETS_FILE" | jq -r .)
-
-# For targets that declare a `sqlite:` file we stored a consistent copy in $STAGING_DIR, so the live
-# database must be excluded: restic reading a mid-write sqlite file produces a torn artifact that
-# *looks* like a backup of that database. The rest of such a directory is still backed up normally.
-SQLITE_EXCLUDES=""
-while IFS= read -r sqlite_target; do
-  [ -z "$sqlite_target" ] && continue
-  t_path=$(jq -r .path <<<"$sqlite_target")
-  t_db=$(jq -r .sqlite <<<"$sqlite_target")
-  SQLITE_EXCLUDES="$SQLITE_EXCLUDES --exclude $t_path/$t_db"
-done < <(yq -o=json ".[] | select(.class == \"$CLASS\" and .engine == \"file\" and (.sqlite // \"\") != \"\")" "$TARGETS_FILE" | jq -c .)
-
-if [ -n "$RESTIC_REPOSITORY" ]; then
-  # shellcheck disable=SC2086
-  # (That directive must be alone on its line: shellcheck parses everything after the code list as
-  # a key=value pair and reports SC1125 — "Invalid key=value pair? Ignoring the rest of this
-  # directive" — which means the directive silently did nothing. Found by CI-007's shellcheck run.)
-  # FILE_PATHS and SQLITE_EXCLUDES are intentionally word-split.
-  restic backup "$STAGING_DIR" $FILE_PATHS $SQLITE_EXCLUDES --tag "class-${CLASS}" --tag "$(date +%Y-%m-%d)" \
-    || { echo "FAILED: restic backup"; overall_rc=1; }
-else
-  echo "restic_repository not set — S2 (R2 bucket)/S5 (SOPS creds) not applied yet, skipping restic step" >&2
+# Keep every target's diagnostics, but never hand an incomplete class to restic.
+if [ "$overall_rc" -ne 0 ]; then
+  echo "FAILED: class-${CLASS} target preparation; no snapshot published" >&2
+  exit "$overall_rc"
+fi
+if [ -z "$RESTIC_REPOSITORY" ]; then
+  echo "FAILED: restic_repository not set; no snapshot published" >&2
+  exit 1
 fi
 
-mkdir -p "$TEXTFILE_DIR"
+# restic can create an incomplete snapshot and exit 3. It must never carry the trusted class tag.
+# Promote only the exact snapshot ID from a successful run; failures keep an untrusted snapshot
+# for diagnosis without deleting history or letting class-based restore/retention select it.
+backup_output=$(mktemp) || exit 1
+trap 'rm -f "$backup_output"' EXIT
+if ! restic backup "$STAGING_DIR" "${FILE_PATHS[@]}" "${SQLITE_EXCLUDES[@]}" \
+  --json --tag "untrusted-class-${CLASS}" --tag "$(date +%Y-%m-%d)" >"$backup_output"; then
+  cat "$backup_output"
+  echo "FAILED: restic backup; any partial snapshot remains untrusted" >&2
+  exit 1
+fi
+cat "$backup_output"
+snapshot_id=$(jq -ers '
+  [.[] | select(.message_type == "summary") | .snapshot_id
+    | select(type == "string" and test("^[0-9a-f]{64}$"))]
+  | if length == 1 then .[0] else error("missing unique backup snapshot ID") end
+' "$backup_output") || { echo "FAILED: cannot identify completed snapshot" >&2; exit 1; }
+# Tagging needs an exclusive repository lock even though backups can share it across classes.
+# Wait for legitimate overlapping writers, but leave the snapshot untrusted on timeout.
+restic --retry-lock "{{ backup_restic_promotion_retry_lock | default('5m') }}" \
+  tag --add "class-${CLASS}" --remove "untrusted-class-${CLASS}" "$snapshot_id" \
+  || { echo "FAILED: cannot publish completed snapshot $snapshot_id" >&2; exit 1; }
+# Restic 0.16.4 can log a tag-write error and still exit 0. Verify repository state, not its status.
+promoted_snapshots=$(restic snapshots --json --tag "class-${CLASS}") \
+  || { echo "FAILED: cannot verify completed snapshot promotion" >&2; exit 1; }
+jq -e --arg id "$snapshot_id" --arg trusted "class-${CLASS}" \
+  --arg untrusted "untrusted-class-${CLASS}" '
+  [.[] | select(
+    (.id == $id or .original == $id)
+    and ((.tags // []) | index($trusted) != null)
+    and ((.tags // []) | index($untrusted) == null)
+  )] | length == 1
+' <<<"$promoted_snapshots" >/dev/null \
+  || { echo "FAILED: completed snapshot promotion not confirmed" >&2; exit 1; }
+
+mkdir -p "$TEXTFILE_DIR" || exit 1
 if [ "$overall_rc" -eq 0 ]; then
-  echo "vps_backup_last_success_timestamp{class=\"${CLASS}\"} $(date +%s)" > "$TEXTFILE_DIR/vps_backup_class_${CLASS}.prom.$$"
-  mv "$TEXTFILE_DIR/vps_backup_class_${CLASS}.prom.$$" "$TEXTFILE_DIR/vps_backup_class_${CLASS}.prom"
+  echo "vps_backup_last_success_timestamp{class=\"${CLASS}\"} $(date +%s)" > "$TEXTFILE_DIR/vps_backup_class_${CLASS}.prom.$$" \
+    && mv "$TEXTFILE_DIR/vps_backup_class_${CLASS}.prom.$$" "$TEXTFILE_DIR/vps_backup_class_${CLASS}.prom" \
+    || exit 1
 fi
 
 # A non-zero exit here is what makes a failed run visible; the metric above only records success.

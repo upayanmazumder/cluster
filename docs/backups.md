@@ -42,10 +42,10 @@ Backups are **live** as of 2026-09-28 (S3/S4, Ansible-managed from `ansible/role
 30 min, class C daily, etcd snapshots every 12h, the hourly offsite `restic copy` to R2, a weekly
 `restic forget --prune`, a weekly `restic check`, and two monthly restore drills (class A on the 1st,
 class C on the 15th). Targets come from
-[`../ansible/files/backup-targets.yaml`](../ansible/files/backup-targets.yaml) (every path in it is
-verified against the live host — a wrong path fails *quietly*, which is why that registry carries a
-re-verify note). For each target, the script does one of three things: a logical dump for `postgres`,
-an archive for `mongo`, or no copy step for `file` (restic reads that path directly).
+[`../ansible/files/backup-targets.yaml`](../ansible/files/backup-targets.yaml). Re-check paths after
+storage moves: missing file paths or failed dump preparation now reject the class before snapshot
+publication. For each target, the script takes a logical dump for `postgres`, an archive for `mongo`,
+or no copy step for `file` (restic reads that path directly).
 
 On 2026-10-23 the vcap v2, bitvault, rankstack, kirro, bandit, and upayan-v5 workloads were retired.
 Their namespaces and PVCs remain. The Postgres and Mongo engines no longer run, so their data is
@@ -91,11 +91,14 @@ Postgres logical dump. Class C has 12.
 - **Verified monthly (1st, 05:00 UTC) — automated restore drill.** Restores the newest snapshot for
   the requested class into a scratch directory and then *validates the artefacts*. The drill now runs
   for both class A and class C.
-  - A snapshot that contains logical dumps gets the strict path: every `*.dump` must start with the
-    `PGDMP` magic, be listed by `pg_restore --list`, and import into a scratch database. Class A
-    now has one dump target, `gitorgasm/postgres`, so the loop imports that dump and
-    compares its table list and row counts with the live database. Class C has no dump target, so
-    its loop no-ops.
+  - Every configured logical target must have its expected non-empty artifacts, not merely whichever
+    dumps were present in the snapshot. Postgres requires its dump and globals file, `PGDMP` magic,
+    and the `pg_dumpall` completion marker. A failed restic restore stops before scratch operations;
+    a failed `pg_restore --list` stops before import. Class A requires `gitorgasm/postgres`, then
+    imports into scratch and compares tables/counts with live. Class C has no logical targets.
+    Live and scratch Postgres/Mongo count queries must both succeed; malformed, negative or
+    duplicate count records and count-processing failures fail the drill without advancing the
+    per-class metric. Query errors cannot become two empty results that compare equal.
   - Raw `file` targets are checked directly. The drill finds `PG_VERSION` and requires version 16. It
     requires a non-empty `global/pg_control` and at least one entry under `base/`. It finds
     `WiredTiger` and requires the sibling `journal/` directory.
@@ -233,9 +236,24 @@ datasets, daily for class C, 12-hourly for etcd.
    - Grafana and Adhigrahan: `sqlite3 .backup` copy, then the file path.
 2. Every 12h: `k3s etcd-snapshot save` + copy of `/var/lib/rancher/k3s/server/{token,tls/}` and
    `/etc/rancher/k3s/`.
-3. `restic backup "$STAGING_DIR" $FILE_PATHS` with the SQLite exclusions → local repository, then
-   the hourly `restic copy` → Cloudflare R2 bucket `vps-backups` (restic repo password in Ansible
-   SOPS vars + owner password manager).
+3. After every target is prepared, `restic backup` runs with only an `untrusted-class-<X>` tag plus
+   the date. Only exit 0 and a unique summary snapshot ID allow that exact snapshot to be promoted
+   to `class-<X>`. Restic exit 3 can leave a real partial snapshot; it remains untrusted, is excluded
+   from class-based restore/retention, and does not advance the success metric. Missing registry or
+   repository configuration also fails closed. No failure cleanup deletes backup history.
+   Promotion takes an exclusive repository lock with `--retry-lock 5m`, so overlapping class A/C
+   shared-lock backups can finish first. If the bounded wait expires, the snapshot remains
+   untrusted and the previous success timestamp remains unchanged. No locks are bypassed or removed.
+   A successful snapshot lookup must then confirm the exact backup ID (`id` or `original`),
+   the trusted class tag, and absence of the untrusted tag before updating the metric.
+   Restic 0.16.4 can exit 0 after failing to save tags; an older trusted snapshot is not proof.
+   A failed lookup or unmet postcondition retains the previous timestamp.
+   The unchanged hourly `restic copy` copies all tags to Cloudflare R2 bucket `vps-backups`, including
+   untrusted ones. Offsite presence alone is not completeness proof. Untrusted snapshots are not
+   covered by class retention and require separately reviewed operator attention if they accumulate.
+   See the [role README](../ansible/roles/backup/README.md#disposable-regression-smoke) for the
+   disposable synthetic-data harness. Runtime proof for this change remains pending PR checks and
+   an authorized complete local/offsite snapshot plus scratch drill.
 4. Retention: class A `--keep-within 48h --keep-daily 30 --keep-weekly 12 --keep-monthly 12`; class
    C `--keep-daily 7` (separate restic tags); `prune` weekly.
 5. Integrity: `restic check --read-data-subset=10%` every Sunday at 04:00 UTC.

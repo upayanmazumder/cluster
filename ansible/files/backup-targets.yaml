@@ -4,10 +4,9 @@
 # class: A (every 30 min, long retention) | C (daily, short retention, best-effort)
 # engine: postgres | mongo | file (restic reads the path directly, no dump step)
 #
-# Every `path:` below was checked against the live host on 2026-10-23. A wrong path does not fail
-# loudly: restic reports the missing path and the rest of the snapshot looks fine. A missing
-# `postgres` or `mongo` workload fails that target and the whole class run. Re-check after any
-# storage move.
+# Every `path:` below was checked against the live host on 2026-10-23. Re-check after any storage
+# move: missing paths or failed logical dumps reject the whole class before snapshot publication.
+# A restic read failure can leave an untrusted snapshot, but cannot publish a trusted class tag.
 
 - namespace: vcap-staging
   workload: vcap-backend-staging-data
