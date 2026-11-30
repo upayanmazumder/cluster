@@ -34,6 +34,21 @@ Read `files/backup-targets.yaml` for the exact target list and sizes. Class C in
 Each run clears its class staging tree before it dumps. It holds a per-class lock for the whole run.
 A target removed from the registry therefore stops entering new snapshots.
 
+Publication is fail-closed. The scripts load and validate the registry once; missing, malformed,
+unsupported or empty class configurations fail. Dump/copy/SQLite failures retain per-target
+diagnostics but prevent the entire class snapshot from being published. An unset or inaccessible
+repository is not a successful backup and cannot advance the class success timestamp.
+
+Restic initially receives only `untrusted-class-A` or `untrusted-class-C` and the date tag.
+Only exit 0 plus a unique JSON summary snapshot ID permits `restic tag` to add the trusted
+`class-A`/`class-C` tag and remove the untrusted tag from that exact snapshot. Restic exit 3 can
+create a partial snapshot; it stays untrusted and the success metric remains unchanged. A crash
+before promotion also leaves the snapshot untrusted. No failure cleanup deletes backup history.
+Existing class-based restore and retention selectors do not select these untrusted snapshots.
+The unchanged hourly offsite copy still copies every tag, including untrusted ones; offsite
+presence alone does not make a snapshot complete. Untrusted snapshots are not automatically
+pruned by class retention and may need separately reviewed operator attention.
+
 `vps-restore-test.sh` creates a scratch pod for class A on the 1st. It creates one for class C on the
 15th. The two runs must not overlap. Each run takes the drill lock
 `/var/lock/vps-restore-test.lock`.
@@ -101,11 +116,16 @@ rules are intended to make deletion impossible. The offsite repository grows mon
 
 `vps-restore-test.sh [A|C]` defaults to class A. Each run:
 
-1. Restores the newest `class-<X>` snapshot into a scratch directory.
-2. Checks each `postgres` dump for the `PGDMP` magic, lists it with `pg_restore --list`, imports it
-   into a scratch database, and compares its table list and row counts with the live database.
+1. Restores the newest `class-<X>` snapshot into a scratch directory. A non-zero restic restore
+   result stops the drill before any scratch Kubernetes operation, even if some files were restored.
+2. Requires every configured `postgres` target's non-empty dump and globals file, the dump's
+   `PGDMP` magic, and the globals file's `pg_dumpall` completion marker before scratch imports.
+   Missing or partial Gitorgasm artifacts cannot be masked by valid unrelated raw targets.
+   The archive must also pass `pg_restore --list` before import. The drill imports the dump
+   into a scratch database and compares its table list and row counts with the live database;
+   globals are checked for presence/completion, not applied to production.
    Class A has one such target. Class C has none, so its import loop does nothing.
-3. Checks each `mongo` archive by restoring it into a scratch `mongo` instance and comparing
+3. Requires each configured `mongo` archive to be non-empty before any scratch import, then checks
    collections and document counts. The registry has no `mongo` target today, so this loop does
    nothing.
 4. For each `file` target, validates raw database trees where present. It treats a directory that
@@ -120,8 +140,8 @@ rules are intended to make deletion impossible. The offsite repository grows mon
 7. Removes its scratch namespace and writes the per-class metric
    `vps_restore_test_last_success_timestamp{class="A"|"C"}` only on success.
 
-The drill reports any target with an engine it cannot check as `NOT COVERED` and increments
-`vps_restore_test_uncovered_targets{class=…}`. It does not count that target as verified.
+Only the supported `postgres`, `mongo` and `file` engines are accepted. Unsupported engines fail
+registry validation rather than counting as a successful drill with uncovered targets.
 
 The class label is load-bearing. Without it a class-C run would satisfy the class-A staleness alert.
 The pre-DR-004 unlabelled metric file is removed on a class-A run only.
@@ -129,6 +149,35 @@ The pre-DR-004 unlabelled metric file is removed on a class-A run only.
 The Mongo check does not replay an archive oplog. It tests the dumped data against a standalone
 scratch instance. The production instance was a replica-set member. Replaying oplog entries on a
 standalone instance would test a path production never uses.
+
+## Disposable regression smoke
+
+Run as a non-root Linux user with Docker access, Python/Jinja2, restic, mikefarah yq v4, jq and
+sqlite3 installed:
+
+```bash
+python3 scripts/check-backup-behavior.py
+# Optional installed binary or cached image override:
+RESTIC_BIN=/path/to/restic POSTGRES_IMAGE=postgres:18.7-alpine python3 scripts/check-backup-behavior.py
+```
+
+Run from the repository root. CI runs this harness in the Ansible validation job. It renders the
+real templates with synthetic paths, runs real restic backups/restores and Docker PostgreSQL
+dumps/imports/count queries, and adapts only fixture Kubernetes metadata/transport to Docker.
+It checks successful backup/drill metrics, target/copy/registry/repository failures, a real restic
+exit-3 partial snapshot, missing/empty/truncated artifacts, a real restic restore read failure,
+and SQLite/file backup behavior. No live Kubernetes context or host credentials are used.
+All fixtures, repositories and containers are disposable; corruption tests touch only those fixtures.
+The real unreadable-file test deliberately requires a non-root user rather than skipping coverage.
+
+`backup_lock_dir` and `backup_restore_test_workdir` are optional render-time path overrides for
+isolation; defaults remain `/var/lock` and `/var/tmp`. The scratch namespace remains `restore-test`
+for class A and `restore-test-c` for class C. Locks and successful/error cleanup remain in use;
+preflight failures clean only local scratch files and never delete a scratch namespace they did not use.
+
+Runtime proof for this change is pending the PR checks and a subsequent authorized complete
+local/offsite snapshot and scratch-drill run. Repository changes do not establish production backup
+freshness or recoverability.
 
 ## Known gaps
 

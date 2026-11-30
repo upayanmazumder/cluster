@@ -6,7 +6,7 @@
 # production**. The drill:
 #
 #   1. restores the newest class snapshot into a scratch directory,
-#   2. checks every logical Postgres dump that is present for the pg_dump custom-format magic,
+#   2. requires every configured logical dump and globals file before any scratch import,
 #   3. validates raw database trees (Postgres and Mongo) that are backed up as static files,
 #   4. lists each logical dump with pg_restore, imports it, and compares it with the live database,
 #   5. diffs each restored file tree against the live directory,
@@ -19,14 +19,10 @@
 # A. Class C is the data whose loss is inconvenient rather than unrecoverable, which is exactly the
 # assumption worth testing rather than assuming.
 #
-# **Coverage is reported, not assumed.** This script restores `postgres` dumps, `mongo` archives and
-# `file` trees. Any target of the requested class with an engine it cannot import is printed as NOT
-# COVERED at the end of the run and does not silently count as verified.
+# Only postgres, mongo and file registry targets are supported. Unknown engines fail registry
+# validation rather than being skipped while the class is reported successful.
 #
-# On 2026-10-23 the vcap v2 and bitvault/rankstack workloads were retired. Their databases are now
-# static PVC data and the backup registry uses `engine: file`. Current snapshots therefore contain no
-# logical dumps for those datasets. The dump and archive loops below no-op, and the raw-tree checks
-# plus the file-tree diff validate the static files instead.
+# Retired raw-file datasets need no logical import; configured postgres and mongo targets do.
 #
 # The success metric is per class (`{class="A"}`), so a class-C run can never satisfy the class-A
 # staleness alert — which is exactly what would happen if both wrote the same series.
@@ -51,7 +47,7 @@ STAGING_CLASS="{{ backup_staging_dir }}/class-${DRILL_CLASS}"
 TARGETS_FILE="{{ backup_targets_path }}"
 # Per class, so a manual class-C run cannot delete a class-A run's restored data. (The lock below
 # still serialises the drills themselves.)
-WORKDIR="/var/tmp/vps-restore-test-${DRILL_CLASS}"
+WORKDIR="{{ backup_restore_test_workdir | default('/var/tmp') }}/vps-restore-test-${DRILL_CLASS}"
 TEXTFILE_DIR="{{ backup_node_exporter_textfile_dir | default('/var/lib/node_exporter/textfile_collector') }}"
 # Class A keeps the historical name `restore-test`, which docs and the runbook refer to; class C gets
 # its own so an overlapping manual run cannot delete the other drill's scratch pods.
@@ -64,7 +60,7 @@ SCRATCH_PASSWORD="drill-$(date +%s)"
 
 if [ -z "$RESTIC_REPOSITORY" ]; then
   echo "restic_repository not set — nothing to drill (see roles/backup/README.md)" >&2
-  exit 0
+  exit 1
 fi
 export RESTIC_REPOSITORY
 
@@ -72,7 +68,7 @@ export RESTIC_REPOSITORY
 # overlapping run (a manual one while the monthly timer fires, say) kills the other's scratch pod
 # mid-import — which surfaces as postgres reporting "terminating connection due to administrator
 # command" and the import failing for entirely misleading reasons. That cost real debugging time.
-exec 9>"/var/lock/vps-restore-test.lock"
+exec 9>"{{ backup_lock_dir | default('/var/lock') }}/vps-restore-test.lock"
 if ! flock -n 9; then
   echo "another restore drill is already running (lock held) — exiting without doing anything" >&2
   exit 0
@@ -80,15 +76,36 @@ fi
 
 rc=0
 fail() { echo "DRILL FAILED: $*" >&2; rc=1; }
+scratch_started=0
 cleanup() {
   rm -rf "$WORKDIR"
-  if kubectl get namespace "$SCRATCH_NS" >/dev/null 2>&1; then
+  if [ "$scratch_started" -eq 1 ] && kubectl get namespace "$SCRATCH_NS" >/dev/null 2>&1; then
     kubectl delete namespace "$SCRATCH_NS" --wait=false >/dev/null 2>&1 || true
   fi
 }
 trap cleanup EXIT
 
-rm -rf "$WORKDIR"; mkdir -p "$WORKDIR"
+rm -rf "$WORKDIR" || exit 1
+mkdir -p "$WORKDIR" || exit 1
+
+# A failed registry producer must not turn all consumer loops into empty successful loops.
+# Use one checked registry for both artifact preflight and every subsequent import/comparison.
+TARGETS=$(yq -o=json '.' "$TARGETS_FILE" | jq -ce --arg class "$DRILL_CLASS" '
+  if type != "array" then error("target registry must be an array") else . end
+  | if all(.[];
+      type == "object"
+      and (.class == "A" or .class == "C")
+      and (.namespace | type == "string" and length > 0)
+      and (.workload | type == "string" and length > 0)
+      and (.engine == "postgres" or .engine == "mongo" or .engine == "file")
+      and (if .engine == "file" then
+        (.path | type == "string" and startswith("/"))
+        and (.sqlite == null or (.sqlite | type == "string" and length > 0))
+        else true end))
+    then . else error("invalid backup target") end
+  | [.[] | select(.class == $class)]
+  | if length > 0 then . else error("no targets configured for requested class") end
+') || { fail "target registry $TARGETS_FILE"; exit 1; }
 # The class-A metric file was UNLABELLED before DR-004 (the metric is per class now). Leaving it
 # behind would freeze it at its last value and hold the staleness alert open forever — a permanently
 # firing alert is worse than none, because it trains you to ignore the channel.
@@ -104,18 +121,35 @@ if [ "$DRILL_CLASS" = "A" ]; then
 fi
 
 echo "+ restic restore latest --tag class-${DRILL_CLASS} --target $WORKDIR"
-restic restore latest --tag "class-${DRILL_CLASS}" --target "$WORKDIR" || fail "restic restore returned non-zero"
+if ! restic restore latest --tag "class-${DRILL_CLASS}" --target "$WORKDIR"; then
+  fail "restic restore returned non-zero; refusing scratch imports"
+  exit 1
+fi
 
-restored_dumps=$(find "$WORKDIR$STAGING_CLASS/pg" -name '*.dump' 2>/dev/null | sort)
-# A class can legitimately contain no logical dumps. vcap-staging and every class-C database are
-# retired and now backed up as raw files, so their data is validated by the raw-tree checks below.
-
-# --- 1. magic bytes: cheap, needs no client, catches truncation and empty files ----------------
-while IFS= read -r dump; do
-  [ -n "$dump" ] || continue
-  magic=$(head -c 5 "$dump" 2>/dev/null || true)
-  [ "$magic" = "PGDMP" ] || fail "$(basename "$dump") lacks the pg_dump custom-format magic (got '${magic}')"
-done <<< "$restored_dumps"
+# Check expected artifacts, not just whichever dumps happened to be restored. A partial historical
+# class snapshot may still carry the trusted tag. Even valid raw targets cannot mask a missing
+# Gitorgasm dump or globals file. Globals are required for recovery, but never imported into live DBs.
+while IFS= read -r target; do
+  tns=$(jq -r .namespace <<<"$target")
+  workload=$(jq -r .workload <<<"$target")
+  case "$(jq -r .engine <<<"$target")" in
+    postgres)
+      dump="$WORKDIR$STAGING_CLASS/pg/${tns}-${workload}.dump"
+      globals="$WORKDIR$STAGING_CLASS/pg/${tns}-${workload}-globals.sql"
+      [ -s "$dump" ] || fail "missing or empty restored dump for $tns/$workload"
+      [ -s "$globals" ] || fail "missing or empty restored globals for $tns/$workload"
+      grep -q '^-- PostgreSQL database cluster dump complete$' "$globals" 2>/dev/null \
+        || fail "restored globals for $tns/$workload lacks the pg_dumpall completion marker"
+      magic=$(head -c 5 "$dump" 2>/dev/null || true)
+      [ "$magic" = "PGDMP" ] || fail "$tns/$workload lacks the pg_dump custom-format magic"
+      ;;
+    mongo)
+      archive="$WORKDIR$STAGING_CLASS/mongo/${tns}-${workload}.archive.gz"
+      [ -s "$archive" ] || fail "missing or empty restored archive for $tns/$workload"
+      ;;
+  esac
+done < <(jq -c '.[]' <<<"$TARGETS")
+[ "$rc" -eq 0 ] || exit "$rc"
 
 # --- 1b. raw database trees: static PVC data is backed up file-by-file ------------------------
 # These databases have no running server. restic cannot ask them for a consistent dump, so the
@@ -148,7 +182,7 @@ while IFS= read -r target; do
     [ -d "$mongo_dir/journal" ] || fail "$mongo_dir: journal/ is missing"
     echo "  $mongo_dir: MongoDB raw data present (WiredTiger, journal/)"
   done < <(find "$fpath" -maxdepth 4 -type f -name WiredTiger 2>/dev/null | sort)
-done < <(yq -o=json '.[] | select(.class == strenv(DRILL_CLASS) and .engine == "file")' "$TARGETS_FILE" | jq -c .)
+done < <(jq -c '.[] | select(.engine == "file")' <<<"$TARGETS")
 
 # --- 2. scratch namespace ---------------------------------------------------------------
 # One scratch pod *per target*, created from that target's own image. This mattered for the retired
@@ -166,6 +200,7 @@ scratch_pod_for() {
 }
 
 ensure_scratch_ns() {
+  scratch_started=1
   local phase out
   phase=$(kubectl get namespace "$SCRATCH_NS" -o jsonpath='{.status.phase}' 2>/dev/null || true)
   if [ "$phase" = "Active" ]; then return 0; fi
@@ -356,7 +391,11 @@ while IFS= read -r target; do
     continue
   fi
 
-  toc=$(kubectl -n "$SCRATCH_NS" exec "$scratch_pod" -- pg_restore --list "/tmp/$base" 2>/dev/null | grep -c ';' || true)
+  if ! toc_output=$(kubectl -n "$SCRATCH_NS" exec "$scratch_pod" -- pg_restore --list "/tmp/$base"); then
+    fail "pg_restore could not read the archive TOC for $tns/$workload; refusing import"
+    continue
+  fi
+  toc=$(printf '%s\n' "$toc_output" | grep -c ';' || true)
   scratch_psql "$scratch_pod" postgres "drop database if exists $scratch_db" >/dev/null
   if ! scratch_psql "$scratch_pod" postgres "create database $scratch_db" >/dev/null; then
     fail "could not create scratch database $scratch_db"
@@ -417,7 +456,7 @@ PY
   live_rows=$(printf '%s\n' "$live_pod_tables" | awk -F'|' '{s+=$2} END{print s+0}')
   rest_rows=$(printf '%s\n' "$scratch_tables" | awk -F'|' '{s+=$2} END{print s+0}')
   echo "  $tns/$workload: $toc TOC entries, $(printf '%s\n' "$scratch_list" | grep -c .) tables imported; rows live=$live_rows restored=$rest_rows"
-done < <(yq -o=json '.[] | select(.class == strenv(DRILL_CLASS) and .engine == "postgres")' "$TARGETS_FILE" | jq -c .)
+done < <(jq -c '.[] | select(.engine == "postgres")' <<<"$TARGETS")
 
 # --- 3b. Mongo: restore the archive into a scratch instance and compare collections -------------
 # DR-004 (2026-09-28). The class-C drill covered Postgres and file targets only, so rankstack's Mongo
@@ -503,7 +542,7 @@ PYMONGO
   live_docs=$(printf '%s\n' "$live_collections" | awk -F'|' '{s+=$2} END{print s+0}')
   rest_docs=$(printf '%s\n' "$scratch_collections" | awk -F'|' '{s+=$2} END{print s+0}')
   echo "  $tns/$workload: $(printf '%s\n' "$scratch_list" | grep -c .) collections restored; documents live=$live_docs restored=$rest_docs"
-done < <(yq -o=json '.[] | select(.class == strenv(DRILL_CLASS) and .engine == "mongo")' "$TARGETS_FILE" | jq -c .)
+done < <(jq -c '.[] | select(.engine == "mongo")' <<<"$TARGETS")
 
 # --- 4. file trees: every restored object must exist live -------------------------------------
 while IFS= read -r target; do
@@ -528,22 +567,7 @@ while IFS= read -r target; do
   else
     echo "  $fpath: $(printf '%s\n' "$restored_list" | grep -c .) restored objects, all present live ($(printf '%s\n' "$live_list" | grep -c .) live)"
   fi
-done < <(yq -o=json '.[] | select(.class == strenv(DRILL_CLASS) and .engine == "file")' "$TARGETS_FILE" | jq -c .)
-
-# --- 4b. coverage: name what this drill cannot verify, instead of implying it did ---------------
-uncovered=0
-while IFS= read -r target; do
-  eng=$(yq -r '.engine' <<<"$target"); tns=$(yq -r '.namespace' <<<"$target"); wl=$(yq -r '.workload' <<<"$target")
-  case "$eng" in
-    postgres|file|mongo) ;;
-    *)
-      uncovered=$((uncovered + 1))
-      echo "  NOT COVERED: $tns/$wl uses engine '$eng' — this drill restores postgres dumps, mongo"
-      echo "               archives and file trees only, so that target was NOT verified by this run."
-      ;;
-  esac
-done < <(yq -o=json '.[] | select(.class == strenv(DRILL_CLASS))' "$TARGETS_FILE" | jq -c .)
-[ "$uncovered" -gt 0 ] && echo "  ($uncovered target(s) of class ${DRILL_CLASS} are outside this drill's coverage — see roles/backup/README.md)"
+done < <(jq -c '.[] | select(.engine == "file")' <<<"$TARGETS")
 
 # --- 5. success metric ------------------------------------------------------------------------
 if [ "$rc" -eq 0 ]; then
@@ -551,7 +575,6 @@ if [ "$rc" -eq 0 ]; then
   {
     echo "vps_restore_test_last_success_timestamp{class=\"${DRILL_CLASS}\"} $(date +%s)"
     echo "vps_restore_test_restored_files{class=\"${DRILL_CLASS}\"} $(find "$WORKDIR" -type f 2>/dev/null | wc -l)"
-    echo "vps_restore_test_uncovered_targets{class=\"${DRILL_CLASS}\"} $uncovered"
   } > "$TEXTFILE_DIR/vps_restore_test_class_${DRILL_CLASS}.prom.$$"
   mv "$TEXTFILE_DIR/vps_restore_test_class_${DRILL_CLASS}.prom.$$" "$TEXTFILE_DIR/vps_restore_test_class_${DRILL_CLASS}.prom"
   echo "drill passed (class ${DRILL_CLASS})"
