@@ -48,6 +48,10 @@ Promotion uses `restic --retry-lock 5m tag`: tagging needs an exclusive reposito
 class A and C backups legitimately overlap under shared Restic locks and separate staging locks.
 It waits at most five minutes to acquire that lock. A timeout still leaves the exact completed
 snapshot untrusted and preserves the old success metric; no live lock is removed or bypassed.
+Before advancing the success metric, a fresh snapshot lookup must confirm the trusted tag,
+absence of the untrusted tag, and the exact completed backup ID through `id` or `original`.
+Restic 0.16.4 can return exit 0 despite a tag-write failure; command success alone is not proof.
+An older trusted snapshot cannot satisfy this check. Failed lookup/verification retains the old metric.
 Existing class-based restore and retention selectors do not select these untrusted snapshots.
 The unchanged hourly offsite copy still copies every tag, including untrusted ones; offsite
 presence alone does not make a snapshot complete. Untrusted snapshots are not automatically
@@ -179,6 +183,9 @@ scratch-only and both-side count failures; a newline identifier exercises malfor
 Concurrent real Restic stdin backups hold shared locks while promotion waits: releasing the lock
 must promote the exact completed snapshot, while expiry must leave it untrusted without advancing
 the metric. No live Kubernetes context or host credentials are used.
+A real snapshots-directory write denial exercises Restic's exit-0 tag failure while an older trusted
+snapshot exists; neither that older snapshot nor the new untrusted snapshot can advance the metric.
+`RESTIC_BIN` accepts an absolute path or a name resolved through `PATH` before fixture adapters are added.
 All fixtures, repositories and containers are disposable; corruption tests touch only those fixtures.
 The real unreadable-file test deliberately requires a non-root user rather than skipping coverage.
 

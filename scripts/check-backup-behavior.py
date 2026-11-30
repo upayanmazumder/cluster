@@ -30,7 +30,8 @@ IMAGE = os.environ.get(
     "index.docker.io/library/postgres:18.7-alpine@sha256:"
     "b6972e1115a4ff8eba5d7f7d19184926d1e16d7d1136ae1e1a7ebf286da0f015",
 )
-RESTIC = os.environ.get("RESTIC_BIN", shutil.which("restic") or "restic")
+RESTIC_COMMAND = os.environ.get("RESTIC_BIN", "restic")
+RESTIC = str(Path(shutil.which(RESTIC_COMMAND) or RESTIC_COMMAND).resolve())
 
 
 def run(args: list[str], **kwargs: object) -> subprocess.CompletedProcess:
@@ -118,8 +119,16 @@ def restic_adapter(args: list[str]) -> int:
     # and create its real partial snapshot. No fabricated restic outputs or exit statuses.
     if args[0] == "backup" and os.environ.get("UNREADABLE_AT_BACKUP"):
         Path(os.environ["UNREADABLE_AT_BACKUP"]).chmod(0)
-    command = next(arg for arg in args if arg in {"backup", "tag", "restore"})
-    result = subprocess.run([os.environ["REAL_RESTIC"], *args], check=False)
+    command = next(arg for arg in args if arg in {"backup", "tag", "restore", "snapshots"})
+    blocked_directory = None
+    if command == "tag" and os.environ.get("FAIL_TAG_WRITE"):
+        blocked_directory = Path(os.environ["RESTIC_REPOSITORY"]) / "snapshots"
+        blocked_directory.chmod(0o500)
+    try:
+        result = subprocess.run([os.environ["REAL_RESTIC"], *args], check=False)
+    finally:
+        if blocked_directory is not None:
+            blocked_directory.chmod(0o700)
     event({"restic": command, "rc": result.returncode})
     return result.returncode
 
@@ -180,7 +189,7 @@ class BackupBehavior(unittest.TestCase):
         self.registry.write_text(json.dumps(self.targets))
         self.repo = self.base / "repository"
         self.env = dict(os.environ, RESTIC_REPOSITORY=str(self.repo), RESTIC_PASSWORD="synthetic-smoke-only",
-                        RESTIC_CACHE_DIR=str(self.base / "cache"), REAL_RESTIC=str(Path(RESTIC).resolve()),
+                        RESTIC_CACHE_DIR=str(self.base / "cache"), REAL_RESTIC=RESTIC,
                         FIXTURE_EVENTS=str(self.events_path), FIXTURE_LIVE=self.live,
                         FIXTURE_SCRATCH="backup-smoke-scratch-" + uuid.uuid4().hex[:12],
                         FIXTURE_NAMESPACE=str(self.base / "namespace"), KUBECONFIG="/dev/null",
@@ -350,6 +359,20 @@ class BackupBehavior(unittest.TestCase):
 
     def test_concurrent_shared_lock_timeout_stays_untrusted(self) -> None:
         self.concurrent_promotion(release=False)
+
+    def test_failed_tag_write_cannot_publish_an_older_trusted_snapshot(self) -> None:
+        self.script("vps-backup.sh", True)
+        trusted = json.loads(self.restic("snapshots", "--json", "--tag", "class-A").stdout)
+        self.backup_metric.write_text('vps_backup_last_success_timestamp{class="A"} 11\n')
+        self.script("vps-backup.sh", False, FAIL_TAG_WRITE="1")
+        self.assertEqual(
+            json.loads(self.restic("snapshots", "--json", "--tag", "class-A").stdout),
+            trusted,
+        )
+        self.assertEqual(self.backup_metric.read_text(),
+                         'vps_backup_last_success_timestamp{class="A"} 11\n')
+        untrusted = json.loads(self.restic("snapshots", "--json", "--tag", "untrusted-class-A").stdout)
+        self.assertEqual(len(untrusted), 1)
 
     def test_live_count_query_error_preserves_drill_metric(self) -> None:
         self.script("vps-backup.sh", True)

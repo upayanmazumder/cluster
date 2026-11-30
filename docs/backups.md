@@ -244,6 +244,10 @@ datasets, daily for class C, 12-hourly for etcd.
    Promotion takes an exclusive repository lock with `--retry-lock 5m`, so overlapping class A/C
    shared-lock backups can finish first. If the bounded wait expires, the snapshot remains
    untrusted and the previous success timestamp remains unchanged. No locks are bypassed or removed.
+   A successful snapshot lookup must then confirm the exact backup ID (`id` or `original`),
+   the trusted class tag, and absence of the untrusted tag before updating the metric.
+   Restic 0.16.4 can exit 0 after failing to save tags; an older trusted snapshot is not proof.
+   A failed lookup or unmet postcondition retains the previous timestamp.
    The unchanged hourly `restic copy` copies all tags to Cloudflare R2 bucket `vps-backups`, including
    untrusted ones. Offsite presence alone is not completeness proof. Untrusted snapshots are not
    covered by class retention and require separately reviewed operator attention if they accumulate.

@@ -191,6 +191,18 @@ snapshot_id=$(jq -ers '
 restic --retry-lock "{{ backup_restic_promotion_retry_lock | default('5m') }}" \
   tag --add "class-${CLASS}" --remove "untrusted-class-${CLASS}" "$snapshot_id" \
   || { echo "FAILED: cannot publish completed snapshot $snapshot_id" >&2; exit 1; }
+# Restic 0.16.4 can log a tag-write error and still exit 0. Verify repository state, not its status.
+promoted_snapshots=$(restic snapshots --json --tag "class-${CLASS}") \
+  || { echo "FAILED: cannot verify completed snapshot promotion" >&2; exit 1; }
+jq -e --arg id "$snapshot_id" --arg trusted "class-${CLASS}" \
+  --arg untrusted "untrusted-class-${CLASS}" '
+  [.[] | select(
+    (.id == $id or .original == $id)
+    and ((.tags // []) | index($trusted) != null)
+    and ((.tags // []) | index($untrusted) == null)
+  )] | length == 1
+' <<<"$promoted_snapshots" >/dev/null \
+  || { echo "FAILED: completed snapshot promotion not confirmed" >&2; exit 1; }
 
 mkdir -p "$TEXTFILE_DIR" || exit 1
 if [ "$overall_rc" -eq 0 ]; then
