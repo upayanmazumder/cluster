@@ -1838,3 +1838,63 @@ groups:
       severity: warning
     annotations:
       summary: 'Prometheus holds no `loki_distributor_bytes_received_total` series — Loki is down or its scrape job is broken, so `loki-ingestion-stopped` is blind. Check the `loki` scrape target in Prometheus and `kubectl -n monitoring get pods -l app=loki`.'
+  - uid: gitorgasm-ingestion-checkpoint-stalled
+    title: Gitorgasm ingestion checkpoints stopped advancing
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        editorMode: code
+        expr: max(gitorgasm_ingestions_stalled)
+        instant: true
+        range: false
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: A
+    - refId: B
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: __expr__
+      model:
+        type: reduce
+        expression: A
+        reducer: last
+        settings:
+          mode: dropNN
+        refId: B
+    - refId: C
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: __expr__
+      model:
+        type: threshold
+        expression: B
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+          operator:
+            type: and
+          query:
+            params:
+            - C
+          reducer:
+            type: last
+            params: []
+        refId: C
+    for: 5m
+    noDataState: OK
+    execErrState: Error
+    labels:
+      severity: warning
+      namespace: gitorgasm
+    annotations:
+      summary: 'Gitorgasm reports {{ $values.B.Value }} stalled collection attempts. Check worker health, queue age, and upstream errors.'
+      description: 'At least one runnable collection has not written a new checkpoint for 15 minutes. The condition persisted for 5 more minutes.'
