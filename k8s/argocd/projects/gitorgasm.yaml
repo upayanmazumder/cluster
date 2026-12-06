@@ -22,7 +22,7 @@ spec:
       kind: Namespace
     - group: ""
       kind: PersistentVolume
-  # Exactly the kinds `kustomize build deploy/argocd` renders (verified 2026-10-27: 17 objects).
+  # Exactly the kinds `kustomize build deploy/argocd` renders (verified 2026-10-27: 17 objects; Middleware added 2026-12-06).
   namespaceResourceWhitelist:
     - group: ""
       kind: ConfigMap
@@ -38,6 +38,9 @@ spec:
       kind: Ingress
     - group: networking.k8s.io
       kind: NetworkPolicy
+    # Rendered by gitorgasm PR #132: buffers GitHub webhook bodies at Traefik before the API reads them.
+    - group: traefik.io
+      kind: Middleware
     # Not rendered, only observed. Argo CD drops resource-tree children of kinds the project does
     # not permit. Without ReplicaSet and Pod the Application has no `status.summary.images`, and
     # argocd-image-updater skips it (observed 2026-10-27; adhigrahan-radar has the same gap).
