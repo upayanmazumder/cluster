@@ -37,3 +37,11 @@ useDefault = true
 # the shape of a rule that hides the thing it exists to catch, so it went, and `scripts/check-secrets.sh`
 # now asserts the ciphertext itself (every `data`/`stringData` leaf must be `ENC[…]`) rather than
 # trusting a filename. Two gates, neither of them satisfied by naming.
+
+# generic-api-key mistakes this internal HTTP port/path for a token. Match only that
+# extracted value and that rule: no file, commit, hostname or credential is exempted.
+[[allowlists]]
+description = "Non-secret ForwardAuth port and path"
+targetRules = ["generic-api-key"]
+regexTarget = "secret"
+regexes = ['''^8080/internal/admit$''']
