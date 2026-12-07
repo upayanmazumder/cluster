@@ -6,8 +6,11 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "2"
 spec:
-  # Voluntary evictions (drain, k3s upgrade) take at most one of the three pods at a time.
-  # Valkey has no PDB on purpose: a single-pod budget would block every node drain.
+  # This intentionally blocks a full drain of the only schedulable node after one eviction.
+  # Before planned node maintenance, set minAvailable: 0 through GitOps and wait for sync.
+  # Restore 2 through GitOps after uncordoning and recovering three ready API pods.
+  # Node maintenance is an outage; neither this budget nor three same-node pods provides node HA.
+  # Valkey has no PDB: its single-pod budget would block every node drain.
   minAvailable: 2
   selector:
     matchLabels:

@@ -18,5 +18,5 @@ images:
   # Pinned: every replica must run a build that keeps PC/replay, cache, quota and admission state
   # in the shared Valkey. An older single-process build must never be scaled to three replicas.
   - name: ghcr.io/upayanmazumder/upayan.dev/api
-    newTag: v6-c2c6e9d100104e52cc7c24fca40b5f8494a4700e
-    digest: sha256:0a1d7cff4e8e1b62cac01ebe7e406c300f1c90fba52a00b5256a78a72b26961b
+    newTag: v6-8474e2c392d60af94ddb57bcd753b8c050dd68af
+    digest: sha256:73ac11fb692733d584058c0072ea55dfb04e6032809bfe8c50363a3653e4364f

@@ -118,6 +118,10 @@ the architecture review (private, not published) §14/§17.
   fails closed when Valkey is down: pods report not ready on `/ready` and admission returns `503`.
   Traefik admits requests through a `forwardAuth` Middleware that calls `/internal/admit`, a global
   token bucket held in Valkey. The Ingress routes only `/api`, `/devjourney`, `/health` and `/ready`.
+  On this single-node cluster, the API PDB intentionally blocks a full drain after the first eviction.
+  Before planned node maintenance, merge a GitOps change setting `minAvailable: 0` and wait for sync.
+  Restore `2` through GitOps after uncordoning and recovering three ready API pods. Expect an outage
+  during node maintenance; no same-node replica or PDB configuration provides node HA.
 
 **Still not implemented** (all owner-gated): credential rotation and the git-history rewrite (S5);
 re-issuing the serving Origin certificate and revoking the old one (S7); the Hetzner firewall's final

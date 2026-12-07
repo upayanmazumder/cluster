@@ -9,8 +9,8 @@ metadata:
   labels:
     app: upayan-api
 spec:
-  # Three pods on the one `vps` node: rolling updates and single-pod crashes stay invisible, but this
-  # is NOT node HA. The HPA (hpa.yaml) owns the live count between 3 and 5; the Application ignores
+  # Three pods on the one `vps` node preserve serving capacity during a pod outage or rolling update.
+  # This is NOT node HA. The HPA (hpa.yaml) owns the live count between 3 and 5; the Application ignores
   # /spec/replicas so Argo CD and the HPA never fight. All shared state lives in `upayan-api-state`.
   replicas: 3
   revisionHistoryLimit: 3
