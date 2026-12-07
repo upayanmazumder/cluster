@@ -4,12 +4,19 @@ namespace: upayan-api
 resources:
   - deployment.yaml
   - service.yaml
+  - hpa.yaml
+  - pdb.yaml
+  - middleware.yaml
   - ingress.yaml
   - networkpolicy.yaml
+  - state.yaml
 components:
   - ../../components/namespace-baseline
 generators:
   - secret-generator.yaml
 images:
+  # Pinned: every replica must run a build that keeps PC/replay, cache, quota and admission state
+  # in the shared Valkey. An older single-process build must never be scaled to three replicas.
   - name: ghcr.io/upayanmazumder/upayan.dev/api
-    newTag: latest
+    newTag: v6-8474e2c392d60af94ddb57bcd753b8c050dd68af
+    digest: sha256:73ac11fb692733d584058c0072ea55dfb04e6032809bfe8c50363a3653e4364f

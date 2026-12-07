@@ -131,6 +131,12 @@ The `upayan-api/upayan-api-env` Secret is managed through SOPS in
 `k8s/apps/upayan-api/secrets.sops.yaml`. It uses the eight values from the retired
 `upayan-v5-api-env` Secret. The old namespace remains retained, but it serves no workload.
 
+The `upayan-api/upayan-api-state` Secret is managed through SOPS in
+`k8s/apps/upayan-api/state-secrets.sops.yaml`. It holds a generated `VALKEY_PASSWORD` for the
+dedicated Valkey and the API's `REDIS_URL`. Valkey reads the password from an in-memory include
+file, never from its arguments. Rotating it changes both keys together; restart the StatefulSet
+`upayan-api-state` and the Deployment `upayan-api` afterwards.
+
 ## GitHub access
 
 - ArgoCD uses repository-scoped credentials. This repository uses `git-creds`.

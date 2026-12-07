@@ -110,6 +110,11 @@ Every app namespace denies ingress by default. The patterns:
 | No ingress | `mochi` | Nothing. Outbound Discord bot |
 
 Datastore pods allow same-namespace traffic only.
+`upayan-api-state` (Valkey) is narrower: TCP `6379` from `app: upayan-api` pods only. Traefik
+reaches the API on `8080` for routes and for the `forwardAuth` call to `/internal/admit`, which is not
+publicly routed.
+The ingress applies a cheap 25/s (burst 50) per-controller host bucket before ForwardAuth; the
+API then atomically spends the shared Valkey-backed 5/s (burst 20) bucket for the whole service.
 
 Two rules:
 

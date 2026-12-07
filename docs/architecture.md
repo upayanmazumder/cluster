@@ -112,6 +112,16 @@ the architecture review (private, not published) §14/§17.
   namespace `vcap-v1`. See [`storage.md`](storage.md).
 - **Portfolio API** (2026-10-25): `upayan-api` serves `api.upayan.dev` for the Vercel website.
   The retired `upayan-v5` namespace remains separate. The website does not run in this cluster.
+- **Portfolio API scale-out** (2026-12-07): three `upayan-api` pods (HPA 3-5 at 70% CPU, PDB
+  `minAvailable: 2`) share state through a dedicated single-pod Valkey, `upayan-api-state`. All pods
+  run on the one `vps` node, so this survives pod crashes and rolling updates, not node loss. The API
+  fails closed when Valkey is down: pods report not ready on `/ready` and admission returns `503`.
+  Traefik admits requests through a `forwardAuth` Middleware that calls `/internal/admit`, a global
+  token bucket held in Valkey. The Ingress routes only `/api`, `/devjourney`, `/health` and `/ready`.
+  On this single-node cluster, the API PDB intentionally blocks a full drain after the first eviction.
+  Before planned node maintenance, merge a GitOps change setting `minAvailable: 0` and wait for sync.
+  Restore `2` through GitOps after uncordoning and recovering three ready API pods. Expect an outage
+  during node maintenance; no same-node replica or PDB configuration provides node HA.
 
 **Still not implemented** (all owner-gated): credential rotation and the git-history rewrite (S5);
 re-issuing the serving Origin certificate and revoking the old one (S7); the Hetzner firewall's final

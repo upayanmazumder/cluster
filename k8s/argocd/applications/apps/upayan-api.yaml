@@ -5,12 +5,9 @@ metadata:
   namespace: argocd
   annotations:
     argocd.argoproj.io/sync-options: Delete=false,Prune=false
-    argocd-image-updater.argoproj.io/image-list: "api=ghcr.io/upayanmazumder/upayan.dev/api:latest"
-    argocd-image-updater.argoproj.io/api.update-strategy: digest
-    argocd-image-updater.argoproj.io/api.kustomize.image-name: ghcr.io/upayanmazumder/upayan.dev/api
-    argocd-image-updater.argoproj.io/write-back-method: "git:secret:argocd/git-creds-updater"
-    argocd-image-updater.argoproj.io/git-branch: main
-    argocd-image-updater.argoproj.io/git-repository: git@github.com:upayanmazumder/cluster.git
+    # No image-updater annotations: the API image is pinned to an immutable `v6-<commit>` tag in
+    # k8s/apps/upayan-api/kustomization.yaml. Following `:latest` could roll three replicas onto a
+    # build without shared state. Bump the tag through a reviewed PR after the API release workflow.
 spec:
   project: apps
   source:
@@ -20,6 +17,14 @@ spec:
   destination:
     server: https://kubernetes.default.svc
     namespace: upayan-api
+  ignoreDifferences:
+    # The HorizontalPodAutoscaler owns the replica count (3-5). Without this Argo CD self-heal
+    # would reset it to the manifest's 3 and compete with the HPA.
+    - group: apps
+      kind: Deployment
+      name: upayan-api
+      jsonPointers:
+        - /spec/replicas
   syncPolicy:
     automated:
       prune: true
@@ -27,3 +32,4 @@ spec:
     syncOptions:
       - CreateNamespace=true
       - ServerSideApply=true
+      - RespectIgnoreDifferences=true
