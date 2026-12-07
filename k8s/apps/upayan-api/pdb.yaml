@@ -1,0 +1,14 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: upayan-api
+  namespace: upayan-api
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  # Voluntary evictions (drain, k3s upgrade) take at most one of the three pods at a time.
+  # Valkey has no PDB on purpose: a single-pod budget would block every node drain.
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: upayan-api

@@ -43,6 +43,11 @@ retirement. No `postmaster.pid` file exists. The final dump has mode 600. It hol
 
 The namespace is still declared in `k8s/platform/storage/namespaces-tenants.yaml`.
 
+Shared API state `upayan-api`: Valkey `upayan-api-state` on local-path PVC `upayan-api-state-data`
+(1 GiB, root disk, `Delete` reclaim, Argo CD `Prune=false`). AOF `always`, `maxmemory 96mb`,
+`noeviction`. It holds caches, quotas, cooldowns, reports and the admission bucket. It is rebuildable,
+has no backup target, and does not survive node loss.
+
 ## Disposable and infrastructure data
 
 | Dataset | Backing | Size | Backup |

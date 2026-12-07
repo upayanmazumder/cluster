@@ -45,6 +45,9 @@ Before you add a port, read [`runbooks/add-port.md`](runbooks/add-port.md).
 | 9100 | tcp | node-exporter | public | closed | DaemonSet has no `hostNetwork`. No firewall rule |
 | 8472 | udp | flannel VXLAN | public | closed | Bound. No firewall rule |
 
+Cluster-internal service ports are not public and are not listed either. For example, `upayan-api-state`
+Valkey `6379` is a ClusterIP admitted only from `upayan-api` pods.
+
 Loopback-only ports are not listed. Examples: `10248`–`10259`, `6444`, `2381`–`2382`, `10010`,
 and `53`.
 
