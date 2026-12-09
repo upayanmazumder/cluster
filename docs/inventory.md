@@ -99,8 +99,11 @@ facts were checked on 2026-10-23 with `ssh` and `kubectl` read commands.
 
 - **GitOps registration:** explicit Application
   `k8s/argocd/applications/apps/memory-book-backend.yaml`, project `apps`, namespace
-  `memory-book-backend`. This is not an ApplicationSet member: the Application needs a per-image
-  `pull-secret` annotation, which the ApplicationSet list template cannot carry.
+  `memory-book-backend`. This is not an ApplicationSet member, because the ApplicationSet template
+  is deliberately single-image and this package lives in another GitHub organization. The
+  image-updater reads it through the shared `ghcr.io` registry entry, which uses
+  `argocd/ghcr-creds`. A per-image `pullSecrets` annotation is rejected by image-updater v1.3.1
+  whenever its namespace differs from the Application's, so it is not used.
 - **Public routes:** `https://codechef-lovers.upayan.dev` serves the API, with Swagger UI at `/docs`
   and the health routes under `/api/health/`. `https://s3-codechef-lovers.upayan.dev` serves the
   S3-compatible object store used for media uploads and derived assets.

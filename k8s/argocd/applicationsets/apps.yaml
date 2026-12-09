@@ -41,8 +41,10 @@ spec:
   # Apps NOT here, each with an explicit Application of its own in
   # k8s/argocd/applications/apps/ because the template above is deliberately
   # single-image (a `{{- if }}` line is not valid YAML inside this manifest):
-  #   status-page (api + app images), meghmitra (api + web), mochi, and
-  #   seaweedfs-it (Helm chart, multi-source).
+  #   status-page (api + app images), meghmitra (api + web), mochi,
+  #   memory-book-backend (single image, but a private package in the GDGVIT
+  #   organization), seaweedfs-it (Helm chart, multi-source), batch-autopsy
+  #   and gitorgasm.
   #
   # write-back-method is `git`, not the "argocd" default: the in-cluster
   # kustomize image-override that the default writes onto the Application object
