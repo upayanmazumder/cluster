@@ -117,24 +117,25 @@ spec:
             limits:
               cpu: 400m
               memory: 512Mi
-          # The master's /status answers 200 once the process serves. The S3 root answers 403 to an
-          # unsigned request, which a probe counts as failure, so it is not probed.
+          # `/cluster/healthz` is the master's health route: 200 with an empty body once the master
+          # leads. `/status` is the volume server's route in this image and answers 404 without a
+          # volume id, and the S3 root answers 403 to an unsigned request.
           startupProbe:
             httpGet:
-              path: /status
+              path: /cluster/healthz
               port: master
             periodSeconds: 5
             timeoutSeconds: 3
             failureThreshold: 30
           readinessProbe:
             httpGet:
-              path: /status
+              path: /cluster/healthz
               port: master
             periodSeconds: 10
             timeoutSeconds: 3
           livenessProbe:
             httpGet:
-              path: /status
+              path: /cluster/healthz
               port: master
             periodSeconds: 30
             timeoutSeconds: 3
