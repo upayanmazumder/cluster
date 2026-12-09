@@ -32,6 +32,8 @@ spec:
       namespace: learning-qwik
     - server: https://kubernetes.default.svc
       namespace: learning-react
+    - server: https://kubernetes.default.svc
+      namespace: memory-book-backend
     # P3-M4 (OD-4): `meghmitra` moved to its own AppProject. The application on those hostnames is
     # now owned by `Ujjwal160107/adhigrahan-radar`, and the tenant's project permits five namespaced
     # kinds and no cluster kinds at all. Leaving the destination here would keep a second project

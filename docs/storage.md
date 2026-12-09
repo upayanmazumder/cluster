@@ -102,6 +102,29 @@ No backup target has been added for this new application. Persistent storage is 
 Do not store irreplaceable investigation data until a separately reviewed logical-backup target and
 restore check exist. Never use a raw-file backup of a running PostgreSQL database as a consistent dump.
 
+### Memory Book Backend datasets
+
+`k8s/apps/memory-book-backend/postgres.yaml` declares a dedicated static `Retain` PV
+`memory-book-postgres-vps` and PVC `memory-book-backend/postgres-data`, explicitly bound with
+`storageClassName: ""` and `volumeName`. It uses `/srv/data/memory-book-postgres` on `vps-data`.
+The 2 Gi capacity is binding metadata, **not** a hostPath filesystem quota.
+
+`k8s/apps/memory-book-backend/seaweedfs.yaml` declares `memory-book-seaweedfs-vps` and PVC
+`memory-book-backend/seaweedfs-data` the same way, on `/srv/data/memory-book-seaweedfs`, 5 Gi.
+That tree holds the media objects and the bucket metadata.
+
+Ansible provisioned the Postgres directory with owner/group `999:999` and mode `0700`, and the
+SeaweedFS directory with `1000:1000` and `0750`. UID 999 is the `postgres` user of the
+Debian-based `postgis/postgis` image, not the Alpine image's UID 70. `hostPath.type: Directory`
+intentionally refuses to create an unprovisioned path on the root disk. `fsGroup` does not fix
+hostPath ownership.
+
+Redis keeps a 1 Gi claim on the shared `local-path` class, named explicitly. Losing it loses pending
+media jobs and resets the throttler counters — no irreplaceable state.
+
+Both class C backup targets below take a logical dump for Postgres and a raw-file snapshot for
+SeaweedFS. See `ansible/files/backup-targets.yaml`.
+
 
 ## Backup coverage
 

@@ -1,0 +1,147 @@
+# Sync wave 1: starts after the datastores of this namespace have been created.
+#
+# The `migrate` init container runs the compiled TypeORM runner, which creates the `postgis` and
+# `pgcrypto` extensions the first migration needs. It restarts the pod until Postgres accepts
+# connections, which is the ordering guarantee — hence no PreSync hook.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: memory-book-backend
+  namespace: memory-book-backend
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      app: memory-book-backend
+  template:
+    metadata:
+      labels:
+        app: memory-book-backend
+    spec:
+      priorityClassName: low-priority
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: ghcr-memory-book
+      # The application closes the BullMQ worker on SIGTERM.
+      terminationGracePeriodSeconds: 30
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values: [vps]
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: migrate
+          image: ghcr.io/gdgvit/memory-book-backend:latest
+          imagePullPolicy: IfNotPresent
+          command: ["npm", "run", "migration:run:prod"]
+          envFrom:
+            - secretRef:
+                name: memory-book-backend-env
+          env:
+            - name: NODE_ENV
+              value: production
+            - name: DATABASE_SSL
+              value: "false"
+            - name: TYPEORM_LOGGING
+              value: "false"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 192Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      containers:
+        - name: api
+          image: ghcr.io/gdgvit/memory-book-backend:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3000
+          envFrom:
+            - secretRef:
+                name: memory-book-backend-env
+          env:
+            - name: NODE_ENV
+              value: production
+            - name: PORT
+              value: "3000"
+            - name: APP_URL
+              value: https://codechef-lovers.upayan.dev
+            - name: DATABASE_SSL
+              value: "false"
+            - name: TYPEORM_LOGGING
+              value: "false"
+            - name: REDIS_URL
+              value: redis://redis:6379
+            - name: GOOGLE_CLIENT_IDS
+              value: >-
+                188519545459-5782gl393g549ersmp09ej5kql6u9an9.apps.googleusercontent.com,188519545459-664s9f40pf6vm35o0dk787bdl25lnlqh.apps.googleusercontent.com,188519545459-dnfjaprlncurus524dhu1npiecrjknmb.apps.googleusercontent.com
+            # Unused once R2_ENDPOINT is set, but the schema requires a non-empty value.
+            - name: R2_ACCOUNT_ID
+              value: seaweedfs
+            - name: R2_BUCKET_NAME
+              value: memory-book
+            # The public URL, not the in-cluster Service: presigned URLs are signed for the host the
+            # mobile client contacts.
+            - name: R2_ENDPOINT
+              value: https://s3-codechef-lovers.upayan.dev
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 150m
+              memory: 384Mi
+            limits:
+              cpu: 800m
+              memory: 1Gi
+          startupProbe:
+            httpGet:
+              path: /api/health/live
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /api/health/ready
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /api/health/live
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 3
+          volumeMounts:
+            # The media worker buffers originals up to the 100 MB upload limit here.
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 1Gi

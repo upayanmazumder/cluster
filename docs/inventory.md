@@ -95,6 +95,42 @@ facts were checked on 2026-10-23 with `ssh` and `kubectl` read commands.
   Public PR #90 then passed all seven checks and merged as `8309a65`.
   Both public hosts responded over HTTPS. Thorium loaded the workbench without a login gate.
 
+## Memory Book Backend application
+
+- **GitOps registration:** explicit Application
+  `k8s/argocd/applications/apps/memory-book-backend.yaml`, project `apps`, namespace
+  `memory-book-backend`. This is not an ApplicationSet member: the Application needs a per-image
+  `pull-secret` annotation, which the ApplicationSet list template cannot carry.
+- **Public routes:** `https://codechef-lovers.upayan.dev` serves the API, with Swagger UI at `/docs`
+  and the health routes under `/api/health/`. `https://s3-codechef-lovers.upayan.dev` serves the
+  S3-compatible object store used for media uploads and derived assets.
+  Existing Cloudflare DNS resolves both hosts. Traefik uses the wildcard Origin CA certificate.
+- **Workloads:** API on `memory-book-backend:3000`, PostgreSQL 16 with PostGIS 3.4 on
+  `postgres:5432` (headless), Redis 7 on `redis:6379`, and SeaweedFS on `seaweedfs:8333` (S3),
+  `9333` (master) and `8888` (filer). All Services remain ClusterIP. The datastores stay private.
+- **Migrations:** a `migrate` init container runs the compiled TypeORM runner on every pod start.
+  The first migration creates the `postgis` and `pgcrypto` extensions.
+- **Network boundary:** default-deny ingress and egress remain active.
+  Traefik reaches the API on TCP/3000 and the S3 gateway on TCP/8333. The API reaches its three
+  datastores in-namespace, and public IPv4 TCP/443 for Google ID-token verification and the
+  Cloudflare hairpin to the S3 host. The bucket-creation hook Job reaches the SeaweedFS master.
+- **Object storage:** self-hosted SeaweedFS, one process serving master, volume, filer and the S3
+  gateway. The bucket `memory-book` is created by a `PostSync` hook Job. The backend signs
+  presigned URLs for the public S3 host, so SeaweedFS validates them from Traefik's
+  `X-Forwarded-Host` and `X-Forwarded-Proto` headers.
+- **Secrets:** ksops consumes `k8s/apps/memory-book-backend/secrets.sops.yaml`.
+  `memory-book-postgres` holds the database password. `memory-book-backend-env` holds the database
+  URL, both JWT secrets and the S3 key pair. `memory-book-s3` holds the SeaweedFS identities file.
+  `ghcr-memory-book` is a `dockerconfigjson` for the private GDGVIT package.
+  Rotate `ghcr-memory-book` together with the other GHCR pull secrets.
+- **Resources:** one replica per workload, pinned to `vps`, `low-priority`, non-root, read-only
+  roots, dropped capabilities, RuntimeDefault seccomp and no service-account token mount.
+  Requests total **325m CPU / 736 MiB RAM**. Limits total **1850m CPU / 2304 MiB RAM**.
+- **Storage/cost:** the retained 2 Gi Postgres claim uses `/srv/data/memory-book-postgres`.
+  The retained 5 Gi SeaweedFS claim uses `/srv/data/memory-book-seaweedfs`. The 1 Gi Redis claim
+  uses the shared `local-path` class. No new server, volume or IP is required.
+  See [storage.md](storage.md#memory-book-backend-datasets).
+
 Changes require protected pull requests. ArgoCD applies Kubernetes state.
 Rollback uses a reviewed GitOps revert. Retained data is not erased automatically.
 

@@ -1,0 +1,32 @@
+# Both hosts are proxied by Cloudflare. Traefik serves the *.upayan.dev wildcard Origin CA
+# certificate, so no `tls:` block is declared here.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: memory-book-backend
+  namespace: memory-book-backend
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: codechef-lovers.upayan.dev
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: memory-book-backend
+                port:
+                  number: 3000
+    - host: s3-codechef-lovers.upayan.dev
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: seaweedfs
+                port:
+                  number: 8333
