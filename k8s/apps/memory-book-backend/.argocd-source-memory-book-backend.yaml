@@ -1,3 +1,3 @@
 kustomize:
   images:
-  - ghcr.io/gdgvit/memory-book-backend=ghcr.io/gdgvit/memory-book-backend:latest@sha256:ccca14ed2a320e2be382d4642d28be84b4b65432f7c80248c4898f73cdd00123
+  - ghcr.io/gdgvit/memory-book-backend=ghcr.io/gdgvit/memory-book-backend:latest@sha256:2caf1ca791b9b8f020c90b5d7f7a806a8bc5412f9c1715e67762741376840e84
