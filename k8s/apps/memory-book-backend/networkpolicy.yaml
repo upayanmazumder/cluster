@@ -179,7 +179,8 @@ spec:
           port: 8333
         - protocol: TCP
           port: 9333
-    # The bucket-creation hook Job resolves the master through the Service.
+    # The bucket-creation hook Job talks to the master over HTTP (9333) and gRPC (19333), and the
+    # `weed shell` command it runs reaches the filer on 8888 and 18888.
     - from:
         - podSelector:
             matchLabels:
@@ -187,3 +188,37 @@ spec:
       ports:
         - protocol: TCP
           port: 9333
+        - protocol: TCP
+          port: 19333
+        - protocol: TCP
+          port: 8888
+        - protocol: TCP
+          port: 18888
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: bucket-job-egress
+  namespace: memory-book-backend
+spec:
+  podSelector:
+    matchLabels:
+      app: memory-book-seaweedfs-bucket
+  policyTypes: [Egress]
+  egress:
+    # `weed shell` resolves and drives the master (`seaweedfs:9333`) and the filer it fronts. The
+    # master client and the filer client use gRPC on 19333 and 18888, so the HTTP port alone is not
+    # enough: without these ports the Job fails with "cannot connect to master seaweedfs:9333".
+    - to:
+        - podSelector:
+            matchLabels:
+              app: memory-book-seaweedfs
+      ports:
+        - protocol: TCP
+          port: 9333
+        - protocol: TCP
+          port: 19333
+        - protocol: TCP
+          port: 8888
+        - protocol: TCP
+          port: 18888
