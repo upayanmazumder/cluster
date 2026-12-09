@@ -111,6 +111,11 @@ spec:
             # mobile client contacts.
             - name: R2_ENDPOINT
               value: https://s3-codechef-lovers.upayan.dev
+            # Cloudflare always sets this header to the real client. The backend trusts it only when
+            # the socket peer is an in-cluster address (see docs/deployment.md in the backend repo).
+            # Without it every client shares the in-cluster address and one rate-limit bucket.
+            - name: CLIENT_IP_HEADER
+              value: cf-connecting-ip
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
