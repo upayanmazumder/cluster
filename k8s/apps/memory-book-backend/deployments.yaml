@@ -94,9 +94,12 @@ spec:
               value: "false"
             - name: REDIS_URL
               value: redis://redis:6379
+            # Web client of Google Cloud project `memory-book-prod` (project number 308830680670).
+            # An Android sign-in that sets `serverClientId` to this ID puts it in the token audience.
+            # Add the Android and iOS client IDs here, comma separated, if the apps request tokens
+            # for their own client.
             - name: GOOGLE_CLIENT_IDS
-              value: >-
-                188519545459-5782gl393g549ersmp09ej5kql6u9an9.apps.googleusercontent.com,188519545459-664s9f40pf6vm35o0dk787bdl25lnlqh.apps.googleusercontent.com,188519545459-dnfjaprlncurus524dhu1npiecrjknmb.apps.googleusercontent.com
+              value: 308830680670-5a3n7727sdenc4hif2a6lnce79ejh3rs.apps.googleusercontent.com
             # Unused once R2_ENDPOINT is set, but the schema requires a non-empty value.
             - name: R2_ACCOUNT_ID
               value: seaweedfs
