@@ -53,6 +53,6 @@ spec:
     # batch-autopsy: digest of `main` for api and web, `argocd` write-back (annotations on its Application).
     - namePattern: batch-autopsy
       useAnnotations: true
-    # memory-book-backend: digest of `latest`, git write-back, namespace pull secret.
+    # memory-book-backend: digest of `latest`, git write-back, shared `ghcr.io` credential.
     - namePattern: memory-book-backend
       useAnnotations: true
