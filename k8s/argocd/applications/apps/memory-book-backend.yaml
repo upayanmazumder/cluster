@@ -1,0 +1,32 @@
+# A private GHCR package in the GDGVIT organization: the image-updater reads it with the
+# namespace's own pull secret, not the cluster-wide ghcr-creds credential.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: memory-book-backend
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-options: Delete=false,Prune=false
+    argocd-image-updater.argoproj.io/image-list: "api=ghcr.io/gdgvit/memory-book-backend:latest"
+    argocd-image-updater.argoproj.io/api.update-strategy: digest
+    argocd-image-updater.argoproj.io/api.kustomize.image-name: ghcr.io/gdgvit/memory-book-backend
+    argocd-image-updater.argoproj.io/api.pull-secret: pullsecret:memory-book-backend/ghcr-memory-book
+    argocd-image-updater.argoproj.io/write-back-method: "git:secret:argocd/git-creds-updater"
+    argocd-image-updater.argoproj.io/git-branch: main
+    argocd-image-updater.argoproj.io/git-repository: git@github.com:upayanmazumder/cluster.git
+spec:
+  project: apps
+  source:
+    repoURL: https://github.com/upayanmazumder/cluster
+    targetRevision: main
+    path: k8s/apps/memory-book-backend
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: memory-book-backend
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

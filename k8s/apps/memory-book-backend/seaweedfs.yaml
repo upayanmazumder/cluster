@@ -1,0 +1,222 @@
+# Self-hosted S3-compatible object store for the backend's media buckets.
+# One process serves master, volume, filer and the S3 gateway (`weed server -s3`), which is why a
+# single StatefulSet is enough. SeaweedFS verifies the signature of a presigned URL against
+# `X-Forwarded-Host` / `X-Forwarded-Proto`, which Traefik sends, so URLs signed for the public host
+# validate without an `externalUrl` flag.
+#
+# The bucket is created by the PostSync hook Job at the bottom of this file, not by Ansible: it is
+# part of the application's own state.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: memory-book-seaweedfs-vps
+  annotations:
+    argocd.argoproj.io/sync-options: Delete=false,Prune=false
+spec:
+  capacity:
+    storage: 5Gi
+  accessModes: [ReadWriteOnce]
+  volumeMode: Filesystem
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  hostPath:
+    path: /srv/data/memory-book-seaweedfs
+    type: Directory
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values: [vps]
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: seaweedfs-data
+  namespace: memory-book-backend
+  annotations:
+    argocd.argoproj.io/sync-options: Delete=false,Prune=false
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: ""
+  volumeName: memory-book-seaweedfs-vps
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: seaweedfs
+  namespace: memory-book-backend
+spec:
+  serviceName: seaweedfs
+  replicas: 1
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      app: memory-book-seaweedfs
+  template:
+    metadata:
+      labels:
+        app: memory-book-seaweedfs
+    spec:
+      priorityClassName: low-priority
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values: [vps]
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: seaweedfs
+          image: chrislusf/seaweedfs:4.57@sha256:ac75168c58bd25cb9a01ae7e41647373c53a20894ed5696f3aa2d17f12a29e6f
+          imagePullPolicy: IfNotPresent
+          env:
+            # The advertise address must be the pod IP. The bind address must be the wildcard,
+            # otherwise the process refuses to listen on the Service's traffic.
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+          command: ["/bin/sh", "-c"]
+          args:
+            - >-
+              exec weed server -dir=/data -ip=$(POD_IP) -ip.bind=0.0.0.0
+              -master.volumeSizeLimitMB=512 -volume.max=10
+              -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json
+          ports:
+            - name: s3
+              containerPort: 8333
+            - name: master
+              containerPort: 9333
+            - name: filer
+              containerPort: 8888
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 400m
+              memory: 512Mi
+          # The master's /status answers 200 once the process serves. The S3 root answers 403 to an
+          # unsigned request, which a probe counts as failure, so it is not probed.
+          startupProbe:
+            httpGet:
+              path: /status
+              port: master
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /status
+              port: master
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /status
+              port: master
+            periodSeconds: 30
+            timeoutSeconds: 3
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: config
+              mountPath: /etc/seaweedfs
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: seaweedfs-data
+        # `0440`, not `0400`: fsGroup 1000 makes the file group-owned by 1000, and the read bit for
+        # that group is what lets the non-root process read it.
+        - name: config
+          secret:
+            secretName: memory-book-s3
+            defaultMode: 0440
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
+---
+# Idempotent: an existing bucket makes `s3.bucket.create` report that it already exists. The retries
+# cover the race with a still-starting filer.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: seaweedfs-bucket
+  namespace: memory-book-backend
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 6
+  template:
+    metadata:
+      labels:
+        app: memory-book-seaweedfs-bucket
+    spec:
+      restartPolicy: OnFailure
+      automountServiceAccountToken: false
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values: [vps]
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: create-bucket
+          image: chrislusf/seaweedfs:4.57@sha256:ac75168c58bd25cb9a01ae7e41647373c53a20894ed5696f3aa2d17f12a29e6f
+          imagePullPolicy: IfNotPresent
+          command:
+            - /bin/sh
+            - -c
+            - echo 's3.bucket.create -name memory-book' | weed shell -master=seaweedfs:9333
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 32Mi

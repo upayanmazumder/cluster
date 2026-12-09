@@ -1,0 +1,18 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: memory-book-backend
+resources:
+  - postgres.yaml
+  - redis.yaml
+  - seaweedfs.yaml
+  - deployments.yaml
+  - services.yaml
+  - ingress.yaml
+  - networkpolicy.yaml
+components:
+  - ../../components/namespace-baseline
+generators:
+  - secret-generator.yaml
+images:
+  - name: ghcr.io/gdgvit/memory-book-backend
+    newTag: latest

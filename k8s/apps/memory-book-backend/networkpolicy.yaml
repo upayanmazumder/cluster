@@ -1,0 +1,189 @@
+# Kubernetes node-originated probe/port-forward traffic is not blocked by NetworkPolicy.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: memory-book-backend
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dns
+  namespace: memory-book-backend
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app
+        operator: In
+        values:
+          - memory-book-backend
+          - memory-book-postgres
+          - memory-book-redis
+          - memory-book-seaweedfs
+          - memory-book-seaweedfs-bucket
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: api-from-traefik
+  namespace: memory-book-backend
+spec:
+  podSelector:
+    matchLabels:
+      app: memory-book-backend
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+      ports:
+        - protocol: TCP
+          port: 3000
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: s3-from-traefik
+  namespace: memory-book-backend
+spec:
+  podSelector:
+    matchLabels:
+      app: memory-book-seaweedfs
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+      ports:
+        - protocol: TCP
+          port: 8333
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: api-egress-datastores
+  namespace: memory-book-backend
+spec:
+  podSelector:
+    matchLabels:
+      app: memory-book-backend
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app: memory-book-postgres
+      ports:
+        - protocol: TCP
+          port: 5432
+    - to:
+        - podSelector:
+            matchLabels:
+              app: memory-book-redis
+      ports:
+        - protocol: TCP
+          port: 6379
+    - to:
+        - podSelector:
+            matchLabels:
+              app: memory-book-seaweedfs
+      ports:
+        - protocol: TCP
+          port: 8333
+        - protocol: TCP
+          port: 9333
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: api-egress-internet
+  namespace: memory-book-backend
+spec:
+  podSelector:
+    matchLabels:
+      app: memory-book-backend
+  policyTypes: [Egress]
+  egress:
+    # Google ID-token verification, and the Cloudflare hairpin to the S3 host: the backend signs for
+    # the public endpoint, so server-side reads and thumbnail writes leave the node and return.
+    # Standard NetworkPolicy cannot select a host by FQDN, so public IPv4 TLS only.
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 0.0.0.0/8
+              - 10.0.0.0/8
+              - 100.64.0.0/10
+              - 127.0.0.0/8
+              - 169.254.0.0/16
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 224.0.0.0/4
+              - 240.0.0.0/4
+              - 138.201.157.147/32
+      ports:
+        - protocol: TCP
+          port: 443
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: datastore-ingress
+  namespace: memory-book-backend
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app
+        operator: In
+        values:
+          - memory-book-postgres
+          - memory-book-redis
+          - memory-book-seaweedfs
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: memory-book-backend
+      ports:
+        - protocol: TCP
+          port: 5432
+        - protocol: TCP
+          port: 6379
+        - protocol: TCP
+          port: 8333
+        - protocol: TCP
+          port: 9333
+    # The bucket-creation hook Job resolves the master through the Service.
+    - from:
+        - podSelector:
+            matchLabels:
+              app: memory-book-seaweedfs-bucket
+      ports:
+        - protocol: TCP
+          port: 9333

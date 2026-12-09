@@ -123,3 +123,19 @@
   # `sqlite:` makes the backup script take a consistent copy with `sqlite3 .backup` into the staging
   # dir first. restic then reads that copy, not a file Grafana may be mid-write on.
   sqlite: grafana.db
+
+# memory-book-backend (2026-12). Class C: daily, short retention, best-effort.
+# Postgres is a logical dump. `workload` is matched as a substring against Running pod names, so
+# `postgres` selects `postgres-0` in that namespace only.
+- namespace: memory-book-backend
+  workload: postgres
+  engine: postgres
+  class: C
+
+# SeaweedFS media objects and bucket metadata. Static Retain hostPath PV, so restic reads the tree
+# directly.
+- namespace: memory-book-backend
+  workload: memory-book-seaweedfs
+  engine: file
+  path: /srv/data/memory-book-seaweedfs
+  class: C

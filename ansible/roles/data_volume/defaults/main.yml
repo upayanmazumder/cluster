@@ -40,3 +40,13 @@ data_volume_tenant_dirs:
     owner: "70"
     group: "70"
     mode: "0700"
+  # memory-book-backend (2026-12). UID 999 is the `postgres` user of the Debian-based
+  # `postgis/postgis` image, not the Alpine image's UID 70 above. SeaweedFS runs as UID 1000.
+  - path: /srv/data/memory-book-postgres
+    owner: "999"
+    group: "999"
+    mode: "0700"
+  - path: /srv/data/memory-book-seaweedfs
+    owner: "1000"
+    group: "1000"
+    mode: "0750"
