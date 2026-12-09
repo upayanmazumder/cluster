@@ -103,6 +103,8 @@ spec:
               containerPort: 8333
             - name: master
               containerPort: 9333
+            - name: master-grpc
+              containerPort: 19333
             - name: filer
               containerPort: 8888
           securityContext:
@@ -161,8 +163,8 @@ spec:
           emptyDir:
             sizeLimit: 64Mi
 ---
-# Idempotent: an existing bucket makes `s3.bucket.create` report that it already exists. The retries
-# cover the race with a still-starting filer.
+# Idempotent: the command creates the bucket and then lists the buckets, so an existing bucket is a
+# success. The retries cover the race with a still-starting filer, and with the master's gRPC port.
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -201,7 +203,12 @@ spec:
           command:
             - /bin/sh
             - -c
-            - echo 's3.bucket.create -name memory-book' | weed shell -master=seaweedfs:9333
+            # `s3.bucket.create` exits non-zero when the bucket already exists, so the create is
+            # advisory and the list below decides the result. That makes a re-run a success and a
+            # fresh cluster a create.
+            - >-
+              echo 's3.bucket.create -name memory-book' | weed shell -master=seaweedfs:9333 || true;
+              echo 's3.bucket.list' | weed shell -master=seaweedfs:9333 | grep -qw memory-book
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
