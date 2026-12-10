@@ -86,8 +86,6 @@ spec:
               value: production
             - name: PORT
               value: "3000"
-            - name: APP_URL
-              value: https://codechef-lovers.upayan.dev
             - name: DATABASE_SSL
               value: "false"
             - name: TYPEORM_LOGGING
