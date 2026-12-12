@@ -115,6 +115,15 @@ consumes it. Restoring kirro later requires its own repository credential rather
 the old deploy key survived. Register the new public key on `noodle-cluster` and grant that account
 Write on `GDGVIT/recruitment-2026` before activation. Rotate both encrypted copies of this key together.
 
+### Recruitment Google OAuth
+
+Project `gdgvit-recruitment-2026-dev` owns web client `Recruitment 2026 Dev Web`, separate from Memory Book. Its audience is Internal to the owner's institutional organization. Login uses email/profile/OpenID; Calendar consent additionally requests only `https://www.googleapis.com/auth/calendar.events`.
+
+`GOOGLE_CLIENT_ID` and `GOOGLE_SECRET` are encrypted in `k8s/apps/recruitment-2026-dev/secrets.sops.yaml`, Secret `recruitment-backend`. Capture a replacement client secret when Google shows it, encrypt it immediately, and never put it in GitHub variables, frontend build arguments, logs or plaintext manifests. Preserve every other secret, especially `GOOGLE_CALENDAR_TOKEN_KEY`, when rotating the OAuth client.
+
+After the encrypted change merges and the secrets Application syncs, restart `recruitment-backend` and `recruitment-calendar-worker` in namespace `recruitment-2026-dev` through the logged break-glass procedure. Verify Google login and the separate Calendar connection flow. Allowed redirects are `https://api-pord.upayan.dev/auth/accounts/google/login/callback/` and `https://pord.upayan.dev/api/admin/calendar-connection/callback`; neither has an interchangeable trailing slash.
+
+
 ## Retained live-only Secrets
 
 These Secrets remain in their namespaces for data recovery. No workload mounts them. They are not in
