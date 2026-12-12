@@ -22,22 +22,45 @@
   failed_when: false
   check_mode: false # read-only, safe to run for real even under --check
 
-- name: Install tailscale (only if missing)
-  when: tailscale_version_check.rc != 0
-  block:
-    - name: Add the Tailscale apt key and repo
-      ansible.builtin.shell: |
-        set -euo pipefail
-        curl -fsSL https://pkgs.tailscale.com/stable/ubuntu/noble.noarmor.gpg | tee /usr/share/keyrings/tailscale-archive-keyring.gpg >/dev/null
-        curl -fsSL https://pkgs.tailscale.com/stable/ubuntu/noble.tailscale-keyring.list | tee /etc/apt/sources.list.d/tailscale.list
-      args:
-        creates: /etc/apt/sources.list.d/tailscale.list
+# The apt key and repo are managed on every run, not only on fresh hosts: an OS release upgrade
+# (noble -> resolute) left a comments-only tailscale.list, silently cutting the node off from updates.
+# The suite is the host's actual release; if Tailscale does not publish that release the URL check
+# below fails the play BEFORE any file is written — no guessed/older-release fallback.
+- name: Resolve the Tailscale repo for this host's distribution release
+  ansible.builtin.set_fact:
+    tailscale_repo_base: "https://pkgs.tailscale.com/stable/{{ ansible_facts['distribution'] | lower }}"
+    tailscale_repo_release: "{{ ansible_facts['distribution_release'] }}"
 
-    - name: Install the tailscale package
-      ansible.builtin.apt:
-        name: tailscale
-        state: present
-        update_cache: true
+- name: Verify Tailscale publishes a repo for this release (fails on unsupported distro/release)
+  ansible.builtin.uri:
+    url: "{{ tailscale_repo_base }}/{{ tailscale_repo_release }}.tailscale-keyring.list"
+    method: HEAD
+    status_code: 200
+  check_mode: false # read-only probe
+
+- name: Install the Tailscale apt signing key
+  ansible.builtin.get_url:
+    url: "{{ tailscale_repo_base }}/{{ tailscale_repo_release }}.noarmor.gpg"
+    dest: /usr/share/keyrings/tailscale-archive-keyring.gpg
+    mode: "0644"
+    force: true # replaced only when content differs, so a compliant host reports no change
+  notify: Refresh Tailscale apt cache
+
+- name: Configure the Tailscale apt repository
+  ansible.builtin.copy:
+    dest: /etc/apt/sources.list.d/tailscale.list
+    mode: "0644"
+    content: |
+      # Managed by Ansible (roles/tailscale)
+      deb [signed-by=/usr/share/keyrings/tailscale-archive-keyring.gpg] {{ tailscale_repo_base }} {{ tailscale_repo_release }} main
+  notify: Refresh Tailscale apt cache
+
+- name: Install the tailscale package (only if missing)
+  when: tailscale_version_check.rc != 0
+  ansible.builtin.apt:
+    name: tailscale
+    state: present
+    update_cache: true
 
 - name: Check current tailscale connection state
   ansible.builtin.command: tailscale status --json

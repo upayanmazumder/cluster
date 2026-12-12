@@ -41,11 +41,11 @@
     state: directory
     mode: "0750"
 
-- name: Deploy the backup-targets registry
-  ansible.builtin.copy:
-    src: "{{ playbook_dir }}/files/backup-targets.yaml"
-    dest: "{{ backup_targets_path }}"
-    mode: "0640"
+- name: Deploy the backup-targets registry once every target it adds is ready
+  # Otherwise fails before writing and leaves the active registry in place (see registry.yml). A full
+  # site.yml run stops here too, before data_volume, so new tenant directories are created with
+  # `--tags data_volume` first.
+  ansible.builtin.import_tasks: registry.yml
 
 - name: Deploy vps-backup.sh
   ansible.builtin.template:

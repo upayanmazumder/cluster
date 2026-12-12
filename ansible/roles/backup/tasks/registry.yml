@@ -1,0 +1,109 @@
+---
+# Publishes the backup-targets registry only when every target it ADDS can already be backed up.
+#
+# vps-backup.sh refuses the whole class when any one of its targets cannot be prepared: no
+# snapshot, no success metric. So a registry naming a database that is not Running yet does not
+# add one more failing target to class C -- it stops every class-C target from being backed up.
+# Publishing such a registry is refused here instead, before anything is written: the active
+# registry stays exactly as it was, and this task fails with the targets that are not ready. The
+# new targets are not dropped or skipped either. Re-run the role once they are ready.
+#
+# A target is ready when the backup script's own preparation step would succeed: a Running pod
+# that completes a real logical dump (streamed to /dev/null inside the pod, so nothing is copied or
+# written), or a file path that exists (plus its non-empty SQLite file, if it names one). Targets the
+# active registry already holds are not probed again: a workload that is briefly down must not block
+# unrelated registry changes, and the backup script still fails loudly for it.
+#
+# A host with no active registry (first install, or a rebuild per docs/runbooks/recover-vm.md) has
+# no class coverage to break and no workloads yet, so the full registry is published unprobed; the
+# backup script still refuses any target it cannot prepare once the timers are enabled.
+#
+# The probes are read-only, so they also run under --check, which then reports the same refusal.
+
+- name: Check for an active backup-targets registry
+  ansible.builtin.stat:
+    path: "{{ backup_targets_path }}"
+  register: backup_active_registry_stat
+
+- name: Read the active backup-targets registry
+  ansible.builtin.slurp:
+    src: "{{ backup_targets_path }}"
+  register: backup_active_registry
+  when: backup_active_registry_stat.stat.exists
+
+- name: Select the targets this registry change would add
+  ansible.builtin.set_fact:
+    backup_new_targets: >-
+      {{ [] if not backup_active_registry_stat.stat.exists
+         else (lookup('ansible.builtin.file', playbook_dir ~ '/files/backup-targets.yaml') | from_yaml)
+           | reject('in', (backup_active_registry.content | b64decode | from_yaml) or [])
+           | list }}
+
+- name: Probe each added target the way vps-backup.sh would prepare it (read-only)
+  ansible.builtin.shell:
+    cmd: |
+      set -euo pipefail
+      case "$TARGET_ENGINE" in
+        postgres|mongo)
+          pods=$(kubectl get pods -n "$TARGET_NAMESPACE" --field-selector=status.phase=Running -o name)
+          pod=$(grep -m1 -F -- "$TARGET_WORKLOAD" <<<"$pods" | cut -d/ -f2 || true)
+          [ -n "$pod" ] || { echo "no Running pod matching '$TARGET_WORKLOAD' in namespace '$TARGET_NAMESPACE'" >&2; exit 1; }
+          if [ "$TARGET_ENGINE" = postgres ]; then
+            kubectl exec -n "$TARGET_NAMESPACE" "$pod" -- sh -c '
+              set -e
+              PGPASSWORD="$POSTGRES_PASSWORD" pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB" >/dev/null
+              PGPASSWORD="$POSTGRES_PASSWORD" pg_dumpall -U "$POSTGRES_USER" --globals-only >/dev/null
+            '
+          else
+            oplog_flag=()
+            if [ "$TARGET_OPLOG" = true ]; then oplog_flag=(--oplog); fi
+            kubectl exec -n "$TARGET_NAMESPACE" "$pod" -- \
+              sh -c 'mongodump --archive --gzip "$@" >/dev/null' sh "${oplog_flag[@]}"
+          fi
+          ;;
+        file)
+          [ -e "$TARGET_PATH" ] || { echo "file path $TARGET_PATH is missing" >&2; exit 1; }
+          if [ -n "$TARGET_SQLITE" ] && [ ! -s "$TARGET_PATH/$TARGET_SQLITE" ]; then
+            echo "sqlite source $TARGET_PATH/$TARGET_SQLITE is missing or empty" >&2
+            exit 1
+          fi
+          ;;
+        *)
+          echo "unsupported engine '$TARGET_ENGINE'" >&2
+          exit 1
+          ;;
+      esac
+    executable: /bin/bash
+  environment:
+    TARGET_NAMESPACE: "{{ item.namespace }}"
+    TARGET_WORKLOAD: "{{ item.workload }}"
+    TARGET_ENGINE: "{{ item.engine }}"
+    TARGET_PATH: "{{ item.path | default('') }}"
+    TARGET_SQLITE: "{{ item.sqlite | default('') }}"
+    TARGET_OPLOG: "{{ item.oplog | default(false) | bool | lower }}"
+  loop: "{{ backup_new_targets }}"
+  loop_control:
+    label: "{{ item.namespace }}/{{ item.workload }} ({{ item.engine }})"
+  register: backup_new_target_probes
+  changed_when: false
+  failed_when: false
+  check_mode: false # read-only probes; they must run for real even under --check
+
+- name: Refuse to publish a registry whose added targets are not ready
+  ansible.builtin.assert:
+    that:
+      - backup_new_target_probes.results | rejectattr('rc', 'eq', 0) | list | length == 0
+    quiet: true
+    fail_msg: >-
+      Refusing to publish {{ backup_targets_path }}; the active registry is unchanged. Not ready:
+      {% for probe in backup_new_target_probes.results | rejectattr('rc', 'eq', 0) %}
+      {{ probe.item.namespace }}/{{ probe.item.workload }} ({{ probe.item.engine }}): {{ probe.stderr | default('') or probe.msg | default('probe failed') }};
+      {% endfor %}
+      publishing it would fail every backup of those targets' classes. Bring the workloads up,
+      confirm they are healthy, then re-run the backup role.
+
+- name: Deploy the backup-targets registry
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/files/backup-targets.yaml"
+    dest: "{{ backup_targets_path }}"
+    mode: "0640"

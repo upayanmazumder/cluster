@@ -132,7 +132,11 @@ The cluster storage Application declares `recruitment-2026-dev-postgres-vps` (2G
 
 The external Helm chart binds PVCs `recruitment-2026-dev/recruitment-postgres-data` and `recruitment-2026-dev/recruitment-seaweedfs-data` explicitly through `volumeName`. The PVCs also carry ArgoCD deletion/prune protection and Helm's keep policy. Capacity is binding metadata, not a filesystem quota.
 
-Before first sync, run the Ansible `data_volume,backup` tags. The Postgres 15 Alpine dataset requires owner/group `70:70`, mode `0700`; SeaweedFS requires `1000:1000`, mode `0750`. `fsGroup` does not repair hostPath ownership. An absent directory prevents startup rather than silently creating data on the root disk.
+Before first sync, run only `ansible-playbook site.yml --tags data_volume` from `ansible/`. The Postgres 15 Alpine dataset requires owner/group `70:70`, mode `0700`; SeaweedFS requires `1000:1000`, mode `0750`. `fsGroup` does not repair hostPath ownership. An absent directory prevents startup rather than silently creating data on the root disk.
+
+Run `ansible-playbook site.yml --tags backup` only after ArgoCD has synced and `recruitment-postgres` is Running and healthy. Before the role writes `/etc/vps-backup/backup-targets.yaml`, it probes each target that the change adds. For `recruitment-postgres` it runs a real `pg_dump -Fc` and `pg_dumpall --globals-only` inside the pod and discards the output. For SeaweedFS it checks that the path exists. If a probe fails, the role stops, names the target, and does not change the active registry. The existing class C targets continue to back up; the recruitment targets are not covered until a later run succeeds. `--check` runs the same read-only probes and reports the same result.
+
+Do not run the `backup` tag or a full `site.yml` before that point. The backup role runs before `data_volume`, so its refusal also stops `data_volume`. After the role succeeds, run `systemctl start vps-backup-classC.service` and confirm that the new `class-C` snapshot contains `pg/recruitment-2026-dev-recruitment-postgres.dump` and `/srv/data/recruitment-2026-dev-seaweedfs`.
 
 Class C takes a daily best-effort logical dump of workload `recruitment-postgres` using its `POSTGRES_USER` and `POSTGRES_DB`, and snapshots the SeaweedFS tree containing objects and bucket metadata. Valkey holds only shared throttle counters in an emptyDir, so it has no PVC or backup. No new server or volume is required.
 

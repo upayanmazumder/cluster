@@ -72,6 +72,18 @@ against it, but the correct invocation is:
 cd ansible && ansible-playbook site.yml --limit vps
 ```
 
+On an existing host, registry publication is gated before the active file is replaced.
+Every added or changed database target must have a Running pod and complete real logical dumps;
+added file targets must exist, including any named non-empty SQLite source. Failure leaves the
+active registry unchanged and reports the unavailable targets, including under `--check`.
+Existing targets are not re-probed during publication; backup runs still fail closed for them.
+A first installation can publish its complete registry before workloads exist because no active
+coverage is being replaced; do not enable its timers until all targets are ready.
+
+For recruitment activation, run only `--tags data_volume` before the first sync. After its
+database is Ready, run `--tags backup` to publish the targets, then verify a successful class-C
+backup. A full `site.yml` run before activation stops at this guard, before `data_volume` runs.
+
 ## Gated step: `restic init`
 
 The local repository was initialised on 2026-09-28. Do not initialise it again. `restic init` refuses
@@ -164,8 +176,8 @@ standalone instance would test a path production never uses.
 
 ## Disposable regression smoke
 
-Run as a non-root Linux user with Docker access, Python/Jinja2, restic, mikefarah yq v4, jq and
-sqlite3 installed:
+Run as a non-root Linux user with Docker access, Python/Jinja2, ansible-core (`ansible-playbook`),
+restic, mikefarah yq v4, jq and sqlite3 installed:
 
 ```bash
 python3 scripts/check-backup-behavior.py
@@ -183,6 +195,9 @@ scratch-only and both-side count failures; a newline identifier exercises malfor
 Concurrent real Restic stdin backups hold shared locks while promotion waits: releasing the lock
 must promote the exact completed snapshot, while expiry must leave it untrusted without advancing
 the metric. No live Kubernetes context or host credentials are used.
+The registry-publication cases run the real Ansible tasks against temporary paths: unavailable
+pods and failed dumps preserve an active registry byte-for-byte, including in check mode;
+successful real PostgreSQL dumps permit complete publication. Initial publication remains inert.
 A real snapshots-directory write denial exercises Restic's exit-0 tag failure while an older trusted
 snapshot exists; neither that older snapshot nor the new untrusted snapshot can advance the metric.
 `RESTIC_BIN` accepts an absolute path or a name resolved through `PATH` before fixture adapters are added.

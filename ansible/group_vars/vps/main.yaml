@@ -62,11 +62,13 @@ k3s_allow_restart: false
 # SOPS or git — so there is nothing to add to `secrets.sops.yaml` either.
 backup_restic_repository: /var/backups/restic
 
-# ANS-004: pinned. Verified installed on the node 2026-09-28 (`dpkg-query -W restic` — Ubuntu 24.04).
-# restic *writes* the repository, so its version is part of the backups' provenance. If apt ever
-# cannot satisfy this pin, that is a deliberate stop rather than a bug: find out what superseded it,
-# bump this, and re-run the restore drill (`vps-restore-test`) before trusting the new version.
-restic_version: "0.16.4-2ubuntu0.24.04.3"
+# ANS-004: exact package pins for the running release and the Ubuntu 24.04 rebuild image.
+# The release upgrade installed 0.18.1; never try to downgrade it to a noble-only package.
+# Backup/restore acceptance must accompany changes to either pin. Unknown releases fail closed.
+restic_versions:
+  noble: "0.16.4-2ubuntu0.24.04.3"
+  resolute: "0.18.1-3ubuntu1"
+restic_version: "{{ restic_versions[ansible_facts['distribution_release']] }}"
 
 # tailscale role — ANS-002
 # `tailscale_auth_key` lives in group_vars/vps/secrets.sops.yaml (SOPS), with no placeholder here for

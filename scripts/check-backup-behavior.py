@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Run rendered backup/drill scripts against disposable restic and PostgreSQL fixtures.
+"""Run rendered backup/drill scripts and the registry publication tasks against disposable fixtures.
 
 Usage: python3 scripts/check-backup-behavior.py
-Requires a non-root Linux user, Docker access, Jinja2, restic, mikefarah yq v4, jq, sqlite3.
+Requires a non-root Linux user, Docker access, Jinja2, restic, mikefarah yq v4, jq, sqlite3 and
+ansible-core (`ansible-playbook`, run with a local connection against temporary paths only).
 RESTIC_BIN and POSTGRES_IMAGE may select installed/cached versions. No Kubernetes/host access:
 our narrow kubectl adapter translates fixture-only operations to real Docker exec/cp operations.
 All data is synthetic. Containers, repositories, locks, workdirs and metrics are disposable.
@@ -61,7 +62,8 @@ def kubectl_adapter(args: list[str]) -> int:
     scratch = os.environ["FIXTURE_SCRATCH"]
     marker = Path(os.environ["FIXTURE_NAMESPACE"])
     if op == "get" and tail[0] == "pods" and ns == "gitorgasm":
-        print("pod/postgres-0")
+        if not os.environ.get("FIXTURE_NO_RUNNING_POD"):
+            print("pod/postgres-0")
         return 0
     if op == "get" and tail[0] == "pod":
         if ns == "gitorgasm":
@@ -529,6 +531,92 @@ class BackupBehavior(unittest.TestCase):
         self.assertIn(str(copied), files)
         self.assertNotIn(str(source), files)
         self.script("vps-restore-test.sh", True)
+
+    # Registry publication (ansible/roles/backup/tasks/registry.yml), run for real by ansible-playbook
+    # against temporary paths. `gitorgasm/postgres` stands in for a newly added database target, routed
+    # to the Docker fixture so acceptance is a real pg_dump; `memory-book` is an already-active target
+    # the adapter cannot serve, so probing it would fail the run.
+    def registry_targets(self) -> tuple[list[dict], list[dict]]:
+        active = [{"namespace": "memory-book", "workload": "memory-book-postgres", "engine": "postgres", "class": "C"}]
+        added = [
+            {"namespace": "gitorgasm", "workload": "postgres", "engine": "postgres", "class": "C"},
+            {"namespace": "recruitment-2026-dev", "workload": "recruitment-seaweedfs", "engine": "file",
+             "path": str(self.base / "recruitment-seaweedfs"), "class": "C"},
+        ]
+        return active, active + added
+
+    def publish_registry(self, desired: list[dict], success: bool, check: bool = False, **extra: str) -> str:
+        ansible = shutil.which("ansible-playbook")
+        if not ansible:
+            raise RuntimeError("required executable not found: ansible-playbook")
+        play = self.base / "play"
+        (play / "files").mkdir(parents=True, exist_ok=True)
+        (play / "files" / "backup-targets.yaml").write_text(json.dumps(desired))
+        (play / "ansible.cfg").write_text("[defaults]\n")
+        (play / "site.yml").write_text(
+            "- hosts: localhost\n  gather_facts: false\n  tasks:\n"
+            "    - ansible.builtin.include_role:\n        name: backup\n        tasks_from: registry\n")
+        args = [ansible, "-i", "localhost,", "-c", "local", str(play / "site.yml"), "-e", json.dumps({
+            "backup_targets_path": str(self.base / "active-targets.yaml"),
+            "ansible_python_interpreter": sys.executable,
+        })]
+        if check:
+            args.append("--check")
+        result = subprocess.run(
+            args, cwd=play, text=True, capture_output=True, timeout=300,
+            env=dict(self.env, ANSIBLE_CONFIG=str(play / "ansible.cfg"),
+                     ANSIBLE_ROLES_PATH=str(ROOT / "ansible/roles"), ANSIBLE_NOCOLOR="1", **extra))
+        output = result.stdout + result.stderr
+        if success:
+            self.assertEqual(result.returncode, 0, output)
+        else:
+            self.assertNotEqual(result.returncode, 0, output)
+        return output
+
+    def kubectl_commands(self) -> list[list[str]]:
+        return [item["kubectl"] for item in self.events() if "kubectl" in item]
+
+    def test_registry_refuses_unready_added_targets_and_keeps_active(self) -> None:
+        active, desired = self.registry_targets()
+        registry = self.base / "active-targets.yaml"
+        registry.write_text(json.dumps(active))
+        for check in (False, True):
+            output = self.publish_registry(desired, False, check=check, FIXTURE_NO_RUNNING_POD="1")
+            self.assertIn("Refusing to publish", output)
+            self.assertIn("no Running pod matching 'postgres' in namespace 'gitorgasm'", output)
+            self.assertIn("recruitment-seaweedfs", output)
+            self.assertIn("is missing", output)
+            self.assertEqual(registry.read_text(), json.dumps(active))
+        commands = self.kubectl_commands()
+        self.assertTrue(commands)
+        self.assertFalse(any("exec" in command or "memory-book" in command for command in commands), commands)
+
+    def test_registry_refuses_failed_dump_and_keeps_active(self) -> None:
+        active, desired = self.registry_targets()
+        registry = self.base / "active-targets.yaml"
+        registry.write_text(json.dumps(active))
+        (self.base / "recruitment-seaweedfs").mkdir()
+        output = self.publish_registry(desired, False, FAIL_DUMP="1")
+        self.assertIn("gitorgasm/postgres (postgres)", output)
+        self.assertEqual(registry.read_text(), json.dumps(active))
+
+    def test_registry_publishes_complete_desired_after_real_dump_acceptance(self) -> None:
+        active, desired = self.registry_targets()
+        registry = self.base / "active-targets.yaml"
+        registry.write_text(json.dumps(active))
+        (self.base / "recruitment-seaweedfs").mkdir()
+        self.publish_registry(desired, True)
+        self.assertEqual(registry.read_text(), json.dumps(desired))
+        commands = self.kubectl_commands()
+        self.assertTrue(any(command[:4] == ["exec", "-n", "gitorgasm", "postgres-0"] for command in commands), commands)
+        self.assertFalse(any("memory-book" in command for command in commands), commands)
+
+    def test_registry_first_install_publishes_without_probes(self) -> None:
+        _, desired = self.registry_targets()
+        registry = self.base / "active-targets.yaml"
+        self.publish_registry(desired, True, FIXTURE_NO_RUNNING_POD="1")
+        self.assertEqual(registry.read_text(), json.dumps(desired))
+        self.assertEqual(self.kubectl_commands(), [])
 
 
 if __name__ == "__main__":
