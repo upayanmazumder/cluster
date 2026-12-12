@@ -1,0 +1,38 @@
+# Chart and digest pins live in GDGVIT/recruitment-2026; noodle commits pins to dev.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: recruitment-2026-dev
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-options: Delete=false,Prune=false
+    argocd-image-updater.argoproj.io/image-list: "backend=ghcr.io/gdgvit/recruitment-2026-backend:dev,web=ghcr.io/gdgvit/recruitment-2026-web:dev"
+    argocd-image-updater.argoproj.io/backend.update-strategy: digest
+    argocd-image-updater.argoproj.io/backend.helm.image-name: backend.image.repository
+    argocd-image-updater.argoproj.io/backend.helm.image-tag: backend.image.tag
+    argocd-image-updater.argoproj.io/web.update-strategy: digest
+    argocd-image-updater.argoproj.io/web.helm.image-name: web.image.repository
+    argocd-image-updater.argoproj.io/web.helm.image-tag: web.image.tag
+    argocd-image-updater.argoproj.io/write-back-method: "git:secret:argocd/git-creds-noodle"
+    argocd-image-updater.argoproj.io/write-back-target: "helmvalues:/infra/helm/recruitment-2026/values-dev.yaml"
+    argocd-image-updater.argoproj.io/git-repository: git@github.com:GDGVIT/recruitment-2026.git
+    argocd-image-updater.argoproj.io/git-branch: dev
+spec:
+  project: recruitment-2026-dev
+  source:
+    repoURL: git@github.com:GDGVIT/recruitment-2026.git
+    targetRevision: dev
+    path: infra/helm/recruitment-2026
+    helm:
+      releaseName: recruitment
+      valueFiles: [values-dev.yaml]
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: recruitment-2026-dev
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      jsonPointers: [/spec/replicas]
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    syncOptions: [ServerSideApply=true, RespectIgnoreDifferences=true]

@@ -87,7 +87,8 @@ kubectl -n <namespace> rollout restart deploy/<name>
 | `ghcr-creds` | same file | image-updater registry access to GHCR |
 | `vcap-v1/pull-secret` | retained, no workload | none (retired 2026-10-27) |
 | `repo-creds-devlabs` | `k8s/platform/argocd/secret/repo-devlabs-secrets.sops.yaml` | ArgoCD URL-prefix credential for `upayanmazumder-DevLabs` |
-| `git-creds-noodle` | live only | retained |
+| `git-creds-noodle` | `k8s/platform/argocd-image-updater/git-creds-noodle-secrets.sops.yaml` | recruitment dev image-updater SSH write-back |
+| `repo-gdgvit-recruitment-2026` | `k8s/platform/argocd/secret/repo-gdgvit-recruitment-2026-secrets.sops.yaml` | ArgoCD private recruitment chart access, same noodle SSH key |
 | `git-creds-rankstack` | live only | retained |
 
 `argocd-repo-vps` does not exist. Do not add it.
@@ -95,6 +96,14 @@ kubectl -n <namespace> rollout restart deploy/<name>
 The two `repo-vcap-*` credentials target the unused v2 staging repositories. The `vcap-v1`
 Applications and AppProject were removed on 2026-10-27. `repo-creds-devlabs` is the ArgoCD
 URL-prefix credential for the private `upayanmazumder-DevLabs` repositories.
+
+Recruitment adopts `git-creds-noodle` with a new `noodle-cluster` account key, replacing the retained
+kirro deploy key on sync. Kirro has no registered Application; restoring it requires a separate
+credential. Rotate `git-creds-noodle/sshPrivateKey` and
+`repo-gdgvit-recruitment-2026/sshPrivateKey` together, register the replacement public key on
+`noodle-cluster`, verify repository Write access and ArgoCD read/write-back, then revoke the old key.
+The tenant `ghcr-recruitment` pull secret reuses the existing `upayanmazumder` GHCR credential;
+rotate it together with `argocd/ghcr-creds`.
 
 - **Rotate a GitHub credential:** create the replacement at GitHub. A fine-grained PAT needs access
   to the exact repositories. An SSH deploy key must be unique to one repository. Write the value to

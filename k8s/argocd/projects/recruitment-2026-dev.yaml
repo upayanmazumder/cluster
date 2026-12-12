@@ -1,0 +1,35 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: recruitment-2026-dev
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-options: Delete=false,Prune=false
+spec:
+  sourceRepos:
+    - git@github.com:GDGVIT/recruitment-2026.git
+    - https://github.com/upayanmazumder/cluster
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: recruitment-2026-dev
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist:
+    - {group: "", kind: ConfigMap}
+    - {group: "", kind: Secret}
+    - {group: "", kind: Service}
+    - {group: "", kind: ServiceAccount}
+    - {group: "", kind: PersistentVolumeClaim}
+    - {group: apps, kind: Deployment}
+    - {group: apps, kind: StatefulSet}
+    # Observed children populate status.summary.images; without them image-updater skips the app.
+    - {group: apps, kind: ReplicaSet}
+    - {group: apps, kind: ControllerRevision}
+    - {group: "", kind: Pod}
+    - {group: batch, kind: Job}
+    - {group: batch, kind: CronJob}
+    - {group: autoscaling, kind: HorizontalPodAutoscaler}
+    - {group: policy, kind: PodDisruptionBudget}
+    - {group: networking.k8s.io, kind: Ingress}
+    - {group: networking.k8s.io, kind: NetworkPolicy}
+  orphanedResources:
+    warn: true

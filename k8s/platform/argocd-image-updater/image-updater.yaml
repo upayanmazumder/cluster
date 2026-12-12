@@ -56,3 +56,6 @@ spec:
     # memory-book-backend: digest of `latest`, git write-back, shared `ghcr.io` credential.
     - namePattern: memory-book-backend
       useAnnotations: true
+    # recruitment-2026-dev: digest of dev for backend and web, helmvalues write-back to GDGVIT/recruitment-2026 dev as noodle.
+    - namePattern: recruitment-2026-dev
+      useAnnotations: true
