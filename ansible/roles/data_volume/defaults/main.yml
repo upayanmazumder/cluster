@@ -50,3 +50,12 @@ data_volume_tenant_dirs:
     owner: "1000"
     group: "1000"
     mode: "0750"
+  # recruitment-2026-dev (2026-12)
+  - path: /srv/data/recruitment-2026-dev-postgres
+    owner: "70"
+    group: "70"
+    mode: "0700"
+  - path: /srv/data/recruitment-2026-dev-seaweedfs
+    owner: "1000"
+    group: "1000"
+    mode: "0750"

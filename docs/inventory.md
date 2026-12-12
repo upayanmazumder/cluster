@@ -134,6 +134,18 @@ facts were checked on 2026-10-23 with `ssh` and `kubectl` read commands.
   uses the shared `local-path` class. No new server, volume or IP is required.
   See [storage.md](storage.md#memory-book-backend-datasets).
 
+## recruitment-2026-dev
+
+- **GitOps registration:** project and namespace `recruitment-2026-dev`; the single-source Helm Application reads `GDGVIT/recruitment-2026` branch `dev`, chart `infra/helm/recruitment-2026`, release `recruitment`. The separate `recruitment-2026-dev-secrets` Application reads this repository. Storage owns the namespace, not the tenant chart.
+- **Delivery:** CI stages `sha-<commit>` images and promotes only changed, verified images to `dev`. Image-updater tracks both dev digests and writes `backend.image.tag` / `web.image.tag` pins into `values-dev.yaml` as `noodle <noodle@upayan.dev>`, authenticating with `argocd/git-creds-noodle`.
+- **Public routes:** `https://pord.upayan.dev` (web) and `https://api-pord.upayan.dev` (API) go through Traefik's wildcard Origin CA and `recruitment-edge:8080`. Caddy retains body caps, HSTS and read-only `/files` hardening; WhiteNoise serves `/static`.
+- **Workloads:** backend `:8000`, web `:3000`, edge `:8080`, calendar worker, task-reminder CronJob, PostgreSQL 15 `:5432` (headless), SeaweedFS 3.80 (S3 8333, master 9333/19333, volume 8080, filer 8888/18888), Valkey 9.0.8 `:6379`. Services are private ClusterIP. Sync migrations run before wave-2 Deployments; the PostSync storage check creates and verifies public/private buckets.
+- **Network boundary:** default-deny; only Traefik reaches edge, edge reaches web/backend/S3, web reaches backend, and backend-family pods reach datastores plus public IPv4 HTTPS/SMTP. Node IP, private and reserved ranges are excluded from internet egress.
+- **Secrets:** ksops emits `recruitment-backend`, `recruitment-seaweedfs-s3` and `ghcr-recruitment` from `k8s/apps/recruitment-2026-dev/secrets.sops.yaml`. The pull secret reuses the existing `upayanmazumder` registry credential under the approved member fallback; rotate it with shared `argocd/ghcr-creds`. ArgoCD reads the private chart with `argocd/repo-gdgvit-recruitment-2026`; both repository credentials share noodle's SSH key. Register its public key on `noodle-cluster` and grant that account Write before activation. OAuth fields are encrypted empty strings until supplied.
+- **Resources:** backend/web/edge HPA 2–4, calendar-worker HPA 1–2; backend/web/edge PDB `minAvailable: 1`. All pods are pinned to `vps`, low-priority, non-root, read-only root, RuntimeDefault seccomp, dropped capabilities and no service-account token. At minimum replicas, steady requests total **500m CPU / 1344 MiB RAM**, excluding hooks and CronJobs. Valkey cache is ephemeral; losing it resets throttle windows.
+- **Storage/cost:** static Retain PVs bind `recruitment-postgres-data` (2Gi) and `recruitment-seaweedfs-data` (5Gi). Daily best-effort class C targets cover the logical Postgres dump and SeaweedFS tree. No new volume, server or IP. See [storage.md](storage.md#recruitment-2026-dev-datasets).
+- **Activation:** merge the application PR first and verify GHCR dev tags; then merge cluster registration and run `ansible-playbook site.yml --tags data_volume,backup` from `ansible` before first sync completes. A GitOps revert rolls back manifests, not migrations or retained data.
+
 Changes require protected pull requests. ArgoCD applies Kubernetes state.
 Rollback uses a reviewed GitOps revert. Retained data is not erased automatically.
 

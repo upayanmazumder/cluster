@@ -139,3 +139,14 @@
   engine: file
   path: /srv/data/memory-book-seaweedfs
   class: C
+
+# recruitment-2026-dev (2026-12). Class C, daily, best-effort.
+- namespace: recruitment-2026-dev
+  workload: recruitment-postgres
+  engine: postgres
+  class: C
+- namespace: recruitment-2026-dev
+  workload: recruitment-seaweedfs
+  engine: file
+  path: /srv/data/recruitment-2026-dev-seaweedfs
+  class: C

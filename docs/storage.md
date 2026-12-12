@@ -126,6 +126,16 @@ Both class C backup targets below take a logical dump for Postgres and a raw-fil
 SeaweedFS. See `ansible/files/backup-targets.yaml`.
 
 
+### recruitment-2026-dev datasets
+
+The cluster storage Application declares `recruitment-2026-dev-postgres-vps` (2Gi, `/srv/data/recruitment-2026-dev-postgres`) and `recruitment-2026-dev-seaweedfs-vps` (5Gi, `/srv/data/recruitment-2026-dev-seaweedfs`). Both use `Retain`, `storageClassName: ""`, `hostPath.type: Directory`, node affinity `vps`, and `Delete=false,Prune=false`; no claimRef is preassigned.
+
+The external Helm chart binds PVCs `recruitment-2026-dev/recruitment-postgres-data` and `recruitment-2026-dev/recruitment-seaweedfs-data` explicitly through `volumeName`. The PVCs also carry ArgoCD deletion/prune protection and Helm's keep policy. Capacity is binding metadata, not a filesystem quota.
+
+Before first sync, run the Ansible `data_volume,backup` tags. The Postgres 15 Alpine dataset requires owner/group `70:70`, mode `0700`; SeaweedFS requires `1000:1000`, mode `0750`. `fsGroup` does not repair hostPath ownership. An absent directory prevents startup rather than silently creating data on the root disk.
+
+Class C takes a daily best-effort logical dump of workload `recruitment-postgres` using its `POSTGRES_USER` and `POSTGRES_DB`, and snapshots the SeaweedFS tree containing objects and bucket metadata. Valkey holds only shared throttle counters in an emptyDir, so it has no PVC or backup. No new server or volume is required.
+
 ## Backup coverage
 
 Class A runs every 30 minutes. Class C runs daily. See [`backups.md`](backups.md) for the exact
