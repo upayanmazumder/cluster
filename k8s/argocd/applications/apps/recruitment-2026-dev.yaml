@@ -1,4 +1,4 @@
-# The DevLabs fork owns the chart and dev image pins.
+# Chart: DevLabs fork, branch dev. Image digest pins: this repo, k8s/apps/recruitment-2026-dev/values/images.yaml.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -13,19 +13,24 @@ metadata:
     argocd-image-updater.argoproj.io/web.update-strategy: digest
     argocd-image-updater.argoproj.io/web.helm.image-name: web.image.repository
     argocd-image-updater.argoproj.io/web.helm.image-tag: web.image.tag
-    argocd-image-updater.argoproj.io/write-back-method: "git:secret:argocd/git-creds-noodle"
-    argocd-image-updater.argoproj.io/write-back-target: "helmvalues:/infra/helm/recruitment-2026/values-dev.yaml"
-    argocd-image-updater.argoproj.io/git-repository: git@github.com:upayanmazumder-DevLabs/recruitment-2026.git
-    argocd-image-updater.argoproj.io/git-branch: dev
+    argocd-image-updater.argoproj.io/write-back-method: "git:secret:argocd/git-creds-updater"
+    argocd-image-updater.argoproj.io/write-back-target: "helmvalues:/k8s/apps/recruitment-2026-dev/values/images.yaml"
+    argocd-image-updater.argoproj.io/git-repository: git@github.com:upayanmazumder/cluster.git
+    argocd-image-updater.argoproj.io/git-branch: main
 spec:
   project: recruitment-2026-dev
-  source:
-    repoURL: https://github.com/upayanmazumder-DevLabs/recruitment-2026
-    targetRevision: dev
-    path: infra/helm/recruitment-2026
-    helm:
-      releaseName: recruitment
-      valueFiles: [values-dev.yaml]
+  sources:
+    - repoURL: https://github.com/upayanmazumder-DevLabs/recruitment-2026
+      targetRevision: dev
+      path: infra/helm/recruitment-2026
+      helm:
+        releaseName: recruitment
+        valueFiles:
+          - values-dev.yaml
+          - $values/k8s/apps/recruitment-2026-dev/values/images.yaml
+    - repoURL: https://github.com/upayanmazumder/cluster
+      targetRevision: main
+      ref: values
   destination:
     server: https://kubernetes.default.svc
     namespace: recruitment-2026-dev
