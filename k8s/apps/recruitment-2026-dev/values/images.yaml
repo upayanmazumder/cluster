@@ -7,4 +7,4 @@ backend:
 web:
   image:
     repository: ghcr.io/upayanmazumder-devlabs/recruitment-2026-web
-    tag: dev@sha256:4210440df39e0544ed52ba38fd3695586c7d63df365bee93d09a9535f349f65a
+    tag: dev@sha256:57ed9e646a4090919ad675a23db889c06f23d0aac9d0ad343af42f2dbdd0faaa
