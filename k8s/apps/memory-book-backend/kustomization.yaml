@@ -14,5 +14,5 @@ components:
 generators:
   - secret-generator.yaml
 images:
-  - name: ghcr.io/gdgvit/memory-book-backend
+  - name: ghcr.io/upayanmazumder-devlabs/memory-book-backend
     newTag: latest

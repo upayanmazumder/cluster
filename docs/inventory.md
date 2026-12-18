@@ -124,8 +124,12 @@ facts were checked on 2026-10-23 with `ssh` and `kubectl` read commands.
 - **Secrets:** ksops consumes `k8s/apps/memory-book-backend/secrets.sops.yaml`.
   `memory-book-postgres` holds the database password. `memory-book-backend-env` holds the database
   URL, both JWT secrets and the S3 key pair. `memory-book-s3` holds the SeaweedFS identities file.
-  `ghcr-memory-book` is a `dockerconfigjson` for the private GDGVIT package.
+  `ghcr-memory-book` is a `dockerconfigjson` for the private DevLabs package.
   Rotate `ghcr-memory-book` together with the other GHCR pull secrets.
+- **Delivery:** CI runs in `upayanmazumder-DevLabs/memory-book-backend`. Image Updater tracks
+  `ghcr.io/upayanmazumder-devlabs/memory-book-backend:latest` and writes its digest to
+  `k8s/apps/memory-book-backend/.argocd-source-memory-book-backend.yaml` in this cluster repository.
+  Both the migration container and API consume that pin. GitHub CI does not write cluster files.
 - **Resources:** one replica per workload, pinned to `vps`, `low-priority`, non-root, read-only
   roots, dropped capabilities, RuntimeDefault seccomp and no service-account token mount.
   Requests total **325m CPU / 736 MiB RAM**. Limits total **1850m CPU / 2304 MiB RAM**.

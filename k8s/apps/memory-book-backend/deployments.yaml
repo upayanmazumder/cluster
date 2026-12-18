@@ -49,7 +49,7 @@ spec:
           type: RuntimeDefault
       initContainers:
         - name: migrate
-          image: ghcr.io/gdgvit/memory-book-backend:latest
+          image: ghcr.io/upayanmazumder-devlabs/memory-book-backend:latest
           imagePullPolicy: IfNotPresent
           command: ["npm", "run", "migration:run:prod"]
           envFrom:
@@ -79,7 +79,7 @@ spec:
               mountPath: /tmp
       containers:
         - name: api
-          image: ghcr.io/gdgvit/memory-book-backend:latest
+          image: ghcr.io/upayanmazumder-devlabs/memory-book-backend:latest
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
