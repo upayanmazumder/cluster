@@ -42,7 +42,7 @@ spec:
   # k8s/argocd/applications/apps/ because the template above is deliberately
   # single-image (a `{{- if }}` line is not valid YAML inside this manifest):
   #   status-page (api + app images), meghmitra (api + web), mochi,
-  #   memory-book-backend (single image, but a private package in the GDGVIT
+  #   memory-book-backend (single image, but a private package in the DevLabs
   #   organization), seaweedfs-it (Helm chart, multi-source), batch-autopsy
   #   and gitorgasm.
   #
