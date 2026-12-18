@@ -15,8 +15,7 @@ components:
 generators:
   - secret-generator.yaml
 images:
-  # Image Updater tracks smoke-tested main releases and commits immutable digests here.
-  # Every replica retains shared PC replay, provider cache, and ingress admission state.
   - name: ghcr.io/upayanmazumder/upayan.dev/api
     newTag: main
-    digest: sha256:fc06a47b562db179b0f2d160fe45bba26bddada6683349d7e250c2acfec5b2c7
+    digest: sha256:823d943244cb7ebacab6dfdb59e7b0edce7b24a3f7b01badb547b330c634a3a8
+    newName: ghcr.io/upayanmazumder/upayan.dev/api
