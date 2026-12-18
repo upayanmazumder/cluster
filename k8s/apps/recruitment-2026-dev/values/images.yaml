@@ -3,8 +3,8 @@
 backend:
   image:
     repository: ghcr.io/upayanmazumder-devlabs/recruitment-2026-backend
-    tag: dev@sha256:5c33198643a740a1f6f0c7f5e3fc8057993fbd5fb73a471bf189d37f4837f027
+    tag: dev@sha256:bf9ad61ea173aa459e665e1c792a2775423fc11b05853415d1e5264baefe3325
 web:
   image:
     repository: ghcr.io/upayanmazumder-devlabs/recruitment-2026-web
-    tag: dev@sha256:57ed9e646a4090919ad675a23db889c06f23d0aac9d0ad343af42f2dbdd0faaa
+    tag: dev@sha256:7351da29aed774ffabebdc1ef254588d5b94b7e0631bc1ab4b216d478166a807
