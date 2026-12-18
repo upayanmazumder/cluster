@@ -87,8 +87,8 @@ The old `argocd-repo-vps` Secret does not exist. Do not add it. The cluster repo
 | `sops-age` | never | ArgoCD repo-server |
 | `ghcr-creds` | `k8s/platform/argocd-image-updater/secrets.sops.yaml` | image-updater registry reads |
 | `git-creds-updater` | same file | image-updater git write-back over SSH |
-| `git-creds-noodle` | `k8s/platform/argocd-image-updater/git-creds-noodle-secrets.sops.yaml` | recruitment dev image-updater write-back as `noodle-cluster` |
-| `repo-gdgvit-recruitment-2026` | `k8s/platform/argocd/secret/repo-gdgvit-recruitment-2026-secrets.sops.yaml` | ArgoCD reads the private recruitment chart with the same noodle SSH key |
+| `git-creds-noodle` | `k8s/platform/argocd-image-updater/git-creds-noodle-secrets.sops.yaml` | Image Updater writes recruitment dev pins to the DevLabs fork as `noodle-cluster` |
+| `repo-gdgvit-recruitment-2026` | `k8s/platform/argocd/secret/repo-gdgvit-recruitment-2026-secrets.sops.yaml` | Retained ArgoCD credential for rollback to the GDGVIT chart |
 | `wildcard-upayan-dev-tls` | `k8s/platform/traefik/secrets.sops.yaml` | Traefik `TLSStore default` |
 | `hcloud` | `k8s/hetzner-csi/secrets.sops.yaml` | hcloud CSI, key `token` |
 | `grafana-admin-credentials` | `k8s/monitoring/secrets.sops.yaml` | Grafana admin |
@@ -112,8 +112,8 @@ longer runs. It has no source manifest; do not make it a prerequisite.
 `git-creds-noodle` is now GitOps-managed for recruitment. Its new account SSH key replaces the
 retained live kirro deploy key when the updater's secrets sync. No registered kirro Application
 consumes it. Restoring kirro later requires its own repository credential rather than assuming
-the old deploy key survived. Register the new public key on `noodle-cluster` and grant that account
-Write on `GDGVIT/recruitment-2026` before activation. Rotate both encrypted copies of this key together.
+the old deploy key survived. Register the new public key on `noodle-cluster`. Grant that account
+Write on the DevLabs recruitment fork before enabling write-back. Rotate both encrypted copies of this key together.
 
 ### Recruitment Google OAuth
 
