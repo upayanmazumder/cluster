@@ -46,7 +46,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: api
-          image: ghcr.io/upayanmazumder/upayan.dev/api:latest
+          image: ghcr.io/upayanmazumder/upayan.dev/api:main
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080

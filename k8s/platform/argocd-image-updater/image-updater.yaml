@@ -58,3 +58,5 @@ spec:
       useAnnotations: true
     - namePattern: recruitment-2026-dev
       useAnnotations: true
+    - namePattern: upayan-api
+      useAnnotations: true
