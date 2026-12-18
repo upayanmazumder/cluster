@@ -12,6 +12,12 @@ metadata:
     argocd.argoproj.io/sync-wave: "1"
 spec:
   replicas: 1
+  # The single node cannot reserve memory for two API pods during a restart.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   revisionHistoryLimit: 2
   selector:
     matchLabels:
@@ -98,7 +104,7 @@ spec:
             # Keep Google signature, expiry, issuer, and audience verification enabled.
             - name: GOOGLE_CLIENT_IDS
               value: >-
-                308830680670-5a3n7727sdenc4hif2a6lnce79ejh3rs.apps.googleusercontent.com,308830680670-369hkkun0f7185a4jmvjb008kt9v8me8.apps.googleusercontent.com,308830680670-29r2n70n0gqiin2dpka60uhvq24dn0h8.apps.googleusercontent.com,308830680670-gsgbp6dt4ivr478do6dj4o18sg0tle8i.apps.googleusercontent.com,308830680670-nq26i8hqine0emmvl8v3fqbdkldvp1lu.apps.googleusercontent.com,188519545459-5782gl393g549ersmp09ej5kql6u9an9.apps.googleusercontent.com,188519545459-dnfjaprlncurus524dhu1npiecrjknmb.apps.googleusercontent.com,188519545459-664s9f40pf6vm35o0dk787bdl25lnlqh.apps.googleusercontent.com
+                308830680670-5a3n7727sdenc4hif2a6lnce79ejh3rs.apps.googleusercontent.com,308830680670-369hkkun0f7185a4jmvjb008kt9v8me8.apps.googleusercontent.com,308830680670-29r2n70n0gqiin2dpka60uhvq24dn0h8.apps.googleusercontent.com,308830680670-gsgbp6dt4ivr478do6dj4o18sg0tle8i.apps.googleusercontent.com,308830680670-nq26i8hqine0emmvl8v3fqbdkldvp1lu.apps.googleusercontent.com,188519545459-5782gl393g549ersmp09ej5kql6u9an9.apps.googleusercontent.com,188519545459-dnfjaprlncurus524dhu1npiecrjknmb.apps.googleusercontent.com,188519545459-664s9f40pf6vm35o0dk787bdl25lnlqh.apps.googleusercontent.com,188519545459-c435e2ijlhnpmvvu5a3ppc6rggmgh2pr.apps.googleusercontent.com
             # Unused once R2_ENDPOINT is set, but the schema requires a non-empty value.
             - name: R2_ACCOUNT_ID
               value: seaweedfs
