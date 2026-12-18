@@ -1,4 +1,4 @@
-# Keep the upstream chart and pin the fork's images here.
+# The DevLabs fork owns the chart and dev image pins.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -6,24 +6,26 @@ metadata:
   namespace: argocd
   annotations:
     argocd.argoproj.io/sync-options: Delete=false,Prune=false
+    argocd-image-updater.argoproj.io/image-list: "backend=ghcr.io/upayanmazumder-devlabs/recruitment-2026-backend:dev,web=ghcr.io/upayanmazumder-devlabs/recruitment-2026-web:dev"
+    argocd-image-updater.argoproj.io/backend.update-strategy: digest
+    argocd-image-updater.argoproj.io/backend.helm.image-name: backend.image.repository
+    argocd-image-updater.argoproj.io/backend.helm.image-tag: backend.image.tag
+    argocd-image-updater.argoproj.io/web.update-strategy: digest
+    argocd-image-updater.argoproj.io/web.helm.image-name: web.image.repository
+    argocd-image-updater.argoproj.io/web.helm.image-tag: web.image.tag
+    argocd-image-updater.argoproj.io/write-back-method: "git:secret:argocd/git-creds-noodle"
+    argocd-image-updater.argoproj.io/write-back-target: "helmvalues:/infra/helm/recruitment-2026/values-dev.yaml"
+    argocd-image-updater.argoproj.io/git-repository: git@github.com:upayanmazumder-DevLabs/recruitment-2026.git
+    argocd-image-updater.argoproj.io/git-branch: dev
 spec:
   project: recruitment-2026-dev
   source:
-    repoURL: git@github.com:GDGVIT/recruitment-2026.git
+    repoURL: https://github.com/upayanmazumder-DevLabs/recruitment-2026
     targetRevision: dev
     path: infra/helm/recruitment-2026
     helm:
       releaseName: recruitment
       valueFiles: [values-dev.yaml]
-      parameters:
-        - name: backend.image.repository
-          value: ghcr.io/upayanmazumder/recruitment-2026-backend
-        - name: backend.image.tag
-          value: dev@sha256:808e9bdf132184a04df6cff8affedace4a2c612a0972548d991c3e201d948ca9
-        - name: web.image.repository
-          value: ghcr.io/upayanmazumder/recruitment-2026-web
-        - name: web.image.tag
-          value: dev@sha256:ecf73267e1fea84f3dbe5b920242544d6a35e9e9df68a94f734ce37156e47fb5
   destination:
     server: https://kubernetes.default.svc
     namespace: recruitment-2026-dev
