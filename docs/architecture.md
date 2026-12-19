@@ -112,6 +112,13 @@ the architecture review (private, not published) §14/§17.
   namespace `vcap-v1`. See [`storage.md`](storage.md).
 - **Portfolio API** (2026-10-25): `upayan-api` serves `api.upayan.dev` for the Vercel website.
   The retired `upayan-v5` namespace remains separate. The website does not run in this cluster.
+- **Portfolio API source move** (2026-12-20): `upayan-api` manifests and SOPS Secrets now live in
+  [`upayanmazumder/upayan.dev`](https://github.com/upayanmazumder/upayan.dev/tree/main/k8s/apps/upayan-api)
+  at `k8s/apps/upayan-api`. This repository keeps only the Application
+  (`k8s/argocd/applications/apps/upayan-api.yaml`), its own AppProject `upayan-api`, and the
+  Image Updater registration. Image Updater writes digest pins to that repository's `main` as
+  `noodle-cluster` through `git-creds-noodle`. Runtime changes to the API now merge there; the
+  namespace, project, and updater credentials stay owned here.
 - **Portfolio API scale-out** (2026-12-07): three `upayan-api` pods (HPA 3-5 at 70% CPU, PDB
   `minAvailable: 2`) share state through a dedicated single-pod Valkey, `upayan-api-state`. All pods
   run on the one `vps` node, so this survives pod crashes and rolling updates, not node loss. The API

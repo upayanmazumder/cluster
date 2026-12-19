@@ -1,0 +1,57 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: upayan-api
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-options: Delete=false,Prune=false
+spec:
+  description: >-
+    Portfolio API (api.upayan.dev) and its dedicated Valkey state. Manifests and SOPS-encrypted
+    Secrets come from upayanmazumder/upayan.dev `k8s/apps/upayan-api`, deployed on every merge to
+    its `main`. Moved out of the shared `apps` project and out of this repository on 2026-12-20.
+  sourceRepos:
+    - https://github.com/upayanmazumder/upayan.dev
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: upayan-api
+  # Only the Namespace (Pod Security `restricted` labels from the namespace-baseline component).
+  # No PersistentVolume: the Valkey PVC binds a dynamic local-path volume.
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+  # Exactly the kinds `kustomize build k8s/apps/upayan-api` renders (verified 2026-12-20).
+  namespaceResourceWhitelist:
+    - group: ""
+      kind: ConfigMap
+    - group: ""
+      kind: Secret
+    - group: ""
+      kind: Service
+    - group: ""
+      kind: PersistentVolumeClaim
+    - group: apps
+      kind: Deployment
+    - group: apps
+      kind: StatefulSet
+    - group: autoscaling
+      kind: HorizontalPodAutoscaler
+    - group: policy
+      kind: PodDisruptionBudget
+    - group: networking.k8s.io
+      kind: Ingress
+    - group: networking.k8s.io
+      kind: NetworkPolicy
+    - group: traefik.io
+      kind: Middleware
+    # Not rendered, only observed. Argo CD drops resource-tree children of kinds the project does
+    # not permit. Without ReplicaSet and Pod the Application has no `status.summary.images`, and
+    # argocd-image-updater skips it (same gap seen on gitorgasm and adhigrahan-radar).
+    - group: apps
+      kind: ReplicaSet
+    - group: apps
+      kind: ControllerRevision
+    - group: ""
+      kind: Pod
+  orphanedResources:
+    warn: true

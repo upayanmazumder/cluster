@@ -1,3 +1,8 @@
+# upayan-api — explicit Application in its own AppProject. The workload manifests and the
+# SOPS-encrypted Secrets live in github.com/upayanmazumder/upayan.dev under k8s/apps/upayan-api
+# (moved from this repository on 2026-12-20). Image Updater writes digest pins back to that
+# repository's `main` as `noodle-cluster`. This file is the cluster's registration of the app,
+# not a copy of its config. The repo-server decrypts the Secrets with the cluster age key.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -8,14 +13,14 @@ metadata:
     argocd-image-updater.argoproj.io/image-list: "api=ghcr.io/upayanmazumder/upayan.dev/api:main"
     argocd-image-updater.argoproj.io/api.update-strategy: digest
     argocd-image-updater.argoproj.io/api.kustomize.image-name: ghcr.io/upayanmazumder/upayan.dev/api
-    argocd-image-updater.argoproj.io/write-back-method: "git:secret:argocd/git-creds-updater"
+    argocd-image-updater.argoproj.io/write-back-method: "git:secret:argocd/git-creds-noodle"
     argocd-image-updater.argoproj.io/write-back-target: kustomization
     argocd-image-updater.argoproj.io/git-branch: main
-    argocd-image-updater.argoproj.io/git-repository: git@github.com:upayanmazumder/cluster.git
+    argocd-image-updater.argoproj.io/git-repository: git@github.com:upayanmazumder/upayan.dev.git
 spec:
-  project: apps
+  project: upayan-api
   source:
-    repoURL: https://github.com/upayanmazumder/cluster
+    repoURL: https://github.com/upayanmazumder/upayan.dev
     targetRevision: main
     path: k8s/apps/upayan-api
   destination:
