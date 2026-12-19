@@ -1,3 +1,3 @@
 kustomize:
   images:
-  - ghcr.io/upayanmazumder-devlabs/memory-book-backend=ghcr.io/upayanmazumder-devlabs/memory-book-backend:latest@sha256:b0bd4b16520ec48f27e3a3f9e9e6f1afa10bc8df0ae56d5264519b731feeed56
+  - ghcr.io/upayanmazumder-devlabs/memory-book-backend=ghcr.io/upayanmazumder-devlabs/memory-book-backend:latest@sha256:979b67cb7ccf21749fe0b7a09e44bc9ab55a5fc600a9b688ca52431daeba1400
