@@ -17,5 +17,5 @@ generators:
 images:
   - name: ghcr.io/upayanmazumder/upayan.dev/api
     newTag: main
-    digest: sha256:823d943244cb7ebacab6dfdb59e7b0edce7b24a3f7b01badb547b330c634a3a8
+    digest: sha256:298a2680f15769be35e74c9108b82cbfee0ee68cfa1f2caff41f112ba0ae0ef3
     newName: ghcr.io/upayanmazumder/upayan.dev/api
