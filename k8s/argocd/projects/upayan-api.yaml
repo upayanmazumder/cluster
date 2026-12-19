@@ -5,17 +5,15 @@ metadata:
   namespace: argocd
   annotations:
     argocd.argoproj.io/sync-options: Delete=false,Prune=false
+    argocd.argoproj.io/sync-wave: "-1"
 spec:
-  description: >-
-    Portfolio API (api.upayan.dev) and its dedicated Valkey state. Manifests and SOPS-encrypted
-    Secrets come from upayanmazumder/upayan.dev `k8s/apps/upayan-api`, deployed on every merge to
-    its `main`. Moved out of the shared `apps` project and out of this repository on 2026-12-20.
+  description: Portfolio API and Valkey. Sources and image pins live in upayanmazumder/upayan.dev on main under k8s/apps/upayan-api.
   sourceRepos:
     - https://github.com/upayanmazumder/upayan.dev
   destinations:
     - server: https://kubernetes.default.svc
       namespace: upayan-api
-  # Only the Namespace (Pod Security `restricted` labels from the namespace-baseline component).
+  # Only the Namespace, with Pod Security baseline enforcement and restricted warnings.
   # No PersistentVolume: the Valkey PVC binds a dynamic local-path volume.
   clusterResourceWhitelist:
     - group: ""
