@@ -52,9 +52,11 @@ Test a generator locally:
 kustomize build --enable-alpha-plugins --enable-exec k8s/apps/mochi
 ```
 
-One app keeps its encrypted Secrets outside this repository. `upayanmazumder/gitorgasm` holds
-`deploy/argocd/secrets.sops.yaml`, encrypted to the same two recipients. The repo-server decrypts
-it with the same key. ArgoCD reads that repository with `creds-github-upayanmazumder`.
+Two apps keep their encrypted Secrets outside this repository. `upayanmazumder/gitorgasm` holds
+`deploy/argocd/secrets.sops.yaml`, and `upayanmazumder/upayan.dev` holds the two
+`k8s/apps/upayan-api/*secrets.sops.yaml` files. Both are encrypted to the same two recipients. The
+repo-server decrypts them with the same key. ArgoCD reads those repositories with
+`creds-github-upayanmazumder`.
 
 CI does not decrypt. `scripts/check-secrets.sh` only checks `sops:` and `age:` metadata. Test the
 plaintext build locally before a commit.
@@ -145,14 +147,20 @@ Keep these Secrets until the owner deletes the retained data. Rotation is unnece
 workload runs. If a dataset is restored, rotate its credential first.
 
 The `upayan-api/upayan-api-env` Secret is managed through SOPS in
-`k8s/apps/upayan-api/secrets.sops.yaml`. It uses the eight values from the retired
-`upayan-v5-api-env` Secret. The old namespace remains retained, but it serves no workload.
+[`secrets.sops.yaml`](https://github.com/upayanmazumder/upayan.dev/blob/main/k8s/apps/upayan-api/secrets.sops.yaml)
+in `upayanmazumder/upayan.dev`. It uses the eight values from the retired `upayan-v5-api-env`
+Secret. The old namespace remains retained, but it serves no workload.
 
 The `upayan-api/upayan-api-state` Secret is managed through SOPS in
-`k8s/apps/upayan-api/state-secrets.sops.yaml`. It holds a generated `VALKEY_PASSWORD` for the
-dedicated Valkey and the API's `REDIS_URL`. Valkey reads the password from an in-memory include
-file, never from its arguments. Rotating it changes both keys together; restart the StatefulSet
-`upayan-api-state` and the Deployment `upayan-api` afterwards.
+[`state-secrets.sops.yaml`](https://github.com/upayanmazumder/upayan.dev/blob/main/k8s/apps/upayan-api/state-secrets.sops.yaml)
+in the same repository. It holds a generated `VALKEY_PASSWORD` for the dedicated Valkey and the
+API's `REDIS_URL`. Valkey reads the password from an in-memory include file, never from its
+arguments. Rotating it changes both keys together; restart the StatefulSet `upayan-api-state` and
+the Deployment `upayan-api` afterwards.
+
+Both files moved from this repository on 2026-12-20 with their ciphertext unchanged, and the
+repo-server decrypts them with the cluster age key. This repository no longer holds them, so
+`scripts/check-secrets.sh` does not cover them. Edit them with `sops` in an `upayan.dev` clone.
 
 ## GitHub access
 

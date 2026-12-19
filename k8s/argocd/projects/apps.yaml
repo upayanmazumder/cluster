@@ -47,9 +47,8 @@ spec:
       namespace: smart-home-system-api
     - server: https://kubernetes.default.svc
       namespace: status-page
-    - server: https://kubernetes.default.svc
-      namespace: upayan-api
     # gitorgasm moved to its own AppProject (2026-10-27): it deploys from its own repository.
+    # upayan-api moved to its own AppProject (2026-12-20): it deploys from upayanmazumder/upayan.dev.
   clusterResourceWhitelist:
     - group: ""
       kind: Namespace
