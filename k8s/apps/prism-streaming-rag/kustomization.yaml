@@ -5,7 +5,7 @@ resources:
   - networkpolicy.yaml
   - deployments.yaml
   - services.yaml
-  - ingress.yaml
+  - httpscaledobject.yaml
 components:
   # CLUSTER-001: shared namespace + PSA labels; the per-app namespace.yaml this replaces was
   # byte-identical apart from its `name:`, which the kustomization's `namespace:` now supplies.

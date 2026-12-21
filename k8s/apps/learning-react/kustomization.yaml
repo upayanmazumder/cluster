@@ -6,6 +6,7 @@ resources:
   - deployments.yaml
   - services.yaml
   - ingress.yaml
+  - httpscaledobject.yaml
 images:
   - name: ghcr.io/upayanmazumder/devjourney/learning-react
     newTag: latest

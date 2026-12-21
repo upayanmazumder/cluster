@@ -8,16 +8,6 @@ metadata:
 spec:
   ingressClassName: traefik
   rules:
-    - host: ks.upayan.dev
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: kodesphere
-                port:
-                  number: 3000
     - host: api.ks.upayan.dev
       http:
         paths:
