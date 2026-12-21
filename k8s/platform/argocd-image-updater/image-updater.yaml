@@ -60,3 +60,5 @@ spec:
       useAnnotations: true
     - namePattern: upayan-api
       useAnnotations: true
+    - namePattern: mirro
+      useAnnotations: true

@@ -59,3 +59,7 @@ data_volume_tenant_dirs:
     owner: "1000"
     group: "1000"
     mode: "0750"
+  - path: /srv/data/mirro-postgres
+    owner: "70"
+    group: "70"
+    mode: "0700"
