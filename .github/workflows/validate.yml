@@ -64,6 +64,9 @@ jobs:
       # a Helm repo or another Git repo — and nothing in CI looked at that combination, so a bad values
       # key arrived as a failed or silently different sync. Renders with each app's real values, and the
       # output joins the Kustomize stream below for schema validation.
+      - name: Check Git-chart value layering
+        run: python3 scripts/check-helm-template-behavior.py
+
       - name: Render the Helm-sourced Applications with their real values (CI-003)
         run: |
           bash scripts/helm-template-all.sh /tmp/helm-manifests.yaml

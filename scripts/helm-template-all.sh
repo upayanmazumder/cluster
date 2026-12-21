@@ -85,12 +85,14 @@ while IFS= read -r -d '' manifest; do
       args+=(--namespace "$namespace")
     fi
 
-    # valueFiles come through as a comma-separated list of repo-relative paths (already stripped of
-    # their `$values/` ref prefix by the parser), so they are read from THIS repo.
+    # Preserve valueFiles order across chart-relative files and this repository's $values source.
     if [ "$valuefiles" != "-" ]; then
       IFS=',' read -r -a vfs <<<"$valuefiles"
       for vf in "${vfs[@]}"; do
-        args=("${args[@]}" -f "$repo_root/$vf")
+        case "$vf" in
+          chart:*) args+=(-f "$clone/$path/${vf#chart:}") ;;
+          repo:*) args+=(-f "$repo_root/${vf#repo:}") ;;
+        esac
       done
     fi
 
@@ -139,7 +141,11 @@ for doc in docs:
 
         vfs = []
         for vf in helm.get("valueFiles") or []:
-            if not isinstance(vf, str) or not vf.startswith("$"):
+            if not isinstance(vf, str):
+                continue
+            if not vf.startswith("$"):
+                if not src.get("chart"):
+                    vfs.append("chart:" + vf)
                 continue
             ref, _, tail = vf[1:].partition("/")
             if not tail:
@@ -147,7 +153,7 @@ for doc in docs:
             # Only this repo's files are readable in CI; anything else (VCAP's deploy/ dirs) is
             # skipped by the caller, which reports its skips.
             if refs.get(ref, "").endswith("upayanmazumder/cluster"):
-                vfs.append(tail)
+                vfs.append("repo:" + tail)
         shape = "helmrepo" if src.get("chart") else "git"
         print("\t".join([app, chart, repo, rev, path, ",".join(vfs) or "-", shape, namespace]))
 PY
