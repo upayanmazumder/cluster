@@ -68,7 +68,23 @@ jobs:
         run: python3 scripts/check-helm-template-behavior.py
 
       - name: Render the Helm-sourced Applications with their real values (CI-003)
+        env:
+          MIRRO_DEPLOY_KEY: ${{ secrets.MIRRO_DEPLOY_KEY }}
         run: |
+          umask 077
+          key_dir=$(mktemp -d "$RUNNER_TEMP/mirro-helm-ssh.XXXXXX")
+          trap 'rm -rf "$key_dir"' EXIT
+          test -n "$MIRRO_DEPLOY_KEY"
+          printf '%s\n' "$MIRRO_DEPLOY_KEY" > "$key_dir/id_ed25519"
+          unset MIRRO_DEPLOY_KEY
+          curl -fsS https://api.github.com/meta \
+            | jq -r '.ssh_keys[] | select(startswith("ssh-ed25519 ")) | "github.com " + .' \
+            > "$key_dir/known_hosts"
+          test -s "$key_dir/known_hosts"
+          export GIT_SSH_COMMAND="ssh -i $key_dir/id_ed25519 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$key_dir/known_hosts"
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0=url.ssh://git@github.com/upayanmazumder/mirro.insteadOf
+          export GIT_CONFIG_VALUE_0=https://github.com/upayanmazumder/mirro
           bash scripts/helm-template-all.sh /tmp/helm-manifests.yaml
           echo "rendered $(grep -c '^kind:' /tmp/helm-manifests.yaml) manifests from the Helm-sourced apps"
 
