@@ -150,3 +150,8 @@
   engine: file
   path: /srv/data/recruitment-2026-dev-seaweedfs
   class: C
+
+- namespace: mirro
+  workload: postgres
+  engine: postgres
+  class: C

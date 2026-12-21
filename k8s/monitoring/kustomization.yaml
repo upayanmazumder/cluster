@@ -59,6 +59,7 @@ configMapGenerator:
       - dashboard-vcap-dev.json
       - dashboard-vcap-staging.json
       - dashboard-vcap-metrics.json
+      - dashboard-mirro.json
   # Alerting — hashed so Grafana restarts and re-provisions on every change.
   - name: grafana-alerting-config
     files:

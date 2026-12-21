@@ -5,6 +5,188 @@ groups:
   folder: Monitoring
   interval: 1m
   rules:
+  - uid: mirro-api-5xx
+    title: Mirro API 5xx ratio above 2%
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        editorMode: code
+        expr: sum(rate(mirro_api_http_requests_total{namespace="mirro",status=~"5.."}[5m]))
+          / clamp_min(sum(rate(mirro_api_http_requests_total{namespace="mirro"}[5m])),
+          0.000001)
+        instant: true
+        range: false
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: A
+    - refId: B
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: __expr__
+      model:
+        type: reduce
+        expression: A
+        reducer: last
+        settings:
+          mode: dropNN
+        refId: B
+    - refId: C
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: __expr__
+      model:
+        type: threshold
+        expression: B
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0.02
+          operator:
+            type: and
+          query:
+            params:
+            - C
+          reducer:
+            type: last
+            params: []
+        refId: C
+    for: 10m
+    noDataState: OK
+    execErrState: Error
+    labels:
+      severity: warning
+      namespace: mirro
+    annotations:
+      summary: API 5xx responses exceeded 2% for 10 minutes. Inspect request logs by
+        route and dependency health.
+  - uid: mirro-sync-broadcast-p95
+    title: Mirro sync broadcast p95 above 250 ms
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        editorMode: code
+        expr: histogram_quantile(0.95, sum by (le) (rate(mirro_sync_broadcast_latency_seconds_bucket{namespace="mirro"}[5m])))
+        instant: true
+        range: false
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: A
+    - refId: B
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: __expr__
+      model:
+        type: reduce
+        expression: A
+        reducer: last
+        settings:
+          mode: dropNN
+        refId: B
+    - refId: C
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: __expr__
+      model:
+        type: threshold
+        expression: B
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0.25
+          operator:
+            type: and
+          query:
+            params:
+            - C
+          reducer:
+            type: last
+            params: []
+        refId: C
+    for: 10m
+    noDataState: OK
+    execErrState: Error
+    labels:
+      severity: warning
+      namespace: mirro
+    annotations:
+      summary: Sync broadcast p95 exceeded 250 ms for 10 minutes. Inspect sync load,
+        CPU, and Valkey fan-out.
+  - uid: mirro-outbox-backlog
+    title: Mirro outbox backlog above 100 rows
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        editorMode: code
+        expr: max(mirro_outbox_pending{namespace="mirro"})
+        instant: true
+        range: false
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: A
+    - refId: B
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: __expr__
+      model:
+        type: reduce
+        expression: A
+        reducer: last
+        settings:
+          mode: dropNN
+        refId: B
+    - refId: C
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: __expr__
+      model:
+        type: threshold
+        expression: B
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 100
+          operator:
+            type: and
+          query:
+            params:
+            - C
+          reducer:
+            type: last
+            params: []
+        refId: C
+    for: 5m
+    noDataState: OK
+    execErrState: Error
+    labels:
+      severity: warning
+      namespace: mirro
+    annotations:
+      summary: Outbox backlog exceeded 100 rows for 5 minutes. Inspect API relay errors
+        and Valkey connectivity.
   - uid: gitorgasm-api-no-endpoints
     title: Gitorgasm API Service has no ready endpoints
     condition: C

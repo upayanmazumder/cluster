@@ -1,0 +1,59 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: mirro
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-options: Delete=false,Prune=false
+    argocd-image-updater.argoproj.io/image-list: api=ghcr.io/upayanmazumder/mirro/api:main,sync=ghcr.io/upayanmazumder/mirro/sync:main,worker=ghcr.io/upayanmazumder/mirro/ai-worker:main
+    argocd-image-updater.argoproj.io/write-back-method: git:secret:argocd/git-creds-noodle
+    argocd-image-updater.argoproj.io/write-back-target: helmvalues:/deploy/helm/mirro/values-prod-images.yaml
+    argocd-image-updater.argoproj.io/git-branch: main
+    argocd-image-updater.argoproj.io/git-repository: git@github.com:upayanmazumder/mirro.git
+    argocd-image-updater.argoproj.io/api.update-strategy: digest
+    argocd-image-updater.argoproj.io/api.helm.image-name: images.api.repository
+    argocd-image-updater.argoproj.io/api.helm.image-tag: images.api.tag
+    argocd-image-updater.argoproj.io/sync.update-strategy: digest
+    argocd-image-updater.argoproj.io/sync.helm.image-name: images.sync.repository
+    argocd-image-updater.argoproj.io/sync.helm.image-tag: images.sync.tag
+    argocd-image-updater.argoproj.io/worker.update-strategy: digest
+    argocd-image-updater.argoproj.io/worker.helm.image-name: images.worker.repository
+    argocd-image-updater.argoproj.io/worker.helm.image-tag: images.worker.tag
+spec:
+  project: mirro
+  source:
+    repoURL: https://github.com/upayanmazumder/mirro
+    targetRevision: main
+    path: deploy/helm/mirro
+    helm:
+      valueFiles:
+      - values-prod.yaml
+      - values-prod-images.yaml
+      releaseName: mirro
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: mirro
+  ignoreDifferences:
+  - group: apps
+    kind: Deployment
+    name: api
+    jsonPointers:
+    - /spec/replicas
+  - group: apps
+    kind: Deployment
+    name: sync
+    jsonPointers:
+    - /spec/replicas
+  - group: apps
+    kind: Deployment
+    name: ai-worker
+    jsonPointers:
+    - /spec/replicas
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+    - CreateNamespace=true
+    - ServerSideApply=true
+    - RespectIgnoreDifferences=true

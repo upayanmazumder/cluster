@@ -1,0 +1,55 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: mirro
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-options: Delete=false,Prune=false
+    argocd.argoproj.io/sync-wave: '-2'
+spec:
+  description: Mirro Helm workloads and cluster-owned encrypted secrets and retained
+    storage.
+  sourceRepos:
+  - https://github.com/upayanmazumder/mirro
+  - https://github.com/upayanmazumder/cluster
+  destinations:
+  - server: https://kubernetes.default.svc
+    namespace: mirro
+  clusterResourceWhitelist:
+  - group: ''
+    kind: Namespace
+  - group: ''
+    kind: PersistentVolume
+  namespaceResourceWhitelist:
+  - group: ''
+    kind: ConfigMap
+  - group: ''
+    kind: Secret
+  - group: ''
+    kind: Service
+  - group: ''
+    kind: PersistentVolumeClaim
+  - group: ''
+    kind: Pod
+  - group: apps
+    kind: Deployment
+  - group: apps
+    kind: StatefulSet
+  - group: apps
+    kind: ReplicaSet
+  - group: apps
+    kind: ControllerRevision
+  - group: batch
+    kind: Job
+  - group: autoscaling
+    kind: HorizontalPodAutoscaler
+  - group: policy
+    kind: PodDisruptionBudget
+  - group: networking.k8s.io
+    kind: Ingress
+  - group: networking.k8s.io
+    kind: NetworkPolicy
+  - group: keda.sh
+    kind: ScaledObject
+  orphanedResources:
+    warn: true
