@@ -118,9 +118,8 @@ spec:
         namespace: '{{.name}}'
       ignoreDifferences:
         # cas-api, dj-html-nodejs-web, learning-docker, learning-qwik,
-        # smart-home-system-api scale 0<->1 via the KEDA HTTP add-on;
-        # kodesphere scales via KEDA cron. Don't flag KEDA-owned replica
-        # counts as drift.
+        # smart-home-system-api, prism-streaming-rag, learning-react, and
+        # kodesphere scale 0<->1 via KEDA HTTP. KEDA owns replica counts.
         - group: apps
           kind: Deployment
           jsonPointers:

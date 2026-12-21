@@ -10,16 +10,6 @@ spec:
   # No `tls:` block: Traefik serves the *.upayan.dev default certificate (TLSStore `default` in
   # kube-system, Cloudflare Origin CA) — see docs/adr/0004-origin-ca-tlsstore.md.
   rules:
-  - host: react.dj.upayan.dev
-    http:
-      paths:
-      - path: /
-        pathType: Prefix
-        backend:
-          service:
-            name: learning-react-frontend
-            port:
-              number: 3000
   - host: api.react.dj.upayan.dev
     http:
       paths:
