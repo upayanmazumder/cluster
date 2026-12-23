@@ -7,6 +7,9 @@ metadata:
   namespace: argocd
   annotations:
     argocd.argoproj.io/sync-options: Delete=false,Prune=false
+    # The chart's volumeClaimTemplates omit fields the API server defaults (apiVersion, kind,
+    # volumeMode). A server-side dry run applies the same defaults, so only real drift shows.
+    argocd.argoproj.io/compare-options: ServerSideDiff=true
     argocd-image-updater.argoproj.io/image-list: "server=ghcr.io/cheetos-gif/krikbuzz-server:main"
     argocd-image-updater.argoproj.io/server.update-strategy: digest
     argocd-image-updater.argoproj.io/server.helm.image-name: server.image.repository
