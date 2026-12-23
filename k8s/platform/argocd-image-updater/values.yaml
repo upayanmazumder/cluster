@@ -62,6 +62,17 @@ config:
       default: true
   log.level: info
   kube.events: true
+  # Webhook server (issue upayanmazumder/mirro#225). A GitHub `package` event for a new GHCR image
+  # makes the updater check that image at once, rather than at the next poll. Polling stays on.
+  # The server only registers handlers that have a secret, so `GHCR_WEBHOOK_SECRET` is mandatory
+  # (`webhook.ghcr-secret` in `argocd/argocd-image-updater-secret`, SOPS, see webhook-secrets.sops.yaml)
+  # and every request needs a valid `X-Hub-Signature-256` HMAC.
+  webhook.enable: true
+  webhook.port: 8082
+  # Plain HTTP inside the cluster. TLS ends at Cloudflare and Traefik, the same as the Argo CD server
+  # (`server.insecure`). Left on, the server would present a throwaway self-signed certificate that
+  # Traefik rejects. The NetworkPolicy in webhook.yaml lets only Traefik reach port 8082.
+  disable-tls: true
   # BOT-001 (2026-10-03): renamed from `argocd-image-updater
   # <image-updater@upayan.dev>`. The write-back bot is `noodle` now — its
   # `build: automatic update of <app>` commits are still the intended
@@ -70,6 +81,10 @@ config:
   # (docs/assets/noodle/README.md maps the rest).
   git.user: noodle
   git.email: noodle@upayan.dev
+# Service `argocd-image-updater:8080` -> container port `webhook` (8082). Only Traefik reaches it, through
+# the Ingress in webhook.yaml. The chart's own Ingress stays off: it cannot rewrite the path.
+service:
+  enabled: true
 resources:
   requests:
     cpu: 25m

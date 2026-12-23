@@ -80,7 +80,7 @@ The old `argocd-repo-vps` Secret does not exist. Do not add it. The cluster repo
 
 | Secret | In git | Used by |
 |---|---|---|
-| `argocd-secret` | `k8s/platform/argocd/secret/secrets.sops.yaml` | ArgoCD server |
+| `argocd-secret` | `k8s/platform/argocd/secret/secrets.sops.yaml` | ArgoCD server. Key `webhook.github.secret` checks the HMAC of GitHub push webhooks at `/api/webhook` |
 | `git-creds` | same file | ArgoCD access to this repository |
 | `creds-github-upayanmazumder` | same file | GitHub access under `upayanmazumder/` |
 | `repo-vcap-backend` | same file | ArgoCD access to the unused v2 staging backend repository |
@@ -89,6 +89,7 @@ The old `argocd-repo-vps` Secret does not exist. Do not add it. The cluster repo
 | `sops-age` | never | ArgoCD repo-server |
 | `ghcr-creds` | `k8s/platform/argocd-image-updater/secrets.sops.yaml` | image-updater registry reads |
 | `git-creds-updater` | same file | image-updater git write-back over SSH |
+| `argocd-image-updater-secret` | `k8s/platform/argocd-image-updater/webhook-secrets.sops.yaml` | image-updater GHCR webhook. Key `webhook.ghcr-secret` is `GHCR_WEBHOOK_SECRET` and checks the HMAC of GitHub `package` webhooks |
 | `git-creds-noodle` | `k8s/platform/argocd-image-updater/git-creds-noodle-secrets.sops.yaml` | Image Updater writes recruitment dev pins to the DevLabs fork as `noodle-cluster` |
 | `repo-gdgvit-recruitment-2026` | `k8s/platform/argocd/secret/repo-gdgvit-recruitment-2026-secrets.sops.yaml` | Retained ArgoCD credential for rollback to the GDGVIT chart |
 | `wildcard-upayan-dev-tls` | `k8s/platform/traefik/secrets.sops.yaml` | Traefik `TLSStore default` |

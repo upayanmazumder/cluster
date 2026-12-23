@@ -123,6 +123,21 @@ Two rules:
 
 The retained namespaces, including `vcap-v1`, run no pods. Their NetworkPolicies do nothing.
 
+## Public webhook paths
+
+`argocd.upayan.dev` is behind Cloudflare Access. Two exact paths skip Access so GitHub can post to
+them. Each server checks the `X-Hub-Signature-256` HMAC of the body, so an unsigned request is refused.
+Terraform manages the bypass (`terraform/access.tf`, applications `argocd-webhook` and
+`image-updater-webhook`). Every other path on the host stays behind Access.
+
+| Public path | Backend | Secret |
+|---|---|---|
+| `/api/webhook` | Argo CD server, port 80 | `argocd-secret` key `webhook.github.secret` |
+| `/image-updater/webhook?type=ghcr.io` | Traefik rewrites the path to `/webhook`, then `argocd-image-updater:8080` -> pod port 8082 | `argocd-image-updater-secret` key `webhook.ghcr-secret` |
+
+The Image Updater route and its NetworkPolicy live in `k8s/platform/argocd-image-updater/webhook.yaml`.
+The policy lets only Traefik (`kube-system`) reach port 8082.
+
 ## Target architecture
 
 Three layers, one owner each:
