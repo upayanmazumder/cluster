@@ -7,9 +7,6 @@ metadata:
   namespace: argocd
   annotations:
     argocd.argoproj.io/sync-options: Delete=false,Prune=false
-    # The chart's volumeClaimTemplates omit fields the API server defaults (apiVersion, kind,
-    # volumeMode). A server-side dry run applies the same defaults, so only real drift shows.
-    argocd.argoproj.io/compare-options: ServerSideDiff=true
     argocd-image-updater.argoproj.io/image-list: "server=ghcr.io/cheetos-gif/krikbuzz-server:main"
     argocd-image-updater.argoproj.io/server.update-strategy: digest
     argocd-image-updater.argoproj.io/server.helm.image-name: server.image.repository
@@ -35,6 +32,17 @@ spec:
   destination:
     server: https://kubernetes.default.svc
     namespace: krikbuzz
+  ignoreDifferences:
+    # The API server sets these fields on the live object and the chart does not render them
+    # (argoproj/argo-cd#11143). Size and storage class stay in the comparison.
+    - group: apps
+      kind: StatefulSet
+      name: krikbuzz-postgres
+      jqPathExpressions:
+        - .spec.volumeClaimTemplates[]?.apiVersion
+        - .spec.volumeClaimTemplates[]?.kind
+        - .spec.volumeClaimTemplates[]?.spec.volumeMode
+        - .spec.volumeClaimTemplates[]?.status
   syncPolicy:
     automated: {prune: true, selfHeal: true}
     syncOptions: [ServerSideApply=true]
