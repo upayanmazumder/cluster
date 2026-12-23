@@ -163,8 +163,16 @@ resource "cloudflare_zero_trust_access_policy" "admin_ui_allow" {
 #                            with `webhook.ghcr-secret` in `argocd-image-updater-secret` and registers
 #                            no handler without a secret.
 #
-# The bypass is safe only because both servers verify the signature. It is not a general opening:
-# both paths are exact, with no wildcard, so no sibling path (`/api/webhook/x`, `/api/v1/...`) matches.
+# The bypass is safe only because both servers verify the signature. Cloudflare Access path rules cover
+# the path and everything below it, so the bypass covers `/api/webhook` and any subpath, and
+# `/image-updater/webhook` and any subpath. Sibling paths (`/api/v1/...`, `/api/webhooks`) are not
+# covered. Argo CD serves nothing below `/api/webhook`. The updater Ingress matches the exact path
+# `/image-updater/webhook`, so Traefik routes nothing below it.
+#
+# Argo CD accepts an unsigned payload for every webhook provider that has no secret. `argocd-secret`
+# therefore holds a random value for every provider (GitHub, GitLab, Bitbucket, Bitbucket Server, Gogs,
+# Azure DevOps), and only the GitHub one is shared with a sender. A fake payload for another provider
+# fails its check instead of forcing a refresh.
 #
 # These resources use the same Access-only token and the same on/off switch as the admin UIs.
 locals {
