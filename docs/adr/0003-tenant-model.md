@@ -1,6 +1,6 @@
 # 0003. Tenant model: the cluster repo registers tenants, tenant repos own their deployment config
 
-- **Status:** Accepted (the tenant side is contingent on the tenant team's agreement — see below)
+- **Status:** Accepted (the tenant side is contingent on the tenant team's agreement — see below). Amended by [0011](0011-tenant-onboarding-contract.md) for tenants onboarded from 2026-12-24.
 - **Date:** 2026-09-28
 
 ## Context

@@ -50,7 +50,7 @@ under [`runbooks/`](runbooks/). Confirm with the owner before a destructive acti
 | Doc | Covers |
 |---|---|
 | [`architecture.md`](architecture.md) | Current architecture, ownership model, and remaining target work |
-| [`adr/`](adr/README.md) | Architecture Decision Records: status, context, rejected alternatives, and consequences (ten records) |
+| [`adr/`](adr/README.md) | Architecture Decision Records: status, context, rejected alternatives, and consequences (eleven records) |
 | [`inventory.md`](inventory.md) | Machine sheet: server, IP, volume IDs, k3s version, contacts |
 | [`storage.md`](storage.md) | Live dataset inventory, paths, sizes, reclaim policies, backup coverage |
 | [`backups.md`](backups.md) | Backup timers, 14 targets, restic repository, offsite copy, drill |
@@ -73,6 +73,10 @@ under [`runbooks/`](runbooks/). Confirm with the owner before a destructive acti
 | [`runbooks/vcap-v1-postgres-access.md`](runbooks/vcap-v1-postgres-access.md) | Retired v1 access notice |
 | [`runbooks/add-port.md`](runbooks/add-port.md) | Add an externally reachable port |
 | [`runbooks/ingest-corpus.md`](runbooks/ingest-corpus.md) | Ingest a corpus into the retained corpus store |
+| [`runbooks/onboard-tenant.md`](runbooks/onboard-tenant.md) | Owner steps for a tenant onboarding PR |
+| [`onboarding/README.md`](onboarding/README.md) | Tenant onboarding guide and options |
+| [`onboarding/agent-prompt.md`](onboarding/agent-prompt.md) | Agent prompt with the intake block |
+| [`onboarding/builder.html`](onboarding/builder.html) | Prompt builder |
 
 ## Related
 

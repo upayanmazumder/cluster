@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tenant onboarding prompt builder</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff;
+  --fg: #1b1f24;
+  --muted: #57606a;
+  --panel: #f6f8fa;
+  --border: #d0d7de;
+  --accent: #0969da;
+  --error-bg: #ffebe9;
+  --error-fg: #82071e;
+  --warn-bg: #fff8c5;
+  --warn-fg: #6c4a00;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1117;
+    --fg: #e6edf3;
+    --muted: #8d96a0;
+    --panel: #161b22;
+    --border: #30363d;
+    --accent: #4493f8;
+    --error-bg: #3c1618;
+    --error-fg: #ffa198;
+    --warn-bg: #3a2e0b;
+    --warn-fg: #e3b341;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0 auto;
+  max-width: 960px;
+  padding: 1.5rem 1rem 4rem;
+  background: var(--bg);
+  color: var(--fg);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+a { color: var(--accent); }
+h1 { font-size: 1.6rem; margin-bottom: 0.25rem; }
+p.lead { color: var(--muted); margin-top: 0; }
+fieldset {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem 1rem;
+  background: var(--panel);
+}
+legend { font-weight: 600; padding: 0 0.4rem; }
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 0.6rem 1rem;
+}
+label { display: flex; flex-direction: column; font-size: 0.9rem; gap: 0.2rem; }
+label.check { flex-direction: row; align-items: center; gap: 0.4rem; }
+label small { color: var(--muted); }
+input, select, textarea {
+  font: inherit;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.35rem 0.5rem;
+}
+textarea { min-height: 4.5rem; resize: vertical; }
+textarea#output { width: 100%; min-height: 24rem; font-family: ui-monospace, monospace; font-size: 0.85rem; }
+.row {
+  border: 1px dashed var(--border);
+  border-radius: 6px;
+  padding: 0.6rem;
+  margin-bottom: 0.6rem;
+}
+.row-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem; font-weight: 600; }
+button {
+  font: inherit;
+  cursor: pointer;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.35rem 0.8rem;
+}
+button.primary { background: var(--accent); color: #ffffff; border-color: var(--accent); }
+.actions { display: flex; gap: 0.6rem; flex-wrap: wrap; margin: 1rem 0; }
+#alert:empty, #budget:empty { display: none; }
+#alert { background: var(--error-bg); color: var(--error-fg); border-radius: 6px; padding: 0.6rem 1rem; margin: 1rem 0; }
+#budget { background: var(--warn-bg); color: var(--warn-fg); border-radius: 6px; padding: 0.6rem 1rem; margin: 1rem 0; }
+#alert ul, #budget ul { margin: 0.3rem 0 0; padding-left: 1.2rem; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<h1>Tenant onboarding prompt builder</h1>
+<p class="lead">Fill in the form. Select Generate. Copy or download the prompt and give it to your coding agent. Read the <a href="README.md">tenant guide</a> for each field. The <a href="agent-prompt.md">agent prompt</a> holds the same fields.</p>
+
+<form id="intake" novalidate>
+<fieldset>
+  <legend>tenant</legend>
+  <div class="grid">
+    <label>tenant.github <small>Your GitHub username. Never an email address.</small>
+      <input name="tenant.github" autocomplete="off"></label>
+    <label>tenant.display_name
+      <input name="tenant.display_name" autocomplete="off"></label>
+  </div>
+</fieldset>
+
+<fieldset>
+  <legend>app</legend>
+  <div class="grid">
+    <label>app.name <small>kebab-case, 3 to 30 characters</small>
+      <input name="app.name" autocomplete="off"></label>
+    <label>app.summary <small>One sentence</small>
+      <input name="app.summary" autocomplete="off"></label>
+  </div>
+</fieldset>
+
+<fieldset>
+  <legend>source</legend>
+  <div class="grid">
+    <label>source.shape
+      <select name="source.shape">
+        <option value="helm-git" selected>helm-git</option>
+        <option value="helm-repo">helm-repo</option>
+        <option value="kustomize-git">kustomize-git</option>
+        <option value="cluster-kustomize">cluster-kustomize</option>
+      </select></label>
+    <label data-show="repo">source.repo <small>https://github.com/&lt;owner&gt;/&lt;repo&gt;</small>
+      <input name="source.repo" autocomplete="off"></label>
+    <label>source.visibility
+      <select name="source.visibility">
+        <option value="public" selected>public</option>
+        <option value="private">private</option>
+      </select></label>
+    <label>source.revision <small>Branch, tag or commit SHA. helm-repo: the chart version.</small>
+      <input name="source.revision" value="main" autocomplete="off"></label>
+    <label data-show="repo">source.path <small>Chart dir or Kustomize dir</small>
+      <input name="source.path" autocomplete="off"></label>
+    <label data-show="helm-repo">source.chart_repo <small>https:// Helm repository URL</small>
+      <input name="source.chart_repo" autocomplete="off"></label>
+    <label data-show="helm-repo">source.chart
+      <input name="source.chart" autocomplete="off"></label>
+    <label data-show="helm">source.release_name <small>Empty means app.name</small>
+      <input name="source.release_name" autocomplete="off"></label>
+  </div>
+</fieldset>
+
+<fieldset>
+  <legend>images</legend>
+  <div id="images-rows"></div>
+  <button type="button" data-add="images">Add image</button>
+</fieldset>
+
+<fieldset>
+  <legend>exposure</legend>
+  <div id="routes-rows"></div>
+  <button type="button" data-add="routes">Add route</button>
+  <div class="grid" style="margin-top:0.8rem">
+    <label>exposure.cors_origins <small>One origin per line</small>
+      <textarea name="exposure.cors_origins"></textarea></label>
+    <label>exposure.client_ip_header <small>For example cf-connecting-ip</small>
+      <input name="exposure.client_ip_header" autocomplete="off"></label>
+  </div>
+</fieldset>
+
+<fieldset>
+  <legend>storage</legend>
+  <div id="storage-rows"></div>
+  <button type="button" data-add="storage">Add storage</button>
+</fieldset>
+
+<fieldset>
+  <legend>secrets</legend>
+  <div class="grid">
+    <label>secrets.mode
+      <select name="secrets.mode">
+        <option value="none" selected>none</option>
+        <option value="owner-encrypted">owner-encrypted</option>
+        <option value="tenant-held">tenant-held</option>
+      </select></label>
+    <label>secrets.secret_name <small>Empty means &lt;app&gt;-secrets</small>
+      <input name="secrets.secret_name" autocomplete="off"></label>
+    <label>secrets.keys <small>Key names only, one per line. Never values.</small>
+      <textarea name="secrets.keys"></textarea></label>
+    <label data-show="tenant-held">secrets.tenant_age_recipient <small>Your age1... public key</small>
+      <input name="secrets.tenant_age_recipient" autocomplete="off"></label>
+  </div>
+</fieldset>
+
+<fieldset>
+  <legend>config</legend>
+  <label>config <small>Non-secret values that name this cluster. One KEY=value per line.</small>
+    <textarea name="config"></textarea></label>
+</fieldset>
+
+<fieldset>
+  <legend>runtime</legend>
+  <div class="grid">
+    <label>runtime.replicas
+      <input name="runtime.replicas" type="number" min="0" value="1"></label>
+    <label>runtime.priority
+      <select name="runtime.priority">
+        <option value="low" selected>low</option>
+        <option value="default">default</option>
+      </select></label>
+    <label>runtime.requests.cpu
+      <input name="runtime.requests.cpu" value="100m" autocomplete="off"></label>
+    <label>runtime.requests.memory
+      <input name="runtime.requests.memory" value="256Mi" autocomplete="off"></label>
+    <label>runtime.limits.cpu
+      <input name="runtime.limits.cpu" value="500m" autocomplete="off"></label>
+    <label>runtime.limits.memory
+      <input name="runtime.limits.memory" value="512Mi" autocomplete="off"></label>
+    <label>runtime.extra_kinds <small>One kind per line, for example batch/CronJob</small>
+      <textarea name="runtime.extra_kinds"></textarea></label>
+    <label>runtime.budget_exception <small>The reason to exceed the budget</small>
+      <textarea name="runtime.budget_exception"></textarea></label>
+  </div>
+</fieldset>
+</form>
+
+<div id="alert" role="alert"></div>
+<div id="budget" role="status"></div>
+
+<div class="actions">
+  <button type="button" class="primary" id="generate">Generate</button>
+  <button type="button" id="copy">Copy</button>
+  <button type="button" id="download">Download</button>
+</div>
+
+<label>Generated prompt
+  <textarea id="output" readonly></textarea></label>
+
+<template id="tpl-images">
+  <div class="row" data-row="images">
+    <div class="row-head"><span>Image</span><button type="button" data-remove>Remove</button></div>
+    <div class="grid">
+      <label>images.alias <small>Lowercase letters and digits</small>
+        <input name="images.alias" value="app" autocomplete="off"></label>
+      <label>images.repository <small>ghcr.io/&lt;owner&gt;/&lt;image&gt;</small>
+        <input name="images.repository" autocomplete="off"></label>
+      <label>images.track <small>Tag that Noodle follows</small>
+        <input name="images.track" value="main" autocomplete="off"></label>
+      <label>images.strategy
+        <select name="images.strategy">
+          <option value="digest" selected>digest</option>
+          <option value="semver">semver</option>
+        </select></label>
+      <label>images.semver_constraint <small>semver only, for example ^1.2</small>
+        <input name="images.semver_constraint" autocomplete="off"></label>
+      <label>images.visibility
+        <select name="images.visibility">
+          <option value="public" selected>public</option>
+          <option value="private">private</option>
+        </select></label>
+      <label data-show="helm">images.helm_repository_key <small>For example server.image.repository</small>
+        <input name="images.helm_repository_key" autocomplete="off"></label>
+      <label data-show="helm">images.helm_tag_key <small>For example server.image.tag</small>
+        <input name="images.helm_tag_key" autocomplete="off"></label>
+      <label class="check"><input type="checkbox" name="images.instant_webhook" checked> images.instant_webhook</label>
+    </div>
+  </div>
+</template>
+
+<template id="tpl-routes">
+  <div class="row" data-row="routes">
+    <div class="row-head"><span>Route</span><button type="button" data-remove>Remove</button></div>
+    <div class="grid">
+      <label>exposure.routes.host <small>&lt;label&gt;.upayan.dev, one label</small>
+        <input name="exposure.routes.host" autocomplete="off"></label>
+      <label>exposure.routes.service <small>Service name as rendered</small>
+        <input name="exposure.routes.service" autocomplete="off"></label>
+      <label>exposure.routes.port
+        <input name="exposure.routes.port" type="number" min="0" value="0"></label>
+      <label class="check"><input type="checkbox" name="exposure.routes.websocket"> exposure.routes.websocket</label>
+      <label class="check"><input type="checkbox" name="exposure.routes.scale_to_zero"> exposure.routes.scale_to_zero</label>
+      <label class="check"><input type="checkbox" name="exposure.routes.login_protected"> exposure.routes.login_protected</label>
+    </div>
+  </div>
+</template>
+
+<template id="tpl-storage">
+  <div class="row" data-row="storage">
+    <div class="row-head"><span>Storage</span><button type="button" data-remove>Remove</button></div>
+    <div class="grid">
+      <label>storage.component <small>For example postgres</small>
+        <input name="storage.component" autocomplete="off"></label>
+      <label>storage.kind
+        <select name="storage.kind">
+          <option value="retained" selected>retained</option>
+          <option value="scratch">scratch</option>
+        </select></label>
+      <label>storage.size
+        <input name="storage.size" value="1Gi" autocomplete="off"></label>
+      <label>storage.claim_name <small>Exact PVC name that the source renders</small>
+        <input name="storage.claim_name" autocomplete="off"></label>
+      <label>storage.run_as_uid
+        <input name="storage.run_as_uid" type="number" min="0" value="0"></label>
+      <label>storage.run_as_gid
+        <input name="storage.run_as_gid" type="number" min="0" value="0"></label>
+      <label>storage.backup
+        <select name="storage.backup">
+          <option value="none" selected>none</option>
+          <option value="C">C</option>
+          <option value="A">A</option>
+        </select></label>
+      <label>storage.engine
+        <select name="storage.engine">
+          <option value="file" selected>file</option>
+          <option value="postgres">postgres</option>
+          <option value="mongo">mongo</option>
+        </select></label>
+      <label>storage.workload <small>postgres and mongo only</small>
+        <input name="storage.workload" autocomplete="off"></label>
+    </div>
+  </div>
+</template>
+
+<script>
+(function () {
+  "use strict";
+
+  var RAW_URL = "https://raw.githubusercontent.com/upayanmazumder/cluster/main/docs/onboarding/agent-prompt.md";
+  var BEGIN = "# --- intake begin ---";
+  var END = "# --- intake end ---";
+  var form = document.getElementById("intake");
+  var alertBox = document.getElementById("alert");
+  var budgetBox = document.getElementById("budget");
+  var output = document.getElementById("output");
+
+  // Field order and types of each section, in the order of the template intake block.
+  var IMAGE_FIELDS = [
+    ["alias", "s"], ["repository", "s"], ["track", "s"], ["strategy", "s"],
+    ["semver_constraint", "s"], ["visibility", "s"], ["helm_repository_key", "s"],
+    ["helm_tag_key", "s"], ["instant_webhook", "b"]
+  ];
+  var ROUTE_FIELDS = [
+    ["host", "s"], ["service", "s"], ["port", "n"], ["websocket", "b"],
+    ["scale_to_zero", "b"], ["login_protected", "b"]
+  ];
+  var STORAGE_FIELDS = [
+    ["component", "s"], ["kind", "s"], ["size", "s"], ["claim_name", "s"],
+    ["run_as_uid", "n"], ["run_as_gid", "n"], ["backup", "s"], ["engine", "s"],
+    ["workload", "s"]
+  ];
+  var ROWS = { images: "images", routes: "exposure.routes", storage: "storage" };
+
+  function field(name) {
+    return form.querySelector("[name='" + name + "']");
+  }
+
+  function val(name) {
+    var el = field(name);
+    return el ? el.value.trim() : "";
+  }
+
+  function lines(name) {
+    return val(name).split("\n").map(function (s) { return s.trim(); }).filter(function (s) { return s !== ""; });
+  }
+
+  function addRow(kind) {
+    var tpl = document.getElementById("tpl-" + kind);
+    var node = tpl.content.firstElementChild.cloneNode(true);
+    document.getElementById(kind + "-rows").appendChild(node);
+    applyVisibility();
+    updateBudget();
+    return node;
+  }
+
+  function rowValues(kind, fields) {
+    var prefix = ROWS[kind] + ".";
+    var rows = document.querySelectorAll("#" + kind + "-rows .row");
+    return Array.prototype.map.call(rows, function (row) {
+      var item = [];
+      fields.forEach(function (f) {
+        var el = row.querySelector("[name='" + prefix + f[0] + "']");
+        var v;
+        if (f[1] === "b") {
+          v = el.checked;
+        } else if (f[1] === "n") {
+          v = el.value.trim() === "" ? 0 : Number(el.value);
+        } else {
+          v = el.value.trim();
+        }
+        item.push([f[0], v]);
+      });
+      return item;
+    });
+  }
+
+  function shape() {
+    return val("source.shape");
+  }
+
+  function isHelm() {
+    var s = shape();
+    return s === "helm-git" || s === "helm-repo";
+  }
+
+  function applyVisibility() {
+    var s = shape();
+    var mode = val("secrets.mode");
+    document.querySelectorAll("[data-show]").forEach(function (el) {
+      var rule = el.getAttribute("data-show");
+      var show = true;
+      if (rule === "repo") { show = s !== "cluster-kustomize"; }
+      if (rule === "helm-repo") { show = s === "helm-repo"; }
+      if (rule === "helm") { show = isHelm(); }
+      if (rule === "tenant-held") { show = mode === "tenant-held"; }
+      el.hidden = !show;
+    });
+  }
+
+  // Quantities: CPU in millicores, memory and storage in MiB.
+  function cpuMilli(text) {
+    var t = text.trim();
+    if (t === "") { return 0; }
+    if (/^[0-9.]+m$/.test(t)) { return parseFloat(t); }
+    if (/^[0-9.]+$/.test(t)) { return parseFloat(t) * 1000; }
+    return NaN;
+  }
+
+  function memMi(text) {
+    var t = text.trim();
+    var m = /^([0-9.]+)(Ki|Mi|Gi|Ti|K|M|G|T)?$/.exec(t);
+    if (t === "") { return 0; }
+    if (!m) { return NaN; }
+    var n = parseFloat(m[1]);
+    var unit = m[2] || "";
+    var factor = { "": 1 / 1048576, Ki: 1 / 1024, Mi: 1, Gi: 1024, Ti: 1048576, K: 1000 / 1048576, M: 1000000 / 1048576, G: 1e9 / 1048576, T: 1e12 / 1048576 };
+    return n * factor[unit];
+  }
+
+  function updateBudget() {
+    var warnings = [];
+    var rc = cpuMilli(val("runtime.requests.cpu"));
+    var rm = memMi(val("runtime.requests.memory"));
+    var lc = cpuMilli(val("runtime.limits.cpu"));
+    var lm = memMi(val("runtime.limits.memory"));
+    var storage = 0;
+    rowValues("storage", STORAGE_FIELDS).forEach(function (item) {
+      item.forEach(function (kv) {
+        if (kv[0] === "size") { storage += memMi(kv[1]); }
+      });
+    });
+    if (rc > 100) { warnings.push("CPU requests exceed 100m."); }
+    if (rm > 256) { warnings.push("Memory requests exceed 256Mi."); }
+    if (lc > 500) { warnings.push("CPU limits exceed 500m."); }
+    if (lm > 512) { warnings.push("Memory limits exceed 512Mi."); }
+    if (storage > 5120) { warnings.push("Storage exceeds 5Gi in total."); }
+    budgetBox.textContent = "";
+    if (warnings.length > 0 && val("runtime.budget_exception") === "") {
+      var p = document.createElement("strong");
+      p.textContent = "Budget warning. Fill in runtime.budget_exception, or the owner may ask you to reduce the request.";
+      var ul = document.createElement("ul");
+      warnings.forEach(function (w) {
+        var li = document.createElement("li");
+        li.textContent = w;
+        ul.appendChild(li);
+      });
+      budgetBox.appendChild(p);
+      budgetBox.appendChild(ul);
+    }
+  }
+
+  function validate() {
+    var errors = [];
+    var s = shape();
+    if (val("tenant.github") === "") { errors.push("tenant.github is required."); }
+    if (!/^[a-z][a-z0-9-]{1,28}[a-z0-9]$/.test(val("app.name"))) {
+      errors.push("app.name must be kebab-case, 3 to 30 characters, and start with a letter.");
+    }
+    if (s !== "cluster-kustomize") {
+      var repo = val("source.repo");
+      var needed = s === "helm-git" || s === "kustomize-git";
+      if ((needed || repo !== "") && !/^https:\/\/github\.com\/[^/]+\/[^/]+$/.test(repo)) {
+        errors.push("source.repo must have the form https://github.com/<owner>/<repo>.");
+      }
+    }
+    var aliases = [];
+    rowValues("images", IMAGE_FIELDS).forEach(function (item, i) {
+      var n = i + 1;
+      var alias = item[0][1];
+      var repository = item[1][1];
+      if (!/^[a-z0-9]+$/.test(alias)) {
+        errors.push("Image " + n + ": alias must use only lowercase letters and digits.");
+      } else if (aliases.indexOf(alias) !== -1) {
+        errors.push("Image " + n + ": alias " + alias + " is not unique.");
+      }
+      aliases.push(alias);
+      if (!/^ghcr\.io\/[a-z0-9._-]+\/[a-z0-9._\/-]+$/.test(repository)) {
+        errors.push("Image " + n + ": repository must have the form ghcr.io/<owner>/<image>, in lowercase.");
+      }
+    });
+    rowValues("routes", ROUTE_FIELDS).forEach(function (item, i) {
+      if (!/^[a-z0-9]([a-z0-9-]*[a-z0-9])?\.upayan\.dev$/.test(item[0][1])) {
+        errors.push("Route " + (i + 1) + ": host must be one label below upayan.dev, for example myapp.upayan.dev.");
+      }
+    });
+    var mode = val("secrets.mode");
+    if (mode === "tenant-held" && !/^age1[0-9a-z]{58}$/.test(val("secrets.tenant_age_recipient"))) {
+      errors.push("secrets.tenant_age_recipient must be an age1... public key of 62 characters.");
+    }
+    if (mode !== "none" && lines("secrets.keys").length === 0) {
+      errors.push("secrets.keys must list at least one key name when secrets.mode is not none.");
+    }
+    lines("config").forEach(function (line, i) {
+      if (line.indexOf("=") < 1) {
+        errors.push("config line " + (i + 1) + " must have the form KEY=value.");
+      }
+    });
+    return errors;
+  }
+
+  function showErrors(errors) {
+    alertBox.textContent = "";
+    if (errors.length === 0) { return; }
+    var p = document.createElement("strong");
+    p.textContent = "Fix these fields before you generate the prompt.";
+    var ul = document.createElement("ul");
+    errors.forEach(function (e) {
+      var li = document.createElement("li");
+      li.textContent = e;
+      ul.appendChild(li);
+    });
+    alertBox.appendChild(p);
+    alertBox.appendChild(ul);
+  }
+
+  // YAML emitter for the fixed intake structure only.
+  function scalar(v) {
+    if (typeof v === "boolean") { return v ? "true" : "false"; }
+    if (typeof v === "number") { return String(v); }
+    return JSON.stringify(v);
+  }
+
+  function key(k) {
+    return /^[A-Za-z_][A-Za-z0-9_.-]*$/.test(k) ? k : JSON.stringify(k);
+  }
+
+  function emitMap(pairs, indent, out) {
+    var pad = "  ".repeat(indent);
+    pairs.forEach(function (kv) {
+      var k = kv[0];
+      var v = kv[1];
+      if (Array.isArray(v) && v.length > 0 && Array.isArray(v[0]) && v.kind === "map") {
+        out.push(pad + key(k) + ":");
+        emitMap(v, indent + 1, out);
+      } else if (Array.isArray(v) && v.kind === "map") {
+        out.push(pad + key(k) + ": {}");
+      } else if (Array.isArray(v) && v.kind === "list") {
+        if (v.length === 0) {
+          out.push(pad + key(k) + ": []");
+        } else {
+          out.push(pad + key(k) + ":");
+          v.forEach(function (item) {
+            if (Array.isArray(item)) {
+              var inner = [];
+              emitMap(item, 0, inner);
+              inner.forEach(function (line, j) {
+                out.push(pad + (j === 0 ? "  - " : "    ") + line);
+              });
+            } else {
+              out.push(pad + "  - " + scalar(item));
+            }
+          });
+        }
+      } else {
+        out.push(pad + key(k) + ": " + scalar(v));
+      }
+    });
+  }
+
+  function map(pairs) {
+    pairs.kind = "map";
+    return pairs;
+  }
+
+  function list(items) {
+    items.kind = "list";
+    return items;
+  }
+
+  function intake() {
+    var config = lines("config").map(function (line) {
+      var i = line.indexOf("=");
+      return [line.slice(0, i).trim(), line.slice(i + 1).trim()];
+    });
+    return map([
+      ["intake_version", 1],
+      ["tenant", map([["github", val("tenant.github")], ["display_name", val("tenant.display_name")]])],
+      ["app", map([["name", val("app.name")], ["summary", val("app.summary")]])],
+      ["source", map([
+        ["shape", val("source.shape")],
+        ["repo", val("source.repo")],
+        ["visibility", val("source.visibility")],
+        ["revision", val("source.revision")],
+        ["path", val("source.path")],
+        ["chart_repo", val("source.chart_repo")],
+        ["chart", val("source.chart")],
+        ["release_name", val("source.release_name")]
+      ])],
+      ["images", list(rowValues("images", IMAGE_FIELDS))],
+      ["exposure", map([
+        ["routes", list(rowValues("routes", ROUTE_FIELDS))],
+        ["cors_origins", list(lines("exposure.cors_origins"))],
+        ["client_ip_header", val("exposure.client_ip_header")]
+      ])],
+      ["storage", list(rowValues("storage", STORAGE_FIELDS))],
+      ["secrets", map([
+        ["mode", val("secrets.mode")],
+        ["secret_name", val("secrets.secret_name")],
+        ["keys", list(lines("secrets.keys"))],
+        ["tenant_age_recipient", val("secrets.tenant_age_recipient")]
+      ])],
+      ["config", map(config)],
+      ["runtime", map([
+        ["replicas", Number(val("runtime.replicas") || "0")],
+        ["priority", val("runtime.priority")],
+        ["requests", map([["cpu", val("runtime.requests.cpu")], ["memory", val("runtime.requests.memory")]])],
+        ["limits", map([["cpu", val("runtime.limits.cpu")], ["memory", val("runtime.limits.memory")]])],
+        ["extra_kinds", list(lines("runtime.extra_kinds"))],
+        ["budget_exception", val("runtime.budget_exception")]
+      ])]
+    ]);
+  }
+
+  function emitIntake() {
+    var out = [BEGIN, "# generated by builder.html"];
+    emitMap(intake(), 0, out);
+    out.push(END);
+    return out.join("\n");
+  }
+
+  // Returns the text inside the first markdown fence, or null.
+  function extractPrompt(text) {
+    var all = text.split("\n");
+    var start = -1;
+    var fence = "";
+    for (var i = 0; i < all.length; i++) {
+      var m = /^(`{3,})markdown\s*$/.exec(all[i]);
+      if (m) { start = i; fence = m[1]; break; }
+    }
+    if (start === -1) { return null; }
+    for (var j = start + 1; j < all.length; j++) {
+      if (all[j].replace(/\s+$/, "") === fence) {
+        return all.slice(start + 1, j).join("\n");
+      }
+    }
+    return null;
+  }
+
+  function templateUrl() {
+    var t = new URLSearchParams(location.search).get("template");
+    return t ? new URL(t, location.href).href : RAW_URL;
+  }
+
+  function fetchError(message, url) {
+    alertBox.textContent = "";
+    var p = document.createElement("div");
+    p.textContent = message + " ";
+    var a = document.createElement("a");
+    a.href = url;
+    a.textContent = url;
+    p.appendChild(a);
+    alertBox.appendChild(p);
+    if (url !== RAW_URL) {
+      var q = document.createElement("div");
+      q.textContent = "The published template is at ";
+      var b = document.createElement("a");
+      b.href = RAW_URL;
+      b.textContent = RAW_URL;
+      q.appendChild(b);
+      alertBox.appendChild(q);
+    }
+  }
+
+  function generate() {
+    updateBudget();
+    var errors = validate();
+    showErrors(errors);
+    if (errors.length > 0) { return Promise.resolve(false); }
+    var url = templateUrl();
+    return fetch(url, { cache: "no-store" }).then(function (res) {
+      if (!res.ok) {
+        fetchError("The template fetch failed with HTTP " + res.status + ".", url);
+        return false;
+      }
+      return res.text().then(function (text) {
+        var prompt = extractPrompt(text);
+        var b = prompt === null ? -1 : prompt.indexOf(BEGIN);
+        var e = prompt === null ? -1 : prompt.indexOf(END);
+        if (b === -1 || e === -1 || e < b) {
+          fetchError("The template has no prompt block with intake markers.", url);
+          return false;
+        }
+        output.value = prompt.slice(0, b) + emitIntake() + prompt.slice(e + END.length);
+        return true;
+      });
+    }).catch(function (err) {
+      fetchError("The template fetch failed: " + err.message + ".", url);
+      return false;
+    });
+  }
+
+  document.getElementById("generate").addEventListener("click", generate);
+
+  document.getElementById("copy").addEventListener("click", function () {
+    if (output.value !== "") { navigator.clipboard.writeText(output.value); }
+  });
+
+  document.getElementById("download").addEventListener("click", function () {
+    if (output.value === "") { return; }
+    var blob = new Blob([output.value], { type: "text/markdown" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "onboard-" + (val("app.name") || "app") + "-prompt.md";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(a.href);
+  });
+
+  document.querySelectorAll("[data-add]").forEach(function (btn) {
+    btn.addEventListener("click", function () { addRow(btn.getAttribute("data-add")); });
+  });
+
+  form.addEventListener("click", function (ev) {
+    if (ev.target.hasAttribute("data-remove")) {
+      ev.target.closest(".row").remove();
+      updateBudget();
+    }
+  });
+
+  form.addEventListener("input", updateBudget);
+  form.addEventListener("change", function () {
+    applyVisibility();
+    updateBudget();
+  });
+
+  addRow("images");
+  applyVisibility();
+  updateBudget();
+
+  window.builder = { generate: generate, addRow: addRow, validate: validate };
+})();
+</script>
+</body>
+</html>
