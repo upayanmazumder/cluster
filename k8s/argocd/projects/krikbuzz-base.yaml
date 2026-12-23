@@ -1,0 +1,30 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: krikbuzz-base
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-options: Delete=false,Prune=false
+    argocd.argoproj.io/sync-wave: '-2'
+spec:
+  description: Cluster-owned base of the krikbuzz tenant. Namespace, PersistentVolume, Secret and
+    routing objects, sourced only from this repository.
+  sourceRepos:
+  - https://github.com/upayanmazumder/cluster
+  destinations:
+  - server: https://kubernetes.default.svc
+    namespace: krikbuzz
+  clusterResourceWhitelist:
+  - group: ''
+    kind: Namespace
+  - group: ''
+    kind: PersistentVolume
+  namespaceResourceWhitelist:
+  - group: ''
+    kind: Secret
+  - group: networking.k8s.io
+    kind: NetworkPolicy
+  - group: http.keda.sh
+    kind: HTTPScaledObject
+  orphanedResources:
+    warn: true
