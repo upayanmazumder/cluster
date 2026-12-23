@@ -1,0 +1,37 @@
+# Chart: Cheetos-gif/krikbuzz, branch main (read-only; nobody here writes to that repository).
+# Values and image digest pins: this repo, k8s/apps/krikbuzz/values/. Noodle writes the pins.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: krikbuzz
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-options: Delete=false,Prune=false
+    argocd-image-updater.argoproj.io/image-list: "server=ghcr.io/cheetos-gif/krikbuzz-server:main"
+    argocd-image-updater.argoproj.io/server.update-strategy: digest
+    argocd-image-updater.argoproj.io/server.helm.image-name: server.image.repository
+    argocd-image-updater.argoproj.io/server.helm.image-tag: server.image.tag
+    argocd-image-updater.argoproj.io/write-back-method: "git:secret:argocd/git-creds-updater"
+    argocd-image-updater.argoproj.io/write-back-target: "helmvalues:/k8s/apps/krikbuzz/values/images.yaml"
+    argocd-image-updater.argoproj.io/git-repository: git@github.com:upayanmazumder/cluster.git
+    argocd-image-updater.argoproj.io/git-branch: main
+spec:
+  project: krikbuzz
+  sources:
+    - repoURL: https://github.com/Cheetos-gif/krikbuzz
+      targetRevision: main
+      path: deploy/helm/krikbuzz
+      helm:
+        releaseName: krikbuzz
+        valueFiles:
+          - $values/k8s/apps/krikbuzz/values/krikbuzz.yaml
+          - $values/k8s/apps/krikbuzz/values/images.yaml
+    - repoURL: https://github.com/upayanmazumder/cluster
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: krikbuzz
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    syncOptions: [ServerSideApply=true]

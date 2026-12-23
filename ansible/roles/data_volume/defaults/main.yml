@@ -63,3 +63,8 @@ data_volume_tenant_dirs:
     owner: "70"
     group: "70"
     mode: "0700"
+  # krikbuzz (2026-12). UID 70 is the `postgres` user of postgres:16-alpine.
+  - path: /srv/data/krikbuzz-postgres
+    owner: "70"
+    group: "70"
+    mode: "0700"

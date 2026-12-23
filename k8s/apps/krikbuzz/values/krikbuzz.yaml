@@ -1,0 +1,34 @@
+# Cluster-specific values for the Krikbuzz chart (Cheetos-gif/krikbuzz, deploy/helm/krikbuzz on main).
+# Everything that names this cluster lives here, not in her repository.
+server:
+  config:
+    # Cloudflare -> Traefik -> pod. Traefik replaces X-Forwarded-For with the Cloudflare edge address,
+    # so hop counting alone sees the edge. CLIENT_IP_HEADER (once the image supports it) reads the real
+    # client from Cloudflare's header. 80/443 accept only Cloudflare ranges, so the header is trusted.
+    TRUST_PROXY: "1"
+    CLIENT_IP_HEADER: cf-connecting-ip
+    # Production site plus preview deploys of the `krikbuzz` Vercel project only (one DNS label).
+    CORS_ORIGINS: "https://krikbuzz-alpha.vercel.app,https://krikbuzz-*.vercel.app"
+secrets:
+  # Our SOPS Secret. The chart's own generated secrets use Helm lookup, which Argo CD cannot run.
+  existingSecret: krikbuzz-secrets
+postgres:
+  auth:
+    existingSecret: krikbuzz-secrets
+    secretKey: postgres-password
+  persistence:
+    size: 2Gi
+    storageClassName: hostpath-retain
+ingress:
+  enabled: true
+  className: traefik
+  host: api-krikbuzz.upayan.dev
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-read-timeout: null
+    nginx.ingress.kubernetes.io/proxy-send-timeout: null
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+  # No tls block: Traefik serves the *.upayan.dev default certificate.
+networkPolicy:
+  enabled: true
+  ingressControllerNamespaceLabels:
+    kubernetes.io/metadata.name: kube-system

@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: krikbuzz-postgres-vps
+  annotations:
+    argocd.argoproj.io/sync-options: Delete=false,Prune=false
+spec:
+  capacity:
+    storage: 2Gi
+  accessModes:
+  - ReadWriteOnce
+  volumeMode: Filesystem
+  persistentVolumeReclaimPolicy: Retain
+  # Matches postgres.persistence.storageClassName in values/krikbuzz.yaml. No StorageClass object
+  # exists with this name; it only pairs the chart's PVC with this static PV.
+  storageClassName: hostpath-retain
+  claimRef:
+    namespace: krikbuzz
+    name: data-krikbuzz-postgres-0
+  hostPath:
+    path: /srv/data/krikbuzz-postgres
+    type: Directory
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+      - matchExpressions:
+        - key: kubernetes.io/hostname
+          operator: In
+          values:
+          - vps

@@ -44,7 +44,7 @@ while IFS= read -r -d '' manifest; do
       # rendered: the private VCAP repositories need credentials CI does not have. Skipped
       # *loudly* so a gap never reads as coverage.
       case "$repo" in
-        *github.com/upayanmazumder/*) ;;
+        *github.com/upayanmazumder/* | https://github.com/Cheetos-gif/krikbuzz) ;;
         *)
           echo "SKIPPED: $app — chart lives in $repo, which CI here cannot fetch (private cross-org repo); rendered by that repo's own CI (CI-006)" >&2
           skipped=$((skipped + 1))
