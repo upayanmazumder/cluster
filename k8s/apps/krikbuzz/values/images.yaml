@@ -1,0 +1,6 @@
+# Krikbuzz image pin. Argo CD Image Updater writes the digest here as noodle.
+# Overrides the chart's values.yaml through sources[0].helm.valueFiles.
+server:
+  image:
+    repository: ghcr.io/cheetos-gif/krikbuzz-server
+    tag: main@sha256:f6b0b1cb9a2227e7bd792ed68c6067dce75ea3359ed11f16355fdb737a230ab6

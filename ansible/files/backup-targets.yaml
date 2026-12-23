@@ -155,3 +155,9 @@
   workload: postgres
   engine: postgres
   class: C
+
+# krikbuzz (2026-12). Class C, daily, best-effort. Chart sets POSTGRES_USER/PASSWORD/DB in the pod.
+- namespace: krikbuzz
+  workload: krikbuzz-postgres
+  engine: postgres
+  class: C

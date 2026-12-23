@@ -62,3 +62,6 @@ spec:
       useAnnotations: true
     - namePattern: mirro
       useAnnotations: true
+    # krikbuzz: digest of `main` (Cheetos-gif GHCR), helmvalues write-back to this repo.
+    - namePattern: krikbuzz
+      useAnnotations: true
