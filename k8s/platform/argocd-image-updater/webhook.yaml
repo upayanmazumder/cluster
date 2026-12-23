@@ -1,0 +1,83 @@
+# Public route and network policy for the Image Updater webhook (issue upayanmazumder/mirro#225).
+#
+# GitHub posts `package` events to https://argocd.upayan.dev/image-updater/webhook?type=ghcr.io.
+# Traefik rewrites the path to `/webhook` and sends it to the Service `argocd-image-updater` (port 8080,
+# container port 8082). The updater rejects any request without a valid `X-Hub-Signature-256` HMAC
+# of the body, made with `webhook.ghcr-secret`.
+#
+# The host is behind Cloudflare Access. terraform/access.tf bypasses Access for exactly this path and
+# `/api/webhook`. The rest of the host stays behind Access.
+#
+# The Service comes from the chart (`service.enabled: true` in values.yaml). Traefik's Ingress provider
+# builds this router from the annotations below. The longer path wins over the Argo CD server's
+# `argocd.upayan.dev/` router.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: argocd-image-updater-webhook-path
+  namespace: argocd
+spec:
+  # Keeps the query string (`?type=ghcr.io`). The public path has a prefix so it cannot clash with
+  # Argo CD's own routes. The updater serves `/webhook`.
+  replacePath:
+    path: /webhook
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: argocd-image-updater-webhook
+  namespace: argocd
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+    traefik.ingress.kubernetes.io/router.middlewares: argocd-argocd-image-updater-webhook-path@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: argocd.upayan.dev
+      http:
+        paths:
+          - path: /image-updater/webhook
+            pathType: Exact
+            backend:
+              service:
+                name: argocd-image-updater
+                port:
+                  name: server-port
+---
+# Without a NetworkPolicy the updater pod accepts traffic from every pod in the cluster. This one
+# selects only the updater. Port 8082 (webhook) takes traffic from Traefik alone. The health port
+# (8081, kubelet probes) and the metrics port (8443) keep the any-namespace rule that the other
+# argocd component policies use (../argocd/network-policies/manifests.yaml).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: argocd-image-updater-network-policy
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: argocd-image-updater
+    app.kubernetes.io/part-of: argocd
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: argocd-image-updater
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+      ports:
+        - port: 8082
+          protocol: TCP
+    - from:
+        - namespaceSelector: {}
+      ports:
+        - port: 8081
+          protocol: TCP
+        - port: 8443
+          protocol: TCP

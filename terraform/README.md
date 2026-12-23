@@ -18,6 +18,11 @@ The Cloudflare source list refreshed from 68 to 69 ranges.
 The targeted plan excluded unrelated primary IP name drift.
 See [`../docs/networking.md`](../docs/networking.md) for verification limits and recovery.
 
+`access.tf` also holds two path-scoped Access applications with a `bypass` policy:
+`argocd.upayan.dev/api/webhook` and `argocd.upayan.dev/image-updater/webhook`. GitHub cannot pass an
+Access login, and both servers check the HMAC of the body. See
+[`../docs/networking.md`](../docs/networking.md).
+
 State lives in the `vps-tfstate` R2 bucket (`s3://vps-tfstate/vps/terraform.tfstate`) since
 2026-09-29 (TF-001). `backend.tf` holds the live S3 backend. R2 has no bucket versioning, so the only
 archive is the offline copy under `~/.local/share/vps-tfstate-backup/` that `scripts/tf.sh` writes

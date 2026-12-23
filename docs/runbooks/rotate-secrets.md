@@ -85,6 +85,8 @@ kubectl -n <namespace> rollout restart deploy/<name>
 | `repo-vcap-frontend` | same file | ArgoCD access to `vitscopesoftwareteam/VCAP-STAGING-FRONTEND` |
 | `git-creds-updater` | `k8s/platform/argocd-image-updater/secrets.sops.yaml` | image-updater git write-back over SSH |
 | `ghcr-creds` | same file | image-updater registry access to GHCR |
+| `argocd-secret` key `webhook.github.secret` | `k8s/platform/argocd/secret/secrets.sops.yaml` | Argo CD GitHub webhook. Rotate it together with the `mirro` repository webhook secret |
+| `argocd-image-updater-secret` | `k8s/platform/argocd-image-updater/webhook-secrets.sops.yaml` | image-updater GHCR webhook. Rotate it together with the `mirro` `package` webhook secret, then restart `argocd-image-updater-controller`, because the pod reads the value at start |
 | `vcap-v1/pull-secret` | retained, no workload | none (retired 2026-10-27) |
 | `repo-creds-devlabs` | `k8s/platform/argocd/secret/repo-devlabs-secrets.sops.yaml` | ArgoCD URL-prefix credential for `upayanmazumder-DevLabs` |
 | `git-creds-noodle` | `k8s/platform/argocd-image-updater/git-creds-noodle-secrets.sops.yaml` | recruitment dev image-updater SSH write-back |

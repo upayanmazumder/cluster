@@ -148,3 +148,75 @@ resource "cloudflare_zero_trust_access_policy" "admin_ui_allow" {
     email = var.access_allowed_emails
   }
 }
+
+# Webhook bypass (upayanmazumder/mirro#224 and #225): GitHub cannot pass an Access login, so two paths on
+# the ArgoCD host skip Access. Everything else on `argocd.upayan.dev` stays behind the `argocd`
+# application above. Cloudflare applies the application with the most specific path, so these two
+# win for their own path only.
+#
+#   /api/webhook             Argo CD's own webhook. It checks the `X-Hub-Signature-256` HMAC of the
+#                            body against `webhook.github.secret` in `argocd-secret`, and answers 400
+#                            to anything else. A push to a watched repository refreshes the matching
+#                            Applications at once.
+#   /image-updater/webhook   Image Updater's webhook, rewritten by Traefik to `/webhook`
+#                            (k8s/platform/argocd-image-updater/webhook.yaml). It checks the same HMAC
+#                            with `webhook.ghcr-secret` in `argocd-image-updater-secret` and registers
+#                            no handler without a secret.
+#
+# The bypass is safe only because both servers verify the signature. Cloudflare Access path rules cover
+# the path and everything below it, so the bypass covers `/api/webhook` and any subpath, and
+# `/image-updater/webhook` and any subpath. Sibling paths (`/api/v1/...`, `/api/webhooks`) are not
+# covered. Argo CD serves nothing below `/api/webhook`. The updater Ingress matches the exact path
+# `/image-updater/webhook`, so Traefik routes nothing below it.
+#
+# Argo CD accepts an unsigned payload for every webhook provider that has no secret. `argocd-secret`
+# therefore holds a random value for every provider (GitHub, GitLab, Bitbucket, Bitbucket Server, Gogs,
+# Azure DevOps), and only the GitHub one is shared with a sender. A fake payload for another provider
+# fails its check instead of forcing a refresh.
+#
+# These resources use the same Access-only token and the same on/off switch as the admin UIs.
+locals {
+  access_webhook_bypass = var.enable_cloudflare_access ? {
+    argocd-webhook        = "argocd.upayan.dev/api/webhook"
+    image-updater-webhook = "argocd.upayan.dev/image-updater/webhook"
+  } : {}
+}
+
+resource "cloudflare_zero_trust_access_application" "webhook_bypass" {
+  for_each = local.access_webhook_bypass
+
+  provider = cloudflare.access
+
+  zone_id          = data.cloudflare_zone.upayan_dev.id
+  name             = each.key
+  domain           = each.value
+  type             = "self_hosted"
+  session_duration = "24h"
+
+  # A bypass path is not something to log in to, so keep it off the Access app launcher.
+  app_launcher_visible = false
+
+  lifecycle {
+    precondition {
+      condition     = length(var.cloudflare_access_api_token) > 0
+      error_message = "enable_cloudflare_access = true requires cloudflare_access_api_token to be set (TF_VAR_cloudflare_access_api_token in the SOPS secrets file)."
+    }
+  }
+}
+
+resource "cloudflare_zero_trust_access_policy" "webhook_bypass" {
+  for_each = local.access_webhook_bypass
+
+  provider = cloudflare.access
+
+  zone_id        = data.cloudflare_zone.upayan_dev.id
+  application_id = cloudflare_zero_trust_access_application.webhook_bypass[each.key].id
+
+  precedence = 1
+  name       = "bypass-${each.key}"
+  decision   = "bypass"
+
+  include {
+    everyone = true
+  }
+}
