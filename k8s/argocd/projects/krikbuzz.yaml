@@ -7,24 +7,18 @@ metadata:
     argocd.argoproj.io/sync-options: Delete=false,Prune=false
     argocd.argoproj.io/sync-wave: '-2'
 spec:
-  description: Krikbuzz backend Helm workload from Cheetos-gif/krikbuzz, with cluster-owned
-    values, digest pins, encrypted secrets and retained storage.
+  description: Krikbuzz backend workload, rendered from Cheetos-gif/krikbuzz with cluster-owned
+    values and digest pins. No cluster-scoped kinds. The base lives in project krikbuzz-base.
   sourceRepos:
   - https://github.com/Cheetos-gif/krikbuzz
   - https://github.com/upayanmazumder/cluster
   destinations:
   - server: https://kubernetes.default.svc
     namespace: krikbuzz
-  clusterResourceWhitelist:
-  - group: ''
-    kind: Namespace
-  - group: ''
-    kind: PersistentVolume
+  clusterResourceWhitelist: []
   namespaceResourceWhitelist:
   - group: ''
     kind: ConfigMap
-  - group: ''
-    kind: Secret
   - group: ''
     kind: Service
   - group: ''
