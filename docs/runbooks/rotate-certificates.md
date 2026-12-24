@@ -2,24 +2,24 @@
 
 Two TLS Secrets are live on 2026-10-27:
 
-- `kube-system/wildcard-upayan-dev-tls` — Cloudflare Origin CA wildcard for every `*.upayan.dev`
-  host.
-- `kube-system/k3s-serving` — the k3s API server certificate. The k3s install manages it.
+- `kube-system/wildcard-upayan-dev-tls`: the Cloudflare Origin CA wildcard for every
+  `*.upayan.dev` host.
+- `kube-system/k3s-serving`: the k3s API server certificate. The k3s install manages it.
 
 This runbook covers the wildcard. Design background:
 [`../certificates.md`](../certificates.md).
 
 ## Cloudflare Origin CA wildcard
 
-**Current certificate, read from the live Secret:**
+The current certificate, read from the live Secret, has these values:
 
 - Serial `699090E41816073595D26CDDE0568CFE6C66BCB7`.
 - SANs `DNS:*.upayan.dev, DNS:vps.upayan.dev`.
-- Valid 2026-09-28 → 2027-09-28.
+- Valid from 2026-09-28 to 2027-09-28.
 
 `TLSStore default` in `kube-system` points at this Secret. The Secret is SOPS-encrypted in
-`k8s/platform/traefik/secrets.sops.yaml` and applied by the ksops generator
-`k8s/platform/traefik/secret-generator.yaml`.
+`k8s/platform/traefik/secrets.sops.yaml`. The ksops generator
+`k8s/platform/traefik/secret-generator.yaml` applies it.
 
 Nothing renews this certificate automatically. The Grafana rule `tls-cert-expiring` alerts when a
 loaded Traefik certificate expires in less than 60 days. The rule queries
@@ -27,8 +27,8 @@ loaded Traefik certificate expires in less than 60 days. The rule queries
 
 > **Renew before 2027-09-28.**
 
-The `034BB255…` certificate named by older documents is a predecessor. It was valid to 2041 and is
-revoked. Its private key was public in git history from 2026-05-10 until 2026-09-28. That is why the
+Older documents name the `034BB255…` certificate. It is an earlier certificate. It was valid to
+2041 and is revoked. Its private key was public in git history from 2026-05-10 until 2026-09-28. That is why the
 2026-09-28 rotation used a fresh key and revoked the old certificate.
 
 ### 1. Issue a new certificate with a new key
@@ -38,7 +38,7 @@ Dashboard: **SSL/TLS → Origin Server → Create Certificate**. Use hostnames `
 
 Request one year of validity, not the old 15-year term.
 
-Via the API, use a token with **Origin CA: Edit**:
+For the API, use a token with **Origin CA: Edit**:
 
 ```bash
 POST https://api.cloudflare.com/client/v4/certificates
@@ -59,7 +59,7 @@ Two API details matter:
 sops k8s/platform/traefik/secrets.sops.yaml
 ```
 
-Update the `tls.crt` and `tls.key` values in Secret `wildcard-upayan-dev-tls`. The Secret lives in
+Update the `tls.crt` and `tls.key` values in Secret `wildcard-upayan-dev-tls`. The Secret is in
 `kube-system`. There is no separate origin-certificate file.
 
 ### 3. Commit, push, sync
@@ -73,8 +73,8 @@ kubectl -n argocd annotate app traefik-config argocd.argoproj.io/refresh=hard --
 
 ### 4. Restart Traefik and confirm only the new certificate is loaded
 
-Traefik's certificate store is additive. Replacing the Secret adds the new leaf. It does not drop
-the leaf already in memory. A revoked predecessor stays loaded and can still serve until Traefik
+Traefik's certificate store is additive. When you replace the Secret, Traefik adds the new leaf. It
+does not drop the leaf that is already in memory. A revoked predecessor stays loaded and can still serve until Traefik
 restarts.
 
 ```bash
@@ -85,7 +85,7 @@ kubectl -n kube-system rollout status  deploy/traefik --timeout=180s
 This is a permitted break-glass action after a Secret change. Traefik is a single replica. Nothing
 listens on ports 80 and 443 for a few seconds.
 
-Confirm exactly one certificate is loaded:
+Confirm that exactly one certificate is loaded:
 
 ```bash
 kubectl -n monitoring exec deploy/prometheus -c prometheus -- \
@@ -118,8 +118,8 @@ echo | openssl s_client -connect 138.201.157.147:443 -servername argocd.upayan.d
 ```
 
 Expected: the new serial and both SANs. A direct origin probe from a workstation can fail because
-of the network path. If it does, read the certificate from the live Secret instead and use the
-public hostname checks above as the serving proof.
+of the network path. If it fails, read the certificate from the live Secret instead. Use the public
+hostname checks above as proof that the origin serves the new certificate.
 
 ### 6. Revoke the old certificate
 

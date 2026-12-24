@@ -10,7 +10,7 @@ Read the intake in the PR. Check these items:
 - The shape and the kinds.
 - The host has one label and is unused. Run `git grep -n '<host>' k8s`.
 - `<app>` is unused under `k8s/apps` and `k8s/argocd`.
-- The tenant project PR is merged. The image is public and `amd64`.
+- The tenant project PR is merged. The image is `amd64`, and it is public unless Upayan agreed to a private one.
 
 ## 2. Re-push
 
@@ -29,7 +29,7 @@ The commit authorship stays. A squash merge keeps the history linear.
 ## 3. Secrets
 
 - **Owner-encrypted:** on `onboard/<app>`, run `sops k8s/apps/<app>/secrets.sops.yaml`. Enter the values that the tenant sent privately. Never paste them into GitHub.
-- **Tenant-held:** check that the new `.sops.yaml` rule sits above the generic rule. Run `grep -c 'recipient:' k8s/apps/<app>/secrets.sops.yaml` and expect 3. Check that both owner recipients are present. Run `sops -d k8s/apps/<app>/secrets.sops.yaml | yq '.stringData | keys'` and confirm that the keys match the intake.
+- **Tenant-held:** check that the new `.sops.yaml` rule sits above the generic rule. Run `grep -c 'recipient:' k8s/apps/<app>/secrets.sops.yaml` and expect 3. Check that both of Upayan's recipients are present. Run `sops -d k8s/apps/<app>/secrets.sops.yaml | yq '.stringData | keys'` and confirm that the keys match the intake.
 
 ## 4. Security review checklist
 
@@ -71,14 +71,14 @@ sops -d --extract '["stringData"]["webhook.ghcr-secret"]' k8s/platform/argocd-im
 ## 8. Private repo
 
 1. Generate a read-only deploy key.
-2. The tenant adds its public half to their repo.
+2. The tenant adds the public half of the key to their repo.
 3. Add an Argo CD repository Secret. Copy `k8s/platform/argocd/secret/repo-devlabs-secrets.sops.yaml`. Keep the label `argocd.argoproj.io/secret-type: repository`. List the file in `secret-generator.yaml`.
 
-CI skips the render of that chart and says so in its log.
+CI does not render that chart, and its log says so.
 
 ## 9. Private image
 
-1. The tenant grants the owner's GitHub account read access to the package.
+1. The tenant grants Upayan's GitHub account read access to the package.
 2. Add a `dockerconfigjson` pull Secret to the base. Copy the `ghcr-memory-book` pattern in `k8s/apps/memory-book-backend/`.
 3. Set `imagePullSecrets` through the values.
 

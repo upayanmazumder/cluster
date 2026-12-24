@@ -21,9 +21,9 @@ in the current registry. A snapshot may still contain old archives under
 `var/backups/staging/class-C/mongo/rankstack-rankstack-mongo.archive.gz`. Those archives are
 historical. Use the raw WiredTiger tree for current recovery.
 
-Measured 2026-10-23: the PVC holds 509 MB. The tree contains `WiredTiger` and `journal/`. The
-2026-09-28 measurement of 369 MB allocated with 0 documents and 5 collections described the old
-running database. It does not describe the current raw tree.
+Measured 2026-10-23: the PVC holds 509 MB. The tree contains `WiredTiger` and `journal/`. A
+measurement on 2026-09-28 found 369 MB allocated, 0 documents and 5 collections. That measurement
+described the old running database. It does not describe the current raw tree.
 
 ## Restore the snapshot
 
@@ -43,7 +43,7 @@ The tree is at:
 /var/tmp/recover-c/var/lib/rancher/k3s/storage/pvc-fb2fad5e-3e23-46cb-af88-659ecee047f6_rankstack_rankstack-mongo-pvc
 ```
 
-Restic password: `ansible/group_vars/vps/secrets.sops.yaml`, key `restic_password`. The owner's
+Restic password: `ansible/group_vars/vps/secrets.sops.yaml`, key `restic_password`. Upayan's
 password manager also holds it. Without it, the snapshot is unreadable.
 
 ## Start mongod on a copy
@@ -86,8 +86,8 @@ spec:
 EOF
 ```
 
-Use the image the old Deployment used if `mongo:7` cannot read the tree. The image version must
-support the WiredTiger format. Do not run `mongod --repair` on the retained PVC.
+If `mongo:7` cannot read the tree, use the image that the old Deployment used. The image version
+must support the WiredTiger format. Do not run `mongod --repair` on the retained PVC.
 
 Wait for the server:
 
@@ -117,7 +117,7 @@ kubectl -n "$NS" exec mongo-recover -- sh -c \
   'mongorestore --archive=/tmp/recovered.archive.gz --gzip --dryRun'
 ```
 
-`--dryRun` lists what would restore and does not write. If the archive is valid, keep it. Do not
+`--dryRun` lists what it would restore. It does not write. If the archive is valid, keep it. Do not
 import it into a live database until the app owner confirms the target.
 
 ## Historical archive recovery
@@ -152,6 +152,6 @@ process on the retained tree.
 ## Status
 
 The raw-tree check is part of the class-C restore drill on the 15th at 06:00 UTC. The drill finds
-`WiredTiger` at depth 4 and requires a non-empty file plus a sibling `journal/` directory. It does
-not run `mongod` and does not compare document counts. The last known document count (0 on
+`WiredTiger` at depth 4. It requires a non-empty file and a `journal/` directory next to it. It
+does not run `mongod` and does not compare document counts. The last known document count (0 on
 2026-09-28) was measured against the old running database and is historical.

@@ -87,18 +87,18 @@ Measured 2026-10-23:
 
 `k8s/apps/batch-autopsy/postgres.yaml` declares a dedicated static `Retain` PV
 `batch-autopsy-postgres-vps` and PVC `batch-autopsy/postgres-data`, explicitly bound with
-`storageClassName: ""` and `volumeName`. It uses `/srv/data/batch-autopsy-postgres` on `vps-data`;
-it does not allocate a new cloud volume or reuse any retained dataset. The 2 Gi capacity is binding
+`storageClassName: ""` and `volumeName`. It uses `/srv/data/batch-autopsy-postgres` on `vps-data`.
+It does not allocate a new cloud volume or reuse any retained dataset. The 2 Gi capacity is binding
 metadata, **not** a hostPath filesystem quota or an additional reservation on the shared 20 GB disk.
 PV and PVC both carry `Delete=false,Prune=false`.
 
 The scoped Ansible role provisioned the directory with owner/group `70:70` and mode `0700`.
-Live rollout verification confirmed the 2 Gi claim bound to the declared retained volume.
+A check during the live rollout confirmed that the 2 Gi claim bound to the declared retained volume.
 `hostPath.type: Directory` intentionally refuses to create an unprovisioned path on the root disk.
-PostgreSQL 18 stores its data in the mounted tree's `18/docker/` subdirectory; it runs as UID 70,
+PostgreSQL 18 stores its data in the mounted tree's `18/docker/` subdirectory. It runs as UID 70,
 with no root init container. `fsGroup` does not fix hostPath ownership.
 
-No backup target has been added for this new application. Persistent storage is not a backup.
+This new application has no backup target. Persistent storage is not a backup.
 Do not store irreplaceable investigation data until a separately reviewed logical-backup target and
 restore check exist. Never use a raw-file backup of a running PostgreSQL database as a consistent dump.
 
@@ -119,8 +119,8 @@ Debian-based `postgis/postgis` image, not the Alpine image's UID 70. `hostPath.t
 intentionally refuses to create an unprovisioned path on the root disk. `fsGroup` does not fix
 hostPath ownership.
 
-Redis keeps a 1 Gi claim on the shared `local-path` class, named explicitly. Losing it loses pending
-media jobs and resets the throttler counters — no irreplaceable state.
+Redis keeps a 1 Gi claim on the shared `local-path` class, named explicitly. If the claim is lost,
+the pending media jobs are lost and the throttler counters reset. It holds no irreplaceable state.
 
 Both class C backup targets below take a logical dump for Postgres and a raw-file snapshot for
 SeaweedFS. See `ansible/files/backup-targets.yaml`.
@@ -128,13 +128,13 @@ SeaweedFS. See `ansible/files/backup-targets.yaml`.
 
 ### recruitment-2026-dev datasets
 
-The cluster storage Application declares `recruitment-2026-dev-postgres-vps` (2Gi, `/srv/data/recruitment-2026-dev-postgres`) and `recruitment-2026-dev-seaweedfs-vps` (5Gi, `/srv/data/recruitment-2026-dev-seaweedfs`). Both use `Retain`, `storageClassName: ""`, `hostPath.type: Directory`, node affinity `vps`, and `Delete=false,Prune=false`; no claimRef is preassigned.
+The cluster storage Application declares `recruitment-2026-dev-postgres-vps` (2Gi, `/srv/data/recruitment-2026-dev-postgres`) and `recruitment-2026-dev-seaweedfs-vps` (5Gi, `/srv/data/recruitment-2026-dev-seaweedfs`). Both use `Retain`, `storageClassName: ""`, `hostPath.type: Directory`, node affinity `vps`, and `Delete=false,Prune=false`. No claimRef is preassigned.
 
 The external Helm chart binds PVCs `recruitment-2026-dev/recruitment-postgres-data` and `recruitment-2026-dev/recruitment-seaweedfs-data` explicitly through `volumeName`. The PVCs also carry ArgoCD deletion/prune protection and Helm's keep policy. Capacity is binding metadata, not a filesystem quota.
 
-Before first sync, run only `ansible-playbook site.yml --tags data_volume` from `ansible/`. The Postgres 15 Alpine dataset requires owner/group `70:70`, mode `0700`; SeaweedFS requires `1000:1000`, mode `0750`. `fsGroup` does not repair hostPath ownership. An absent directory prevents startup rather than silently creating data on the root disk.
+Before first sync, run only `ansible-playbook site.yml --tags data_volume` from `ansible/`. The Postgres 15 Alpine dataset requires owner/group `70:70`, mode `0700`. SeaweedFS requires `1000:1000`, mode `0750`. `fsGroup` does not repair hostPath ownership. If the directory is absent, startup fails. Data is not silently created on the root disk instead.
 
-Run `ansible-playbook site.yml --tags backup` only after ArgoCD has synced and `recruitment-postgres` is Running and healthy. Before the role writes `/etc/vps-backup/backup-targets.yaml`, it probes each target that the change adds. For `recruitment-postgres` it runs a real `pg_dump -Fc` and `pg_dumpall --globals-only` inside the pod and discards the output. For SeaweedFS it checks that the path exists. If a probe fails, the role stops, names the target, and does not change the active registry. The existing class C targets continue to back up; the recruitment targets are not covered until a later run succeeds. `--check` runs the same read-only probes and reports the same result.
+Run `ansible-playbook site.yml --tags backup` only after ArgoCD has synced and `recruitment-postgres` is Running and healthy. Before the role writes `/etc/vps-backup/backup-targets.yaml`, it probes each target that the change adds. For `recruitment-postgres` it runs a real `pg_dump -Fc` and `pg_dumpall --globals-only` inside the pod and discards the output. For SeaweedFS it checks that the path exists. If a probe fails, the role stops, names the target, and does not change the active registry. The existing class C targets continue to back up. The recruitment targets are not covered until a later run succeeds. `--check` runs the same read-only probes and reports the same result.
 
 Do not run the `backup` tag or a full `site.yml` before that point. The backup role runs before `data_volume`, so its refusal also stops `data_volume`. After the role succeeds, run `systemctl start vps-backup-classC.service` and confirm that the new `class-C` snapshot contains `pg/recruitment-2026-dev-recruitment-postgres.dump` and `/srv/data/recruitment-2026-dev-seaweedfs`.
 
@@ -151,7 +151,7 @@ targets and retention.
 - Class C covers `vcap-dev`, `adhigrahan-radar`, `meghmitra-postgres`, the `vcap-v1` Postgres tree,
   the `vcap-v1` application data, the `vcap-v1` final dump directory, both bitvault PVCs,
   `rankstack`, both kirro PVCs, and Grafana.
-- Class C is best effort. The owner accepts loss of class-C data.
+- Class C is best effort. Upayan accepts loss of class-C data.
 
 Not backed up:
 
@@ -171,7 +171,7 @@ is no data to read.
 
 ### `smart-home-system-api` is out of this inventory
 
-The deployment is scaled to zero by KEDA. It has a PVC in both its own namespace and `default`.
+KEDA scales the deployment to zero. It has a PVC in both its own namespace and `default`.
 This predates the retirement. Leave it alone unless a separate task takes it.
 
 ## Historical notes
@@ -192,7 +192,7 @@ This predates the retirement. Leave it alone unless a separate task takes it.
 
 ## Related
 
-- [`backups.md`](backups.md) — backup targets, retention, and restore drills
+- [`backups.md`](backups.md): backup targets, retention, and restore drills
 - [`runbooks/restore-postgres.md`](runbooks/restore-postgres.md)
 - [`runbooks/restore-mongo.md`](runbooks/restore-mongo.md)
 - [`runbooks/restore-minio.md`](runbooks/restore-minio.md)

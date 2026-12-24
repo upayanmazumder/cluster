@@ -3,7 +3,7 @@
 Operational documentation for the k3s cluster on Hetzner DE.
 It describes the live cluster on 2026-10-27.
 The architecture programme that created the cluster is closed.
-Its plan is not part of this tree.
+Its plan is not in this repository.
 
 Current state:
 
@@ -20,30 +20,30 @@ Current state:
 ## Never delete casually
 
 This cluster holds real data. Automated backups exist. Read [`backups.md`](backups.md) before
-any deletion. The node-local restic repository is on the root disk. Loss of the server loses that
-copy. The R2 offsite copy is the durable copy. Treat these actions as irreversible:
+any deletion. The node-local restic repository is on the root disk. If the server is lost, that
+copy is lost too. The R2 offsite copy is the durable copy. Treat these actions as irreversible:
 
-- **PVC or PV deletion.** A dynamic PV with `reclaimPolicy: Delete` destroys the volume at once.
+- **PVC or PV deletion.** Deleting a dynamic PV with `reclaimPolicy: Delete` destroys the volume at once.
   The retained dataset PVs use `Retain`. This includes the `vcap-v1` PVs since 2026-10-27.
   The `kirro` PVs use `Delete`. Check the reclaim policy first:
   `kubectl get pv -o custom-columns=N:.metadata.name,R:.spec.persistentVolumeReclaimPolicy`.
-- **Hetzner volume deletion.** A volume deletion is immediate. No per-volume snapshot exists.
+- **Hetzner volume deletion.** Hetzner deletes a volume at once. No per-volume snapshot exists.
 - **Hetzner server or primary IP deletion.** Terraform sets delete protection, rebuild
   protection, `auto_delete=false`, and `prevent_destroy`. Do not remove these guards.
-  An IP deletion forces a DNS change for every record.
-- **Restic or etcd snapshot pruning.** The scripts own the retention schedule. A manual
+  If you delete an IP, you must change every DNS record.
+- **Restic or etcd snapshot pruning.** The scripts set the retention schedule. A manual
   `restic forget --prune` removes recovery points. The R2 copy and the workstation mirror are
-  independent copies. They are not replacements for the repository.
-- **Secret deletion.** Confirm a tested recovery path first. Find every consumer before a
-  rotation.
-- **Git history rewrite.** No rewrite is planned. Never force-push without written owner
-  approval.
-- **Blind ArgoCD prune.** Enable `prune: true` only after you verify ownership of every object.
+  independent copies. They do not replace the repository.
+- **Secret deletion.** Confirm a tested recovery path first. Before a rotation, find everything
+  that uses the Secret.
+- **Git history rewrite.** No rewrite is planned. Never force-push without written approval
+  from Upayan.
+- **Blind ArgoCD prune.** Enable `prune: true` only after you check who owns every object.
 - **Formatting a disk, reinstalling k3s over data, or destroying Terraform infrastructure.**
-  Confirm with the owner first.
+  Confirm with Upayan first.
 
-If in doubt, stop. Read [`disaster-recovery.md`](disaster-recovery.md) and the matching runbook
-under [`runbooks/`](runbooks/). Confirm with the owner before a destructive action.
+If you are not sure, stop. Read [`disaster-recovery.md`](disaster-recovery.md) and the matching runbook
+under [`runbooks/`](runbooks/). Confirm with Upayan before a destructive action.
 
 ## Index
 
@@ -73,7 +73,7 @@ under [`runbooks/`](runbooks/). Confirm with the owner before a destructive acti
 | [`runbooks/vcap-v1-postgres-access.md`](runbooks/vcap-v1-postgres-access.md) | Retired v1 access notice |
 | [`runbooks/add-port.md`](runbooks/add-port.md) | Add an externally reachable port |
 | [`runbooks/ingest-corpus.md`](runbooks/ingest-corpus.md) | Ingest a corpus into the retained corpus store |
-| [`runbooks/onboard-tenant.md`](runbooks/onboard-tenant.md) | Owner steps for a tenant onboarding PR |
+| [`runbooks/onboard-tenant.md`](runbooks/onboard-tenant.md) | Upayan's steps for a tenant onboarding PR |
 | [`onboarding/README.md`](onboarding/README.md) | Tenant onboarding guide and options |
 | [`onboarding/agent-prompt.md`](onboarding/agent-prompt.md) | Agent prompt with the intake block |
 | [`onboarding/builder.html`](https://cluster.upayan.dev/onboarding/builder.html) | Prompt builder |

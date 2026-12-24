@@ -1,7 +1,7 @@
 # Port registry
 
-Human-readable render of [`../inventory/ports.yaml`](../inventory/ports.yaml), the machine-readable
-source.
+This page is a human-readable version of [`../inventory/ports.yaml`](../inventory/ports.yaml), the
+machine-readable source.
 Regenerate this table when the YAML changes.
 `scripts/check-ports.py` validates the YAML and cross-checks it against `k8s/` and
 `terraform/firewall.tf`.
@@ -45,15 +45,15 @@ Before you add a port, read [`runbooks/add-port.md`](runbooks/add-port.md).
 | 9100 | tcp | node-exporter | public | closed | DaemonSet has no `hostNetwork`. No firewall rule |
 | 8472 | udp | flannel VXLAN | public | closed | Bound. No firewall rule |
 
-Cluster-internal service ports are not public and are not listed either. For example, `upayan-api-state`
+Cluster-internal service ports are not public, and this page does not list them. For example, `upayan-api-state`
 Valkey `6379` is a ClusterIP admitted only from `upayan-api` pods.
 
-Loopback-only ports are not listed. Examples: `10248`–`10259`, `6444`, `2381`–`2382`, `10010`,
+Loopback-only ports are not listed. Examples: `10248` to `10259`, `6444`, `2381` to `2382`, `10010`,
 and `53`.
 
 The repository firewall rule for TCP `80` and `443` uses Cloudflare ranges.
 Confirm the live firewall before you treat that as enforcement.
-The administrative cutover applied on 2026-11-22.
+The administrative cutover was applied on 2026-11-22.
 
 ## Administrative access
 
@@ -66,7 +66,7 @@ The administrative cutover applied on 2026-11-22.
 | 6443 | tcp | k3s API server | tailnet | No public rule |
 | 10250 | tcp | kubelet | tailnet | No public rule |
 
-Everything else stays closed by the Hetzner firewall.
+The Hetzner firewall keeps everything else closed.
 The v2 paths on `15432` and `15433` and the v1 path on `15434` are not part of the target.
 Do not reopen them for retained data.
 

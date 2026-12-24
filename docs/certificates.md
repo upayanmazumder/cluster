@@ -44,7 +44,7 @@ Secret.
 Do not probe the origin directly from the workstation. That probe fails and does not prove the live
 certificate. Read the live Secret, or test a public host.
 
-Public checks that answer:
+These public checks answer:
 
 | Host | Expected |
 |---|---|
@@ -108,7 +108,7 @@ retired vcap hosts followed that rule.
 
 - cert-manager was removed on 2026-09-28.
 - The six broken per-app Ingress `tls:` references were removed on 2026-09-28.
-- The cluster went from 22 TLS Secrets to two. The v1 edge Secret was added later. It is retained but unused since 2026-10-27.
+- The cluster went from 22 TLS Secrets to two. The v1 edge Secret was added later. Since 2026-10-27, it is retained but unused.
 - The 2026-05-10 Origin certificate had a committed key. It was revoked on 2026-09-28.
 - The 2025 Origin certificate was not active. There was nothing to revoke.
 - Older docs said the wildcard expired in 2041. That was the superseded certificate.

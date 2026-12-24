@@ -12,9 +12,9 @@ This runbook applies to three retained object trees. Their MinIO workloads were 
 The retired `hello-kitty` tree is out of scope. It has no backup target because the application no
 longer exists.
 
-All three trees use a single-drive MinIO layout. Data is stored as plain files plus metadata under
-`.minio.sys`. A file-level copy is sufficient to preserve the data. The metadata must stay with the
-objects if you want MinIO to serve them again.
+All three trees use a single-drive MinIO layout. MinIO stores the data as plain files, with
+metadata under `.minio.sys`. A file-level copy is enough to keep the data. If you want MinIO to
+serve the objects again, the metadata must stay with them.
 
 ## What is backed up
 
@@ -47,8 +47,8 @@ For class C, replace `class-A` with `class-C`. The restored tree keeps the sourc
 - `/tmp/minio-restore/srv/data/vcap-dev/minio`
 - `/tmp/minio-restore/var/lib/rancher/k3s/storage/pvc-acbed98f-..._bitvault_bitvault-minio-pvc`
 
-Do not restore directly over the live tree. Restore to scratch, inspect it, then copy the files you
-need.
+Do not restore directly over the live tree. Restore to a scratch path and inspect it. Then copy the
+files that you need.
 
 ## 2. Check the tree before you use it
 
@@ -64,8 +64,8 @@ Confirm `.minio.sys/buckets` exists. MinIO needs it to recognize the buckets. If
 missing, the objects are still recoverable as files, but MinIO will not serve them as buckets.
 
 The monthly drill validates every registered `file` tree. It restores the snapshot and diffs each
-restored tree against the live directory. That proves file presence and content. It does not start a
-MinIO server. A server-level bucket test remains a manual check.
+restored tree against the live directory. This proves that the files exist and that their content
+matches. It does not start a MinIO server. A server-level bucket test remains a manual check.
 
 ## 3. Recover files without a server
 
@@ -76,7 +76,7 @@ sudo cp -a /tmp/minio-restore/srv/data/vcap-staging/minio/vcap-artifacts/. \
   /srv/data/vcap-staging/artifacts/
 ```
 
-Use the destination that the consuming application expects. Do not start a retired workload to
+Use the destination that the application expects for this data. Do not start a retired workload to
 serve the data.
 
 ## 4. Optional: inspect with a temporary MinIO server
@@ -126,8 +126,8 @@ kubectl -n default delete pod minio-check
 
 ## Image note
 
-The old `quay.io/minio/minio` image is not available upstream. That claim is historical. The owner
-published `ghcr.io/upayanmazumder/mirror/minio`, and no current workload uses it. Do not recreate the
+The old `quay.io/minio/minio` image is not available upstream. That claim is historical. Upayan
+published `ghcr.io/upayanmazumder/mirror/minio`. No current workload uses it. Do not recreate the
 retired Deployments.
 
 An image tarball remains in the restic `etcd` snapshot at `/var/backups/images/*.tar`. Import it only

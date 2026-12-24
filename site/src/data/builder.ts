@@ -74,7 +74,7 @@ export const sections: Section[] = [
         name: "app.name",
         label: "App name",
         control: "text",
-        hint: "Lowercase words with hyphens, 3 to 30 characters.",
+        hint: "3 to 30 lowercase letters, digits and hyphens. Start with a letter.",
         required: true,
       },
       {
@@ -240,7 +240,7 @@ export const sections: Section[] = [
               label: "Private",
             },
           ],
-          hint: "For a private image, give Upayan read access.",
+          hint: "Ask Upayan before you use a private image, then give him read access.",
         },
         {
           name: "images.helm_repository_key",
@@ -400,7 +400,7 @@ export const sections: Section[] = [
               label: "Every 30 min",
             },
           ],
-          hint: "Every 30 minutes needs approval from Upayan.",
+          hint: "Upayan registers every backup on the server. Every 30 minutes also needs his approval first.",
         },
         {
           name: "storage.engine",

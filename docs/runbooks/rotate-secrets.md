@@ -4,7 +4,7 @@ Every `Secret` manifest under `k8s/` is SOPS-encrypted. The `vcap-v1` workloads 
 2026-10-27. The v2 workloads were retired on 2026-10-23. Their namespaces, Secrets, PVCs, and PVs
 remain for data recovery.
 
-Encryption does not remove old values from git history. Rotation is what makes a leaked value dead.
+Encryption does not remove old values from git history. Only rotation stops a leaked value from working.
 See [`../secrets.md`](../secrets.md).
 
 ## Golden rule
@@ -13,7 +13,7 @@ Deploy and verify the new credential before you revoke the old one. Most API tok
 values. Use that window. A database password does not allow two values for one role. Accept a short,
 planned cutover for that case.
 
-Rotate one credential at a time. Do not add an unrelated change. A failure must have one cause.
+Rotate one credential at a time. Do not add an unrelated change, so that a failure has only one cause.
 
 ## Procedure
 
@@ -36,8 +36,8 @@ kubectl -n <namespace> rollout restart deploy/<name>
 ## Hetzner API token
 
 - **Secret:** `k8s/hetzner-csi/secrets.sops.yaml` → `hcloud` in `kube-system`, key `token`.
-- **Consumer:** the hcloud CSI chart. The chart hardcodes Secret name `hcloud`. The old name
-  `hcloud-csi` was inert and does not exist.
+- **Consumer:** the hcloud CSI chart. The Secret name `hcloud` is fixed in the chart. The old
+  name `hcloud-csi` had no effect, and that Secret does not exist.
 - **Also used by:** Terraform and manual API calls through `HCLOUD_TOKEN`.
 - **Rotate:** create a new token in the Hetzner console. Keep the old token valid during the change.
   Write the new value to the Secret.
@@ -49,9 +49,9 @@ kubectl -n <namespace> rollout restart deploy/<name>
   ```bash
   kubectl -n kube-system logs ds/hcloud-csi-node --tail=20
   ```
-- **Revoke:** delete the old token in the console. Update `HCLOUD_TOKEN` in the operator shell and
+- **Revoke:** delete the old token in the console. Update `HCLOUD_TOKEN` in Upayan's shell and in the
   Terraform environment.
-- **Owner action:** only the console can mint a token.
+- **Needs Upayan:** only the console can create a token.
 
 ## Cloudflare Origin CA certificate
 
@@ -62,7 +62,7 @@ kubectl -n <namespace> rollout restart deploy/<name>
 - **Rotate:** follow [`rotate-certificates.md`](rotate-certificates.md). Generate a key and CSR.
   Issue the certificate in Cloudflare. Write `tls.crt` and `tls.key` with SOPS. Sync the
   `traefik-config` Application. Restart Traefik.
-- **Verify:** read the loaded Secret and compare serial and dates. Use a public host:
+- **Verify:** read the loaded Secret and compare the serial and the dates. Then test a public host:
   ```bash
   kubectl -n kube-system get secret wildcard-upayan-dev-tls -o jsonpath='{.data.tls\.crt}' \
     | base64 -d | openssl x509 -noout -serial -dates -subject -ext subjectAltName
@@ -73,7 +73,7 @@ kubectl -n <namespace> rollout restart deploy/<name>
   Expect `200` and `302`.
 - **Alert:** `tls-cert-expiring` queries `traefik_tls_certs_not_after` and fires below 60 days.
 - **Revoke:** revoke the old certificate in Cloudflare. This needs a token with `Origin CA: Edit`.
-- **Owner action:** Cloudflare MFA is required for the dashboard path.
+- **Needs Upayan:** Cloudflare MFA is required for the dashboard path.
 
 ## GitHub credentials
 
@@ -99,13 +99,20 @@ The two `repo-vcap-*` credentials target the unused v2 staging repositories. The
 Applications and AppProject were removed on 2026-10-27. `repo-creds-devlabs` is the ArgoCD
 URL-prefix credential for the private `upayanmazumder-DevLabs` repositories.
 
-Recruitment adopts `git-creds-noodle` with a new `noodle-cluster` account key, replacing the retained
-kirro deploy key on sync. Kirro has no registered Application; restoring it requires a separate
-credential. Rotate `git-creds-noodle/sshPrivateKey` and
-`repo-gdgvit-recruitment-2026/sshPrivateKey` together, register the replacement public key on
-`noodle-cluster`, verify repository Write access and ArgoCD read/write-back, then revoke the old key.
-The tenant `ghcr-recruitment` pull secret reuses the existing `upayanmazumder` GHCR credential;
-rotate it together with `argocd/ghcr-creds`.
+Recruitment adopts `git-creds-noodle` with a new `noodle-cluster` account key. On sync, that key
+replaces the retained kirro deploy key. Kirro has no registered Application. To restore kirro, you
+need a separate credential.
+
+To rotate the noodle key:
+
+1. Rotate `git-creds-noodle/sshPrivateKey` and `repo-gdgvit-recruitment-2026/sshPrivateKey`
+   together.
+2. Register the replacement public key on `noodle-cluster`.
+3. Verify repository Write access and ArgoCD read and write-back.
+4. Revoke the old key.
+
+The tenant `ghcr-recruitment` pull secret reuses the existing `upayanmazumder` GHCR credential.
+Rotate it together with `argocd/ghcr-creds`.
 
 - **Rotate a GitHub credential:** create the replacement at GitHub. A fine-grained PAT needs access
   to the exact repositories. An SSH deploy key must be unique to one repository. Write the value to
@@ -126,9 +133,10 @@ rotate it together with `argocd/ghcr-creds`.
   ```bash
   kubectl -n argocd logs deploy/argocd-image-updater-controller --tail=50
   ```
-  The log must show no auth failure. A successful GHCR read and git write-back is the proof.
+  The log must show no auth failure. A successful GHCR read and a successful git write-back prove
+  that the credential works.
 - **Revoke:** delete the old PAT, deploy key, or package token at GitHub.
-- **Owner action:** GitHub account access is required.
+- **Needs Upayan:** GitHub account access is required.
 
 Do not compare token fingerprints to `gh auth token`. That command returns a different string on
 each call. Test the credential against the service.
@@ -146,19 +154,19 @@ for recovery:
 
 Do not rotate a retained Secret unless you restore the dataset. Do not start a workload to rotate it.
 
-The `vcap-v1` Postgres edge on TCP 15434 is removed. No v1 password procedure exists. See
+The public `vcap-v1` Postgres path on TCP 15434 is removed. No v1 password procedure exists. See
 [`restore-postgres.md`](restore-postgres.md) to read the retained v1 data.
 
 ## Discord credentials
 
-- **Secret:** `k8s/apps/mochi/secrets.sops.yaml` — `BOT_TOKEN` and `DISCORD_WEBHOOK_URL`.
+- **Secret:** `k8s/apps/mochi/secrets.sops.yaml`, with `BOT_TOKEN` and `DISCORD_WEBHOOK_URL`.
 - **Consumer:** `mochi`, exposed at `bots.upayan.dev`.
 - **Rotate:** reset the bot token in the Discord developer portal. Recreate the webhook to replace
   its URL.
 - **Verify:** mochi logs a gateway login and a successful webhook post. `https://bots.upayan.dev/`
   answers.
 - **Revoke:** the old token or webhook is invalid after the reset.
-- **Owner action:** Discord account access is required.
+- **Needs Upayan:** Discord account access is required.
 
 `upayan-v5` was retired. It no longer holds a Discord credential.
 
@@ -179,7 +187,8 @@ The `vcap-v1` Postgres edge on TCP 15434 is removed. No v1 password procedure ex
   kubectl -n monitoring rollout status deploy/grafana
   ```
   Grafana reads the admin environment at start. The init container `reset-admin-password` also runs
-  each start, so a password changed only in the UI returns to the Secret value after a restart.
+  at each start. So if you change the password only in the UI, it goes back to the Secret value after
+  a restart.
 - **Rotate a viewer password:** write the new value to the Secret. Force a sync of the `monitoring`
   Application. The `PostSync` hook has `BeforeHookCreation`, so ArgoCD replaces the old Job before the
   new run.
@@ -196,7 +205,7 @@ leave two valid values unless the provider needs a grace period.
 The git history still contains old plaintext values. A history rewrite does not make them safe. It only
 makes them harder to find. Rotate first.
 
-Only with owner confirmation:
+Do these steps only after Upayan confirms:
 
 1. Run `git filter-repo` to remove plaintext secret paths and values from history.
 2. Scan the full history:
@@ -204,8 +213,9 @@ Only with owner confirmation:
    gitleaks git . --redact --report-format json --report-path /tmp/history.json
    ```
    The 2026-09-28 baseline was 177 findings across 35 commits. Treat that number as historical. The
-   rewrite is done only when the count is zero or every remainder is a documented false positive.
-3. Push with `git push --force` only after the owner confirms.
+   rewrite is done only when the count is zero or every remaining finding is a documented false
+   positive.
+3. Push with `git push --force` only after Upayan confirms.
 
 ## Related
 

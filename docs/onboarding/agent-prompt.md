@@ -126,7 +126,7 @@ runtime:
 7. Keep the project's existing CI green. Do not delete existing deploy paths unless the user approves.
 8. Keep chart value keys and resource names stable after onboarding.
 9. Stay within the budget. If you cannot, fill `runtime.budget_exception`.
-10. Publish images for `linux/amd64` to a public GHCR package. Multi-arch images are fine. Publish the tracked tag on every push to the default branch.
+10. Publish images for `linux/amd64` to a public GHCR package. Multi-arch images are fine. Use a private package only if Upayan agrees first. Publish the tracked tag on every push to the default branch.
 11. Name the cluster PR branch `onboard/<app>`. Include a changelog entry. Use the PR template.
 12. Stop and ask when a rule conflicts with the user's request.
 </hard_rules>
@@ -173,7 +173,8 @@ Send a final message to the user. It covers these items:
 - the project PR link and the cluster PR link
 - the final intake
 - the steps to ask Upayan for
-- the private items to send Upayan (secret key names, never values)
+- the secret key names, never the values
+- for `owner-encrypted`, that the user sends the secret values to Upayan privately, outside GitHub, for example with a password-manager share
 - the webhook steps for after Upayan sends the secret
 - every check that you ran, with its result
 </report>

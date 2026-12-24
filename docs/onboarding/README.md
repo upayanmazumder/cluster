@@ -30,7 +30,7 @@ your CI
 
 Noodle is the Argo CD Image Updater of this cluster. Its commit author is `noodle` and its commit message is `build: automatic update of <app>`. The file that it writes depends on the shape:
 
-- `helm-git` and `helm-repo`: Noodle writes `k8s/apps/<app>/values/images.yaml` in this repo. The tag has the form `main@sha256:<digest>`.
+- `helm-git` and `helm-repo`: Noodle writes `k8s/apps/<app>/values/images.yaml` in this repo. The tag has the form `<track>@sha256:<digest>`. By default, `<track>` is `main`.
 - `cluster-kustomize`: Noodle writes `k8s/apps/<app>/.argocd-source-<app>.yaml` in this repo.
 - `kustomize-git`: Noodle writes an override on the Argo CD Application object. It makes no Git commit.
 
@@ -59,7 +59,7 @@ Nothing ever writes to your repo.
 7. Keep the project's existing CI green. Do not delete existing deploy paths unless the user approves.
 8. Keep chart value keys and resource names stable after onboarding.
 9. Stay within the budget. If you cannot, fill `runtime.budget_exception`.
-10. Publish images for `linux/amd64` to a public GHCR package. Multi-arch images are fine. Publish the tracked tag on every push to the default branch.
+10. Publish images for `linux/amd64` to a public GHCR package. Multi-arch images are fine. Use a private package only if Upayan agrees first. Publish the tracked tag on every push to the default branch.
 11. Name the cluster PR branch `onboard/<app>`. Include a changelog entry. Use the PR template.
 12. Stop and ask when a rule conflicts with the user's request.
 
@@ -89,7 +89,7 @@ The cluster does not support OCI chart repos. CI renders charts with `helm templ
 
 | Field | Choices | Default | Effect | Needs Upayan |
 |---|---|---|---|---|
-| `name` | kebab-case, 3 to 30 characters | none, required | Sets the namespace, the Argo CD Application name and the project names | No |
+| `name` | 3 to 30 lowercase letters, digits and hyphens, starting with a letter | none, required | Sets the namespace, the Argo CD Application name and the project names | No |
 | `summary` | one sentence | empty | Goes into the PR summary | No |
 
 ### `source`
@@ -146,7 +146,7 @@ One row per volume. Leave the list empty for no storage.
 | `claim_name` | exact PVC name | empty | The PV `claimRef`. It must match what your source renders | No |
 | `run_as_uid` | number | `0` | The user ID that owns the host dir, `retained` only | Yes |
 | `run_as_gid` | number | `0` | The group ID that owns the host dir, `retained` only | Yes |
-| `backup` | `none`, `C`, `A` | `none` | `C` is daily. `A` is every 30 min. Ask [Upayan](mailto:mail@upayan.dev) before you choose `A` | Yes, for `C` and `A` |
+| `backup` | `none`, `C`, `A` | `none` | `C` is daily. `A` is every 30 min. Upayan registers every backup on the server. `A` also needs his approval first, so ask [Upayan](mailto:mail@upayan.dev) before you choose it | Yes, for `C` and `A` |
 | `engine` | `postgres`, `mongo`, `file` | `file` | How the host backup reads the data | Yes, if backed up |
 | `workload` | StatefulSet or Deployment name | empty | `postgres` and `mongo` only. The backup runs its dump in this workload | Yes, if backed up |
 
@@ -214,7 +214,7 @@ These requirements come from the krikbuzz onboarding. They keep your source gene
 - Log to stdout.
 - Run as non-root, with `allowPrivilegeEscalation: false`, `capabilities.drop: [ALL]` and `seccompProfile: RuntimeDefault`. See [Pod Security Standards](https://kubernetes.io/docs/concepts/security/pod-security-standards/).
 - Build for `linux/amd64`.
-- Publish a public GHCR package with the tracked tag on every push to the default branch.
+- Publish a public GHCR package with the tracked tag on every push to the default branch. Use a private package only if Upayan agrees first.
 - If your app runs behind a proxy, add an opt-in client IP header setting (for example `CLIENT_IP_HEADER`). Read a CORS allowlist from env.
 
 ### Helm shapes

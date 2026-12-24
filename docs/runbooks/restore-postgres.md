@@ -1,8 +1,8 @@
 # Runbook: restore a Postgres database
 
-Two cases exist after the 2026-10-23 retirement:
+After the 2026-10-23 retirement, there are two cases:
 
-- **Retired `vcap-v1`.** No Postgres workload runs since 2026-10-27. A final dump and a raw tree
+- **Retired `vcap-v1`.** No Postgres workload has run since 2026-10-27. A final dump and a raw tree
   remain in class C. See Variant A.
 - **Retired data.** `vcap-staging`, `vcap-dev`, `meghmitra`, and `bitvault` have no Postgres
   workload. Their namespaces, Secrets, and PVCs remain. The data is static and class A or class C
@@ -58,8 +58,8 @@ The vcap-dev tree is at `/var/tmp/recover-c/srv/data/vcap-dev/postgres/pgdata/`.
 is at `/var/tmp/recover-c/srv/data/meghmitra-postgres/`.
 
 If the node is gone, the R2 copy is the fallback. The restic password is in
-`ansible/group_vars/vps/secrets.sops.yaml` (key `restic_password`). The password is also in the
-owner's password manager. Without it, every snapshot is unreadable.
+`ansible/group_vars/vps/secrets.sops.yaml` (key `restic_password`). The password is also in
+Upayan's password manager. Without the password, every snapshot is unreadable.
 
 ## Variant A: vcap v1 data (retired 2026-10-27)
 
@@ -90,10 +90,10 @@ kubectl -n "$NS" exec pg-recover -- psql -U postgres -d latex_capstone -Atc \
   "select count(*) from pg_tables where schemaname='public'"
 ```
 
-Use the restored files from `/var/tmp/recover-c/srv/data/vcap-v1-final-dump/` if the node is new.
+If the node is new, use the restored files from `/var/tmp/recover-c/srv/data/vcap-v1-final-dump/`.
 The last line of the dump reads `cluster dump complete`. Expect 58 tables and 104 live rows in the
 database `latex_capstone`. Messages that a role or database "does not exist, skipping" are normal.
-Delete the pod when you finish with `kubectl -n vcap-v1 delete pod pg-recover`.
+When you finish, delete the pod with `kubectl -n vcap-v1 delete pod pg-recover`.
 Do not create a Service, an IngressRouteTCP, or a firewall rule.
 
 ### Method 2: start Postgres on a COPY of the raw tree
@@ -119,7 +119,8 @@ Do not delete the PVCs, the PVs, or the Secrets in `vcap-v1`.
 
 ## Variant B: retired static data
 
-The drill does this automatically for `file` targets. The steps below are the manual equivalent.
+The restore drill does this automatically for `file` targets. The steps below do the same work by
+hand.
 
 ### 1. Make a writable copy
 
@@ -133,13 +134,13 @@ cp -a "$SRC"/. "$DST"/
 chown -R 999:999 "$DST"
 ```
 
-Version 16 is required. Check it before you start anything:
+The data must be Postgres version 16. Check the version before you start anything:
 
 ```bash
 cat "$DST/PG_VERSION"
 ```
 
-If `postmaster.pid` exists, remove it only after you confirm no server is running against this
+If `postmaster.pid` exists, remove it only after you confirm that no server is running on this
 copy. A stale PID file can stop the server.
 
 ### 2. Start a temporary pod on the copy
@@ -189,7 +190,7 @@ EOF
 ```
 
 The pod reads `POSTGRES_DB`, `POSTGRES_USER`, and `POSTGRES_PASSWORD` from `secretKeyRef` in
-`backend-env`. It does not print them. Keep the container as the only container in the pod.
+`backend-env`. It does not print them. Do not add other containers to the pod.
 
 Wait for the final server over TCP, not the unix socket. The entrypoint starts a temporary server
 during init. A unix-socket check can pass against that server and then fail when it shuts down.
@@ -232,7 +233,7 @@ Delete the temporary pod before you leave. Do not delete the PVC, the PV, or the
 
 ## Variant C: verify a backup without touching production
 
-The restore drill is the executable reference. It restores the newest snapshot for class A or
+The restore drill script is the reference for these steps. It restores the newest snapshot for class A or
 class C. It imports each logical dump into a scratch database and checks the raw Postgres trees.
 It removes its scratch namespaces when it ends.
 
