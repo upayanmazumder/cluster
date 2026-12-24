@@ -6,7 +6,7 @@
 # load-bearing: the `from: namespaceSelector: {}` rules on 8082 (application
 # controller) and 8084 (repo server) are what let the `monitoring` namespace
 # scrape them -- `k8s/monitoring/prometheus-configmap.yaml` has a static
-# `job_name: argocd` against argocd-metrics:8082, argocd-server-metrics:8083
+# `job_name: argocd` against argocd-application-controller-metrics:8082, argocd-server-metrics:8083
 # and argocd-repo-server-metrics:8084.
 #
 # Adopted verbatim into this repo (2026-09-28, S11 pass) so that git is the

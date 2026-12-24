@@ -97,7 +97,7 @@ data:
       - job_name: "argocd"
         static_configs:
           - targets:
-              - "argocd-metrics.argocd.svc.cluster.local:8082"
+              - "argocd-application-controller-metrics.argocd.svc.cluster.local:8082"
               - "argocd-server-metrics.argocd.svc.cluster.local:8083"
               - "argocd-repo-server-metrics.argocd.svc.cluster.local:8084"
 
