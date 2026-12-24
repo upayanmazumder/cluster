@@ -1,6 +1,6 @@
 # 0007. Scale-to-zero with KEDA and the KEDA HTTP add-on
 
-- **Status:** Accepted
+- **Status:** Accepted. On 2026-12-24, Upayan removed the last six scale-to-zero web apps and the HTTP add-on. KEDA itself stays, because it scales `mirro/ai-worker`.
 - **Date:** 2026-09-28
 
 ## Context

@@ -29,7 +29,7 @@ kubectl apply -f k8s/bootstrap/root-app.yaml
 
 | Project | Manages |
 |---|---|
-| `platform` | argocd, argocd-image-updater, hetzner-csi, keda, keda-add-ons-http, monitoring, priority-classes, storage, traefik-config |
+| `platform` | argocd, argocd-image-updater, hetzner-csi, keda, monitoring, priority-classes, storage, traefik-config |
 | `apps` | `memory-book-backend` and `mochi`. Each app has an Application in `k8s/argocd/applications/apps/` |
 
 Since S11 (2026-09-28) every project above lists its **destination namespaces** and its

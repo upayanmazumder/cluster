@@ -137,7 +137,7 @@ images:
 ## 4. Reference templates (copy from these)
 
 - Single-service without an Ingress: `k8s/apps/mochi/`
-- With KEDA scale-to-zero: no app in this repo has this shape now. Use the retired app `learning-react` at commit `28fccb3`: [`k8s/apps/learning-react/`](https://github.com/upayanmazumder/cluster/tree/28fccb3/k8s/apps/learning-react). The shared KEDA route Ingress is at the same commit: [`keda-add-ons-http-routes/`](https://github.com/upayanmazumder/cluster/tree/28fccb3/k8s/platform/keda-add-ons-http-routes)
+- With KEDA scale-to-zero: the KEDA HTTP add-on is not installed now, so ask Upayan first. No app in this repo has this shape now. Use the retired app `learning-react` at commit `28fccb3`: [`k8s/apps/learning-react/`](https://github.com/upayanmazumder/cluster/tree/28fccb3/k8s/apps/learning-react). The shared KEDA route Ingress is at the same commit: [`keda-add-ons-http-routes/`](https://github.com/upayanmazumder/cluster/tree/28fccb3/k8s/platform/keda-add-ons-http-routes)
 - Multi-service (fe+be): no app in this repo has this shape now. Use the retired app `batch-autopsy` at commit `fb868cc`: [`k8s/apps/batch-autopsy/`](https://github.com/upayanmazumder/cluster/tree/fb868cc/k8s/apps/batch-autopsy)
 - With PVC: `k8s/apps/memory-book-backend/`
 

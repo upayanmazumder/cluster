@@ -129,7 +129,7 @@ One row per image.
 | `routes[].service` | Service name as rendered | empty | The Service behind the host | No |
 | `routes[].port` | port number | `0` | The Service port | No |
 | `routes[].websocket` | `true`, `false` | `false` | Records that the app uses WebSockets. Traefik passes them through | No |
-| `routes[].scale_to_zero` | `true`, `false` | `false` | The KEDA HTTP add-on scales the workload to zero when it is idle. The next request waits until the app starts again | No |
+| `routes[].scale_to_zero` | `true`, `false` | `false` | The KEDA HTTP add-on scales the workload to zero when it is idle. The next request waits until the app starts again. The add-on is not installed now | Yes, he installs the add-on first |
 | `routes[].login_protected` | `true`, `false` | `false` | Cloudflare Access asks for a login before the request reaches the app | Yes |
 | `cors_origins` | list of browser origins | `[]` | Goes into the cluster values, if your app reads a CORS allowlist from env | No |
 | `client_ip_header` | header name, for example `cf-connecting-ip` | empty | Goes into the cluster values, if your app has an opt-in client IP header setting | No |
@@ -432,6 +432,8 @@ Add an entry to `spec.applicationRefs` in `k8s/platform/argocd-image-updater/ima
 Append `| https://github.com/<owner>/<repo>` to the `case "$repo"` allowlist in `scripts/helm-template-all.sh`. CI then renders your chart with the cluster values.
 
 ### Scale to zero
+
+The KEDA HTTP add-on is not installed now, because no app used it. Ask [Upayan](mailto:mail@upayan.dev) to install it again before you use this option. Its files are at commit `28fccb3`: [the Application](https://github.com/upayanmazumder/cluster/blob/28fccb3/k8s/argocd/applications/platform/keda-add-ons-http.yaml) and [the values](https://github.com/upayanmazumder/cluster/blob/28fccb3/k8s/platform/keda-add-ons-http/values.yaml).
 
 - Add a host rule to the shared KEDA route Ingress. No app uses it now, so it is not on `main`. Restore [`k8s/platform/keda-add-ons-http-routes/`](https://github.com/upayanmazumder/cluster/tree/28fccb3/k8s/platform/keda-add-ons-http-routes) and [its Application](https://github.com/upayanmazumder/cluster/blob/28fccb3/k8s/argocd/applications/platform/keda-add-ons-http-routes.yaml) from commit `28fccb3`. Keep only your host rule.
 - Disable the Ingress of your source for that host.
