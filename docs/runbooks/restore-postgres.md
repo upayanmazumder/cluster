@@ -1,6 +1,6 @@
 # Runbook: restore a Postgres database
 
-After the 2026-10-23 retirement, there are two cases:
+There are three cases:
 
 - **Retired `vcap-v1`.** No Postgres workload has run since 2026-10-27. A final dump and a raw tree
   remain in class C. See Variant A.
@@ -8,6 +8,9 @@ After the 2026-10-23 retirement, there are two cases:
   workload. Their namespaces, Secrets, and PVCs remain. The data is static and class A or class C
   holds a raw copy of it. Recover it with a temporary `postgres:16` pod that mounts a **copy** of
   the tree.
+- **Live databases.** Each `engine: postgres` target in
+  [`../../ansible/files/backup-targets.yaml`](../../ansible/files/backup-targets.yaml) is a live
+  database with a logical dump. See Variant D.
 
 > **Do not start Postgres on the retained data directory.** Start it on a copy. A start can run
 > crash recovery and write WAL. The retained tree may be the only live copy. A temporary pod must
@@ -15,17 +18,22 @@ After the 2026-10-23 retirement, there are two cases:
 
 ## Current backup content
 
+[`../../ansible/files/backup-targets.yaml`](../../ansible/files/backup-targets.yaml) lists every
+target and its class.
+
 Class A runs every 30 minutes:
 
 - `vcap-staging/vcap-backend-staging-data`: raw `/srv/data/vcap-staging` tree.
 - `gitorgasm` Postgres: logical dump, written to `var/backups/staging/class-A/pg/` in the snapshot.
 
-Class C runs daily:
+Class C runs daily. It holds every other target:
 
-- Raw `/srv/data/vcap-dev`, `/srv/data/adhigrahan-radar-data`, `/srv/data/meghmitra-postgres`,
-  the bitvault Postgres and MinIO PVCs, the rankstack Mongo PVC, and the Grafana host path.
+- Raw trees of the retired workloads, Adhigrahan Radar, the SeaweedFS datasets, and the Grafana
+  host path.
 - `vcap-v1` (retired 2026-10-27): raw `/srv/data/vcap-v1-postgres`, the raw app-data PVC path, and
   `/srv/data/vcap-v1-final-dump`.
+- Logical dumps of the live class C Postgres databases, written to
+  `var/backups/staging/class-C/pg/` in the snapshot.
 
 Class A holds no `vcap-v1` data. Class A no longer holds the old `vcap-staging` or `meghmitra`
 Postgres dumps. Those workloads were retired. Their PVC data is raw and static.
@@ -244,6 +252,23 @@ ssh vps '/usr/local/sbin/vps-restore-test.sh C'
 
 The drill uses the `restore-test` namespace for class A and `restore-test-c` for class C. It holds
 `/var/lock/vps-restore-test.lock` so the two runs cannot overlap.
+
+## Variant D: a live database from its logical dump
+
+The backup script writes two files for each `postgres` target, in the class staging directory of the
+snapshot:
+
+```text
+var/backups/staging/class-<X>/pg/<namespace>-<workload>.dump
+var/backups/staging/class-<X>/pg/<namespace>-<workload>-globals.sql
+```
+
+Restore the snapshot into a scratch path as shown above. Check that the archive is readable with
+`pg_restore --list`, in a temporary pod that uses the same image as the live database. Variant C
+shows how the drill imports such a dump into a scratch database.
+
+This runbook has no tested procedure to restore a dump over a live database. Ask Upayan before you
+write to a live database.
 
 ## Status
 

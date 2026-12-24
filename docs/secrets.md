@@ -9,7 +9,7 @@ See [`runbooks/rotate-secrets.md`](runbooks/rotate-secrets.md).
 
 ## Current state
 
-- **15 SOPS files** hold Kubernetes Secrets: 9 app files and 6 platform files.
+- Each `secrets.sops.yaml` file under `k8s/` holds Kubernetes Secrets. `scripts/check-secrets.sh` checks every one of them.
 - No plaintext `Secret` manifest remains under `k8s/`.
 - The last plaintext credential path was the v2 Helm values file. That file is gone.
 - `helm-secrets` is not installed. Kubernetes Secrets use the `ksops` generator.

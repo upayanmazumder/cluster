@@ -188,8 +188,8 @@ done < <(jq -c '.[] | select(.engine == "file")' <<<"$TARGETS")
 # One scratch pod *per target*, created from that target's own image. This mattered for the retired
 # meghmitra PostGIS target (removed 2026-10): importing that dump into a plain `postgres` image lost
 # the extension-owned tables (geometry_columns, spatial_ref_sys), which the first run of this rewrite
-# caught. The registry has no class-C postgres target today, so this loop is idle, but the per-target
-# image rule stays correct for any spatial dump that returns.
+# caught. The loop runs for every postgres target of the drilled class in the registry, so the image
+# must stay per target.
 scratch_pod_for() {
   # Must be a valid DNS label: lowercase alphanumerics and '-'. An underscore here is rejected by
   # the API server, and the symptom is confusing — `kubectl run` fails, the pod never exists, and
@@ -218,7 +218,10 @@ ensure_scratch_ns() {
       sleep 3
     done
     if [ -n "$phase" ]; then
-      if [ -n "$(kubectl get all -n "$SCRATCH_NS" --no-headers 2>/dev/null)" ]; then
+      # Not `kubectl get all`: a cluster-scoped CRD in the category "all" (sigstore's
+      # ClusterImagePolicy) appears in every namespace, so the namespace never looks empty.
+      if [ -n "$(kubectl get pods,services,persistentvolumeclaims,secrets,deployments.apps,statefulsets.apps,jobs.batch \
+        -n "$SCRATCH_NS" --no-headers 2>/dev/null)" ]; then
         echo "  ERROR: $SCRATCH_NS is Terminating and not empty — refusing to force-delete it" >&2
         return 1
       fi

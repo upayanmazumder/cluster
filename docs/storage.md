@@ -22,6 +22,15 @@ state before you rely on any number here.
 | SQLite and model data | `adhigrahan-radar` | static PV `adhigrahan-radar-data-pvc-vps`, hostPath `/srv/data/adhigrahan-radar-data`, `Retain` | 23 MB | class C raw plus consistent `vivaad.db` copy |
 | Corpus | `meghmitra` | local-path PV `pvc-a5b3a672…`, `Retain` | 4 KB | none |
 | Grafana | `monitoring` | PV `pv-grafana`, hostPath `/var/lib/k8s-monitoring/grafana`, `Retain` | 52 MB | class C raw plus consistent `grafana.db` copy |
+| Postgres `memory-book-backend` | `memory-book-backend` | static PV `memory-book-postgres-vps`, hostPath `/srv/data/memory-book-postgres`, `Retain` | not measured | class C logical dump |
+| SeaweedFS `memory-book-backend` | `memory-book-backend` | static PV `memory-book-seaweedfs-vps`, hostPath `/srv/data/memory-book-seaweedfs`, `Retain` | not measured | class C raw |
+| Postgres `recruitment-2026-dev` | `recruitment-2026-dev` | static PV `recruitment-2026-dev-postgres-vps`, hostPath `/srv/data/recruitment-2026-dev-postgres`, `Retain` | not measured | class C logical dump |
+| SeaweedFS `recruitment-2026-dev` | `recruitment-2026-dev` | static PV `recruitment-2026-dev-seaweedfs-vps`, hostPath `/srv/data/recruitment-2026-dev-seaweedfs`, `Retain` | not measured | class C raw |
+| Postgres `mirro` | `mirro` | static PV `mirro-postgres-vps`, hostPath `/srv/data/mirro-postgres`, `Retain` | not measured | class C logical dump |
+| Postgres `krikbuzz` | `krikbuzz` | static PV `krikbuzz-postgres-vps`, hostPath `/srv/data/krikbuzz-postgres`, `Retain` | not measured | class C logical dump |
+
+[`../ansible/files/backup-targets.yaml`](../ansible/files/backup-targets.yaml) is the source for the
+Backup column.
 
 The `vcap-staging`, `vcap-dev`, `vcap-v1`, `bitvault`, `rankstack`, and `kirro` workloads are gone. Their
 namespaces, PVCs, PVs, Secrets, and data remain. Their Postgres and Mongo trees are static. Do not
@@ -57,7 +66,7 @@ has no backup target, and does not survive node loss.
 | --- | --- | --- | --- |
 | Prometheus TSDB | PV `pv-prometheus`, `/var/lib/k8s-monitoring/prometheus`, `Retain` | 3.8 GB | none |
 | Loki chunks | PV `pv-loki`, `/var/lib/k8s-monitoring/loki`, `Retain` | 3.4 GB | none |
-| etcd | `/var/lib/rancher/k3s/server/db` | 546 MB | restic `--tag etcd`, 5 local + 14 offsite |
+| etcd | `/var/lib/rancher/k3s/server/db` | 546 MB | restic `--tag etcd`: the local repository keeps 14 recent and 12 monthly. The R2 copy is not pruned. Snapshot files in `/var/backups/etcd` are deleted after 7 days |
 | k3s token and TLS | `/var/lib/rancher/k3s/server/{token,tls}` | 216 KB | same restic snapshot as etcd |
 
 Prometheus and Loki are disposable. Their loss does not affect an application dataset.
@@ -121,8 +130,8 @@ hostPath ownership.
 Redis keeps a 1 Gi claim on the shared `local-path` class, named explicitly. If the claim is lost,
 the pending media jobs are lost and the throttler counters reset. It holds no irreplaceable state.
 
-Both class C backup targets below take a logical dump for Postgres and a raw-file snapshot for
-SeaweedFS. See `ansible/files/backup-targets.yaml`.
+The registry has two class C targets for these datasets: a logical dump for Postgres and a raw-file
+snapshot for SeaweedFS. See `ansible/files/backup-targets.yaml`.
 
 
 ### recruitment-2026-dev datasets

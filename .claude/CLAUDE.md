@@ -52,7 +52,8 @@ Do not revert these updates.
 
 ## Cluster facts
 
-- Node: `vps` running k3s in Hetzner DE (`138.201.157.147`).
+- Node: `vps` running k3s in Hetzner DE (`138.201.157.147`). It is the server and runs all workloads.
+- Agent node: `serenade`, a laptop on the tailnet (`100.121.108.106`), taint `upayan.dev/node-class=laptop:NoSchedule`. Only node-exporter runs there. It can go offline, and then Discord gets NotReady alerts.
 - ArgoCD app-of-apps: root application watches `k8s/argocd/` on `main`.
 - AppProjects: `platform`, `apps`, `bootstrap`. The `vcap` project was removed on 2026-10-27.
 - TLS: Traefik default certificate is a Cloudflare Origin CA wildcard (`*.upayan.dev`).

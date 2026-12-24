@@ -60,7 +60,8 @@ The VPS can start connections only to `serenade`, on UDP 8472 (VXLAN) and TCP 10
 It cannot start connections to other tailnet devices.
 The `serenade` rules were applied on 2026-12-24.
 Response traffic for permitted administrative connections remains allowed.
-Other tailnet devices retain their existing connectivity, including subnet `10.42.1.0/24`.
+Other tailnet devices retain their existing connectivity.
+`10.42.1.0/24` is no longer a tailnet subnet route. Its route on QCWorkshop was unapproved on 2026-12-24, because the range belongs to the cluster pod network.
 New subnet routes require a separate policy review.
 Device rules include both IPv4 and IPv6 addresses.
 If you replace an administrative device, update the policy.

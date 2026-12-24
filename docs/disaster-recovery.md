@@ -1,7 +1,8 @@
 # Disaster recovery
 
-You can recover from two sources: the **automated restic backup on the node** (S4, live since
-2026-09-28) and the **one-off S0 bundle**, an independent point-in-time record. The node-local
+You can recover from three sources: the **automated restic backup on the node** (S4, live since
+2026-09-28), the **one-off S0 bundle**, an independent point-in-time record, and the optional
+**workstation mirror**. The node-local
 repository is copied every hour to **Cloudflare R2** (`vps-backups`, DR-001), so the offsite copy
 is in place.
 
@@ -14,12 +15,12 @@ describes the backup system itself, including what has been verified.
 **1. The automated restic repository, `/var/backups/restic` on the node.**
 
 - Class A every 30 min: raw `/srv/data/vcap-staging` and a logical `gitorgasm` Postgres dump plus
-  globals. Class C daily: raw `/srv/data/vcap-dev`, the retained `vcap-v1` Postgres tree, the
-  `vcap-v1` application-data tree, and the `vcap-v1` final dump directory
-  `/srv/data/vcap-v1-final-dump`. Class C also holds raw
-  `/srv/data/adhigrahan-radar-data` plus a consistent `vivaad.db` copy, raw
-  `/srv/data/meghmitra-postgres`, the bitvault Postgres and MinIO PVC trees, the rankstack Mongo
-  PVC tree, both kirro PVC trees, and Grafana plus a consistent `grafana.db` copy.
+  globals. Class C daily: every other target in
+  [`../ansible/files/backup-targets.yaml`](../ansible/files/backup-targets.yaml). Class C holds
+  the raw trees of the retired workloads, including the `vcap-v1` final dump directory
+  `/srv/data/vcap-v1-final-dump`. It also holds logical dumps of the live class C Postgres
+  databases, raw SeaweedFS trees, Adhigrahan Radar data plus a consistent `vivaad.db` copy, and
+  Grafana plus a consistent `grafana.db` copy.
 - Every 12 h an etcd snapshot **plus** the k3s server token, TLS material, and
   `/etc/rancher/k3s` configuration. Exported image tarballs are stored with this tag.
 - Password: `restic_password` in `ansible/group_vars/vps/secrets.sops.yaml`. On the node, the
@@ -48,7 +49,7 @@ anything else, and it only gets more out of date.
 | RPO, class C | ≤ 24 h | daily timer |
 | RTO, class-A restore drill | **61 s**, data-level only | measured 2026-10-23 on snapshot `bc2ea61d`, before the vcap v1 retirement. The drill restored 1796 files and dirs. It imported the `vcap-v1` dump: 416 TOC entries, 58 tables, and 104 live rows matched 104 restored rows. It does not cut over a service. The class-A composition changed on 2026-10-27. Run a new drill for a current value. The old sub-5-minute measurement covered the now-retired v2 import and is historical |
 | RTO, VM loss | ~2 h target | Terraform → Ansible → etcd restore. **Never exercised end-to-end**; that is what the S12 drill on a temporary VM is for |
-| Class C restore | **17 s**, data-level only | measured 2026-10-23 on snapshot `a88c92f5`, before the vcap v1 retirement. The drill restored 7086 files and dirs. It validated the Postgres 16 trees and the rankstack WiredTiger tree. Every one of the 9 class-C targets then matched its live object list. Class C now has 12 targets. It does not start a database server |
+| Class C restore | **17 s**, data-level only | measured 2026-10-23 on snapshot `a88c92f5`, before the vcap v1 retirement. The drill restored 7086 files and dirs. It validated the Postgres 16 trees and the rankstack WiredTiger tree. Every one of the 9 class-C targets then matched its live object list. The class C targets changed later, so run a new drill for a current value. That run did not start a database server |
 
 ## What survives what
 
@@ -62,7 +63,7 @@ anything else, and it only gets more out of date.
 | `vps-data` volume loss | raw class-A/C trees, the `gitorgasm` logical dump, and the `vcap-v1` final dump from restic. The S0 bundle and workstation mirror are further fallbacks | [`runbooks/restore-*.md`](runbooks/) |
 | Hetzner account / token compromise | data on the volume; **not** the node-local restic repository | rotate the token, rebuild the node, restore the volume |
 | Cloudflare account compromise | everything on Hetzner; the R2 backup copy is exposed to the account holder | DNS is the exposure, not backups. R2 holds the offsite restic copy, so a Cloudflare compromise reaches the offsite set too — the bucket-lock rule is the mitigation |
-| Both Hetzner and Cloudflare compromised | whatever the workstation mirror holds (≤ 1 week stale) | `scripts/pull-backups.sh` |
+| Both Hetzner and Cloudflare compromised | whatever the workstation mirror holds, as of its last run | `scripts/pull-backups.sh` |
 
 ## The honest summary
 
@@ -82,7 +83,7 @@ All three were verified live on 2026-09-28 (`terraform plan` reports no differen
 The **hourly offsite copy into Cloudflare R2** (DR-001, live since 2026-09-29) covers the loss of the
 machine itself. The node-local repository is lost with the server, but R2 holds the same snapshots.
 The workstation mirror (`scripts/pull-backups.sh`) is still the only copy that survives a
-simultaneous Hetzner *and* Cloudflare loss. It still runs only when someone runs it.
+simultaneous Hetzner *and* Cloudflare loss. A daily systemd user timer on Upayan's laptop runs it.
 
 ## Related
 
