@@ -70,6 +70,8 @@ jobs:
       - name: Render the Helm-sourced Applications with their real values (CI-003)
         env:
           MIRRO_DEPLOY_KEY: ${{ secrets.MIRRO_DEPLOY_KEY }}
+          # Anonymous API requests share one rate limit per runner address and can return 403.
+          GH_TOKEN: ${{ github.token }}
         run: |
           umask 077
           key_dir=$(mktemp -d "$RUNNER_TEMP/mirro-helm-ssh.XXXXXX")
@@ -77,10 +79,11 @@ jobs:
           test -n "$MIRRO_DEPLOY_KEY"
           printf '%s\n' "$MIRRO_DEPLOY_KEY" > "$key_dir/id_ed25519"
           unset MIRRO_DEPLOY_KEY
-          curl -fsS https://api.github.com/meta \
+          gh api meta \
             | jq -r '.ssh_keys[] | select(startswith("ssh-ed25519 ")) | "github.com " + .' \
             > "$key_dir/known_hosts"
           test -s "$key_dir/known_hosts"
+          unset GH_TOKEN
           export GIT_SSH_COMMAND="ssh -i $key_dir/id_ed25519 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$key_dir/known_hosts"
           export GIT_CONFIG_COUNT=1
           export GIT_CONFIG_KEY_0=url.ssh://git@github.com/upayanmazumder/mirro.insteadOf
@@ -247,13 +250,14 @@ jobs:
       # history scan cannot pass until S5's rotation and the `git filter-repo`
       # rewrite are done. See docs/runbooks/rotate-secrets.md.
       #
-      # Version is pinned so local runs and CI agree; run it locally with:
-      #   docker run --rm -v "$PWD:/repo" -w /repo zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
+      # The image comes from ghcr.io, because Docker Hub refuses anonymous pulls from shared runners at
+      # times. Version is pinned so local runs and CI agree; run it locally with:
+      #   docker run --rm -v "$PWD:/repo" -w /repo ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
       #     dir . --config .gitleaks.toml --redact
       - name: gitleaks (working tree)
         run: |
           docker run --rm -v "$PWD:/repo" -w /repo \
-            zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f dir . \
+            ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f dir . \
               --config .gitleaks.toml --redact --no-banner --verbose
 
 # Still deferred (per docs/plans/2026-09-27-architecture-review.md §17 S11):
@@ -283,7 +287,7 @@ jobs:
       - name: gitleaks (git history)
         run: |
           docker run --rm -v "$PWD:/repo" -w /repo \
-            zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f git /repo \
+            ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f git /repo \
               --config /repo/.gitleaks.toml --redact --no-banner --verbose
 
   # P5-04: the gate that outlives the private repository.
