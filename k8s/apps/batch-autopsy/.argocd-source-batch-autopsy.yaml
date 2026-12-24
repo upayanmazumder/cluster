@@ -1,4 +1,0 @@
-kustomize:
-  images:
-  - ghcr.io/upayanmazumder/batch-autopsy-api=ghcr.io/upayanmazumder/batch-autopsy-api:main@sha256:4752ebd3fc12d34de5bad0c4c359ac1ce716dfd24beb045a5bec45564fe7fd16
-  - ghcr.io/upayanmazumder/batch-autopsy-web=ghcr.io/upayanmazumder/batch-autopsy-web:main@sha256:1ca92f885047251d439fb1b0b0a718a8e1218e1fada6ad5f6ecc26a8b0dc16d4

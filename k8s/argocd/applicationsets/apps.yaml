@@ -43,7 +43,7 @@ spec:
   # single-image (a `{{- if }}` line is not valid YAML inside this manifest):
   #   meghmitra (api + web), mochi,
   #   memory-book-backend (single image, but a private package in the DevLabs
-  #   organization), seaweedfs-it (Helm chart, multi-source), batch-autopsy
+  #   organization), seaweedfs-it (Helm chart, multi-source)
   #   and gitorgasm.
   #
   # write-back-method is `git`, not the "argocd" default: the in-cluster
