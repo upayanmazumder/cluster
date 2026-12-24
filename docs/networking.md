@@ -100,6 +100,23 @@ The retained `vcap-dev`, `vcap-staging`, and `vcap-v1` data serves no traffic.
 Do not add a listener or firewall rule for retained data.
 To recover the retained v1 data, see [`runbooks/restore-postgres.md`](runbooks/restore-postgres.md).
 
+## Names without an app
+
+The wildcard DNS record sends every name under `upayan.dev` to `vps`, unless the name has its own record.
+[`unknown-host.yaml`](../k8s/platform/traefik/unknown-host.yaml) handles the names that no app uses.
+
+- A browser gets a temporary redirect to `https://cluster.upayan.dev/unavailable.html?name=<subdomain>`.
+  That page explains the problem and has a button to report a mistake.
+- Every other client, such as `curl` or a webhook, still gets Traefik's `404`.
+- The rule has the lowest priority, so the route of an app always wins.
+
+The rule does not cover these cases:
+
+- An app that has a route but no running pod. Traefik answers `503`.
+- A name with two levels, such as `a.b.upayan.dev`. The edge certificate does not cover it.
+
+To test the rule, run `curl -sI -H 'Accept: text/html' https://<unused name>.upayan.dev/`.
+
 ## NetworkPolicy posture
 
 Every app namespace denies ingress by default. The patterns:

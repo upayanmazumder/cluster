@@ -308,6 +308,12 @@ textarea.input { min-height: 5.5rem; resize: vertical; }
 .halt { display: grid; grid-template-columns: 232px minmax(0, 1fr); align-items: center; gap: 1.5rem clamp(1.5rem, 5vw, 5rem); background: var(--crate); }
 .halt p { max-width: 58ch; font-size: 1.125rem; }
 
+/* Page for a name without an app */
+.home .lost { display: grid; grid-template-columns: 232px minmax(0, 1fr); align-items: center; gap: 1.5rem clamp(1.5rem, 5vw, 5rem); min-height: calc(100svh - 10rem); background: var(--cap); }
+.lost h1 { margin: 0; font-size: clamp(2.125rem, 5vw, 4.5rem); line-height: 1.05; }
+.lost p { max-width: 48ch; margin: 1.1rem 0 0; font-size: 1.1875rem; line-height: 1.45; overflow-wrap: anywhere; }
+.lost p.actions { max-width: none; margin-top: 1.75rem; }
+
 /* Documentation pages */
 .frame {
   display: grid;
@@ -372,8 +378,8 @@ textarea.input { min-height: 5.5rem; resize: vertical; }
   .open-other img { height: 6.5rem; }
   .walk fieldset { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.25rem; }
   .walk label { font-size: 1rem; line-height: 1.2; }
-  .panel, .halt { grid-template-columns: minmax(0, 1fr); align-content: start; }
-  .panel img, .halt img { width: 9.5rem; margin-left: -.75rem; }
+  .panel, .halt, .home .lost { grid-template-columns: minmax(0, 1fr); align-content: start; }
+  .panel img, .halt img, .lost img { width: 9.5rem; margin-left: -.75rem; }
   .begin ol, .fit, .size { grid-template-columns: minmax(0, 1fr); }
   .entries-pairs li { flex-wrap: wrap; }
   .entries-pairs .input { flex: 1 1 6rem; width: 0; }

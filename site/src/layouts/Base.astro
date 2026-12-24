@@ -7,12 +7,12 @@ import "../styles/site.css";
 interface Props extends HeadProps {
   file?: string;
 }
-const { title, description, file } = Astro.props;
+const { title, description, noindex, file } = Astro.props;
 ---
 
 <!doctype html>
 <html lang="en">
-  <head><Head title={title} description={description} /></head>
+  <head><Head title={title} description={description} noindex={noindex} /></head>
   <body>
     <Header />
     <slot />
