@@ -1,8 +1,8 @@
 # Host your app on the cluster
 
-This guide is for a tenant and the tenant's coding agent. A tenant is a user who hosts an app on this cluster but does not own the cluster.
+This guide is for tenants and their coding agents. A tenant hosts an app on this cluster but does not own the cluster.
 
-You do most of the work yourself. Your agent prepares your project and opens one onboarding PR against this repo. Upayan runs this cluster. He reviews the PR, merges it and runs the host steps. If you have a question, ask [Upayan](mailto:mail@upayan.dev).
+You do most of the work yourself. Your agent prepares your project and opens one onboarding PR in this repo. Upayan runs this cluster. He reviews the PR, merges it and does the steps on the server. If you have a question, ask [Upayan](mailto:mail@upayan.dev).
 
 The contract behind this guide is [ADR 0011](../adr/0011-tenant-onboarding-contract.md). Upayan's steps are in the [onboarding runbook](../runbooks/onboard-tenant.md).
 
@@ -32,7 +32,7 @@ Noodle is the Argo CD Image Updater of this cluster. Its commit author is `noodl
 
 - `helm-git` and `helm-repo`: Noodle writes `k8s/apps/<app>/values/images.yaml` in this repo. The tag has the form `main@sha256:<digest>`.
 - `cluster-kustomize`: Noodle writes `k8s/apps/<app>/.argocd-source-<app>.yaml` in this repo.
-- `kustomize-git`: Noodle writes an override on the Argo CD Application object. Git gets no commit.
+- `kustomize-git`: Noodle writes an override on the Argo CD Application object. It makes no Git commit.
 
 Nothing ever writes to your repo.
 
@@ -59,8 +59,8 @@ Nothing ever writes to your repo.
 7. Keep the project's existing CI green. Do not delete existing deploy paths unless the user approves.
 8. Keep chart value keys and resource names stable after onboarding.
 9. Stay within the budget. If you cannot, fill `runtime.budget_exception`.
-10. Images are `linux/amd64` (multi-arch is fine), in a public GHCR package, with the tracked tag on every default-branch push.
-11. Cluster PR branch: `onboard/<app>`. Include a changelog entry. Use the PR template.
+10. Publish images for `linux/amd64` to a public GHCR package. Multi-arch images are fine. Publish the tracked tag on every push to the default branch.
+11. Name the cluster PR branch `onboard/<app>`. Include a changelog entry. Use the PR template.
 12. Stop and ask when a rule conflicts with the user's request.
 
 ## 5. Options
@@ -76,7 +76,7 @@ Each table below matches one section of the intake block in the [agent prompt](a
 | `kustomize-git` | You have plain manifests or a Kustomize dir | your repo `path`, cluster-only values as inline `kustomize.patches` in the Application | the Application object | `argocd` |
 | `cluster-kustomize` | You ship only an image | manifests written in `k8s/apps/<app>/` of the cluster repo | `.argocd-source-<app>.yaml` | git |
 
-OCI chart repos are not supported. The CI render uses `helm template --repo`, which reads only HTTPS Helm repos.
+The cluster does not support OCI chart repos. CI renders charts with `helm template --repo`, which reads only HTTPS Helm repos.
 
 ### `tenant`
 
@@ -129,7 +129,7 @@ One row per image.
 | `routes[].service` | Service name as rendered | empty | The Service behind the host | No |
 | `routes[].port` | port number | `0` | The Service port | No |
 | `routes[].websocket` | `true`, `false` | `false` | Records that the app uses WebSockets. Traefik passes them through | No |
-| `routes[].scale_to_zero` | `true`, `false` | `false` | KEDA HTTP scales the workload to zero. The first request waits for a cold start | No |
+| `routes[].scale_to_zero` | `true`, `false` | `false` | The KEDA HTTP add-on scales the workload to zero when it is idle. The next request waits until the app starts again | No |
 | `routes[].login_protected` | `true`, `false` | `false` | Cloudflare Access asks for a login before the request reaches the app | Yes |
 | `cors_origins` | list of browser origins | `[]` | Goes into the cluster values, if your app reads a CORS allowlist from env | No |
 | `client_ip_header` | header name, for example `cf-connecting-ip` | empty | Goes into the cluster values, if your app has an opt-in client IP header setting | No |
@@ -141,12 +141,12 @@ One row per volume. Leave the list empty for no storage.
 | Field | Choices | Default | Effect | Needs Upayan |
 |---|---|---|---|---|
 | `component` | for example `postgres` | empty | Names the PV `<app>-<component>-vps` and the host dir `/srv/data/<app>-<component>` | No |
-| `kind` | `retained`, `scratch` | `retained` | `retained` is a static PV that survives deletion and can be backed up. `scratch` uses `local-path` and goes away with the claim | Yes, for `retained` |
+| `kind` | `retained`, `scratch` | `retained` | `retained` is a static PV that survives deletion and can be backed up. `scratch` uses `local-path` and is deleted with the claim | Yes, for `retained` |
 | `size` | for example `1Gi` | `1Gi` | The PV and claim size | No |
 | `claim_name` | exact PVC name | empty | The PV `claimRef`. It must match what your source renders | No |
 | `run_as_uid` | number | `0` | The user ID that owns the host dir, `retained` only | Yes |
 | `run_as_gid` | number | `0` | The group ID that owns the host dir, `retained` only | Yes |
-| `backup` | `none`, `C`, `A` | `none` | `C` is daily. `A` is every 30 min. Ask [Upayan](mailto:mail@upayan.dev) before you choose it | Yes, for `C` and `A` |
+| `backup` | `none`, `C`, `A` | `none` | `C` is daily. `A` is every 30 min. Ask [Upayan](mailto:mail@upayan.dev) before you choose `A` | Yes, for `C` and `A` |
 | `engine` | `postgres`, `mongo`, `file` | `file` | How the host backup reads the data | Yes, if backed up |
 | `workload` | StatefulSet or Deployment name | empty | `postgres` and `mongo` only. The backup runs its dump in this workload | Yes, if backed up |
 
@@ -157,7 +157,7 @@ One row per volume. Leave the list empty for no storage.
 | `mode` | `none`, `owner-encrypted`, `tenant-held` | `none` | `owner-encrypted`: you send the values privately and Upayan encrypts them. `tenant-held`: you encrypt them yourself with an extra age recipient | Yes, for `owner-encrypted` |
 | `secret_name` | Secret name | empty, which means `<app>-secrets` | The Secret that your source references through `existingSecret` | No |
 | `keys` | key names | `[]` | The keys of that Secret. Never put values here | No |
-| `tenant_age_recipient` | `age1...` public key | empty | `tenant-held` only. Lets you encrypt and decrypt this one file | Yes, he reviews the rule |
+| `tenant_age_recipient` | `age1...` public key | empty | `tenant-held` only. Lets you encrypt and decrypt this one file | Yes, he reviews the `.sops.yaml` rule |
 
 ### `config`
 
@@ -188,7 +188,7 @@ The default budget is the total per app, for all containers:
 | Memory | 256Mi | 512Mi |
 | Storage | 5Gi in total | |
 
-For more, give a reason in `runtime.budget_exception` and ask [Upayan](mailto:mail@upayan.dev) for approval. On 2026-12-24, the node had about 97% of its memory requested. Upayan can ask you to use `scale_to_zero`. The default priority is `low-priority`. These numbers are guardrails in documentation. No quota enforces them.
+To use more, give a reason in `runtime.budget_exception` and ask [Upayan](mailto:mail@upayan.dev) for approval. On 2026-12-24, pods had requested about 97% of the node's memory. Upayan can ask you to use `scale_to_zero`. The default priority is `low-priority`. These numbers are limits that this guide sets. No quota enforces them.
 
 ## 7. Not available
 
@@ -203,14 +203,14 @@ For more, give a reason in `runtime.budget_exception` and ask [Upayan](mailto:ma
 
 ## 8. Source requirements
 
-These come from the krikbuzz onboarding. They keep your source generic and let the cluster set its own values.
+These requirements come from the krikbuzz onboarding. They keep your source generic and let the cluster set its own values.
 
 ### All shapes
 
-- Config comes from env vars. See [12-factor config](https://12factor.net/config).
+- Read config from environment variables. See [12-factor config](https://12factor.net/config).
 - Listen on `0.0.0.0`.
 - Expose a health endpoint.
-- Handle SIGTERM gracefully.
+- Shut down cleanly on SIGTERM.
 - Log to stdout.
 - Run as non-root, with `allowPrivilegeEscalation: false`, `capabilities.drop: [ALL]` and `seccompProfile: RuntimeDefault`. See [Pod Security Standards](https://kubernetes.io/docs/concepts/security/pod-security-standards/).
 - Build for `linux/amd64`.
@@ -223,12 +223,12 @@ These come from the krikbuzz onboarding. They keep your source generic and let t
 - Keep the image `repository` and `tag` as separate values. The tag must accept `<tag>@sha256:<digest>`.
 - Give the Ingress the values `enabled`, `className`, `host`, `annotations` (null-able) and optional TLS.
 - Give persistence the values `size` and `storageClassName`. Render each only when it is not empty. Keep claim names stable.
-- Make `networkPolicy.enabled` and the ingress-controller namespace labels values.
-- Make `resources`, `nodeSelector`, `affinity`, `tolerations`, `priorityClassName`, `imagePullSecrets` and the security contexts values.
+- Make `networkPolicy.enabled` and the ingress-controller namespace labels into chart values.
+- Make `resources`, `nodeSelector`, `affinity`, `tolerations`, `priorityClassName`, `imagePullSecrets` and the security contexts into chart values.
 - Ship a `values.schema.json`.
 - Keep resource names stable for a given release name.
 - Render only the allowed kinds in section 9.
-- Run `helm lint`, `helm template` plus `kubeconform -strict` in CI. A kind install is optional.
+- Run `helm lint`, `helm template` plus `kubeconform -strict` in CI. An install test on a [kind](https://kind.sigs.k8s.io/) cluster is optional.
 
 See the [Helm chart best practices](https://helm.sh/docs/chart_best_practices/).
 
@@ -282,9 +282,9 @@ spec:
 
 **Workload project** `k8s/argocd/projects/<app>.yaml`: copy `k8s/argocd/projects/krikbuzz.yaml`.
 
-- `sourceRepos` is your repo. For `helm-repo`, it is the Helm repo URL.
+- Set `sourceRepos` to your repo. For `helm-repo`, set it to the Helm repo URL.
 - The Helm shapes also list `https://github.com/upayanmazumder/cluster` in `sourceRepos`. It is the `$values` source.
-- `clusterResourceWhitelist: []`.
+- Set `clusterResourceWhitelist: []`.
 - The namespaced kinds are ConfigMap, Service, ServiceAccount, PersistentVolumeClaim, Pod, Deployment, StatefulSet, ReplicaSet, ControllerRevision, Ingress and NetworkPolicy. Add the kinds of `runtime.extra_kinds`.
 - Never add Secret. The base project holds it.
 
@@ -434,9 +434,9 @@ Append `| https://github.com/<owner>/<repo>` to the `case "$repo"` allowlist in 
 ### Scale to zero
 
 - Add a host rule to `k8s/platform/keda-add-ons-http-routes/ingress.yaml`. Copy an existing rule.
-- Turn off the Ingress of your source for that host.
+- Disable the Ingress of your source for that host.
 - `k8s/apps/<app>/httpscaledobject.yaml`: copy `k8s/apps/learning-react/httpscaledobject.yaml`. Set the host, the Deployment, the Service and the port.
-- `k8s/apps/<app>/networkpolicy-keda.yaml`: admit pods with the label `app.kubernetes.io/component: interceptor` from namespace `keda` on the Service port. Copy that rule from `k8s/apps/learning-react/networkpolicy.yaml`.
+- `k8s/apps/<app>/networkpolicy-keda.yaml`: allow traffic on the Service port from pods with the label `app.kubernetes.io/component: interceptor` in namespace `keda`. Copy that rule from `k8s/apps/learning-react/networkpolicy.yaml`.
 
 See the [KEDA HTTP add-on](https://github.com/kedacore/http-add-on).
 
@@ -468,7 +468,7 @@ You need SOPS 3.9 or later for `--filename-override`. The cluster uses SOPS 3.13
 
 ### Secrets, `owner-encrypted`
 
-- Add `secret-generator.yaml` and the `generators:` entry. Leave out `secrets.sops.yaml`. Upayan adds it.
+- Add `secret-generator.yaml` and the `generators:` entry. Do not add `secrets.sops.yaml`. Upayan adds it.
 - List the key names in the PR.
 - Send the values to Upayan privately, for example with a password-manager share. Never send them through GitHub.
 
@@ -491,7 +491,7 @@ Two checks fail on fork PRs by design: `kustomize-and-schema` and `redaction`. T
 
 ## 11. After merge
 
-Upayan runs the host steps and sends you the webhook secret. Then add the GHCR webhook in your repo, at Settings, Webhooks:
+Upayan does the steps on the server and sends you the webhook secret. Then add the GHCR webhook in your repo, at Settings > Webhooks:
 
 - Payload URL: `https://argocd.upayan.dev/image-updater/webhook?type=ghcr.io`
 - Content type: `application/json`
@@ -506,9 +506,9 @@ A ping returns 400 by design. Check that the first `package` delivery returns 20
 - New images deploy automatically.
 - Chart or manifest changes in your repo deploy on the next Argo CD poll.
 - A values change is a cluster PR on `k8s/apps/<app>/values/<app>.yaml`.
-- For a tenant-held secret rotation, open a cluster PR. For an owner-encrypted one, send the new values to Upayan. In both cases, he restarts the workload, because a Secret change does not roll the pods.
+- To rotate a tenant-held secret, open a cluster PR. To rotate an owner-encrypted secret, send the new values to Upayan. In both cases, he restarts the workload, because a Secret change does not restart the pods.
 - Never rename chart value keys or resource names that the cluster values or the PV `claimRef` use.
-- To offboard, ask [Upayan](mailto:mail@upayan.dev). He keeps the Namespace and the PV data.
+- To remove your app from the cluster, ask [Upayan](mailto:mail@upayan.dev). He keeps the Namespace and the PV data.
 
 ## 13. Build your prompt
 

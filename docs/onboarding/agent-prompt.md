@@ -2,7 +2,7 @@
 
 This file holds the prompt that puts your app on the cluster. Give it to a coding agent in your own project.
 
-You can fill the intake in three ways:
+You can fill in the intake in three ways:
 
 1. Open the [prompt builder](https://cluster.upayan.dev/onboarding/builder.html). Fill in the form. Copy or download the result.
 2. Copy the block below. Fill in the intake section by hand.
@@ -126,8 +126,8 @@ runtime:
 7. Keep the project's existing CI green. Do not delete existing deploy paths unless the user approves.
 8. Keep chart value keys and resource names stable after onboarding.
 9. Stay within the budget. If you cannot, fill `runtime.budget_exception`.
-10. Images are `linux/amd64` (multi-arch is fine), in a public GHCR package, with the tracked tag on every default-branch push.
-11. Cluster PR branch: `onboard/<app>`. Include a changelog entry. Use the PR template.
+10. Publish images for `linux/amd64` to a public GHCR package. Multi-arch images are fine. Publish the tracked tag on every push to the default branch.
+11. Name the cluster PR branch `onboard/<app>`. Include a changelog entry. Use the PR template.
 12. Stop and ask when a rule conflicts with the user's request.
 </hard_rules>
 

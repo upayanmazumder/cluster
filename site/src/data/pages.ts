@@ -136,7 +136,7 @@ export const pages: Record<string, { description: string; title?: string }> = {
   },
   "runbooks/rotate-secrets.md": {
     description:
-      "Steps to replace each kind of secret on the cluster, and to check that the old one is dead.",
+      "Steps to replace each kind of secret on the cluster, and to check that the old one no longer works.",
   },
   "runbooks/vcap-postgres-access.md": {
     description: "Notice: outside access to the VCAP v2 Postgres databases ended on 2026-10-23.",
