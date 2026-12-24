@@ -1,0 +1,9 @@
+{%- comment -%} One link to a docs page. Input: include.page. The label is the first heading without the "Runbook:" prefix. Jekyll drops the number of a decision heading, so the number comes from the file name. {%- endcomment -%}
+{%- assign label = include.page.title | remove_first: "Runbook: " -%}
+{%- if include.page.path contains "adr/" -%}
+  {%- assign number = include.page.path | remove_first: "adr/" | slice: 0, 4 -%}
+  {%- assign rest = label | remove_first: number | remove_first: " — " | split: ": " | first | split: ", " | first -%}
+  {%- assign label = number | append: " " | append: rest -%}
+{%- endif -%}
+{%- assign initial = label | slice: 0 | upcase -%}
+<a href="{{ include.page.url | relative_url }}"{% if include.page.url == page.url %} aria-current="page"{% endif %}>{{ initial }}{{ label | slice: 1, 200 }}</a>

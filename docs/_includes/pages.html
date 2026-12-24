@@ -1,0 +1,29 @@
+{%- comment -%} The page list comes from the files in docs/, so a new page appears without an edit here. {%- endcomment -%}
+{%- assign docs = site.pages | where_exp: "p", "p.path contains '.md'" | sort: "path" -%}
+<h2>Host your app</h2>
+<ul>
+  <li><a href="{{ '/onboarding/' | relative_url }}"{% if page.url == '/onboarding/' %} aria-current="page"{% endif %}>Tenant guide</a></li>
+  <li><a href="{{ '/onboarding/builder.html' | relative_url }}">Prompt builder</a></li>
+  {%- for p in docs %}{% if p.path contains "onboarding/" %}{% unless p.path contains "README" %}
+  <li>{% include page-link.html page=p %}</li>
+  {%- endunless %}{% endif %}{% endfor %}
+</ul>
+<h2>Runbooks</h2>
+<ul>
+  {%- for p in docs %}{% if p.path contains "runbooks/" %}
+  <li>{% include page-link.html page=p %}</li>
+  {%- endif %}{% endfor %}
+</ul>
+<h2>Reference</h2>
+<ul>
+  {%- for p in docs %}{% unless p.path contains "/" or p.path contains "README" %}
+  <li>{% include page-link.html page=p %}</li>
+  {%- endunless %}{% endfor %}
+</ul>
+<h2>Decisions</h2>
+<ul>
+  <li><a href="{{ '/adr/' | relative_url }}"{% if page.url == '/adr/' %} aria-current="page"{% endif %}>All decisions and their status</a></li>
+  {%- for p in docs %}{% if p.path contains "adr/" %}{% unless p.path contains "README" %}
+  <li>{% include page-link.html page=p %}</li>
+  {%- endunless %}{% endif %}{% endfor %}
+</ul>

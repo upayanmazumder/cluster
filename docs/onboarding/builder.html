@@ -3,283 +3,252 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tenant onboarding prompt builder</title>
+<title>Build your setup prompt | vps cluster docs</title>
+<link rel="icon" type="image/png" href="../assets/noodle/noodle-pfp.png">
+<link rel="stylesheet" href="../assets/site.css">
 <style>
-:root {
-  color-scheme: light dark;
-  --bg: #ffffff;
-  --fg: #1b1f24;
-  --muted: #57606a;
-  --panel: #f6f8fa;
-  --border: #d0d7de;
-  --accent: #0969da;
-  --error-bg: #ffebe9;
-  --error-fg: #82071e;
-  --warn-bg: #fff8c5;
-  --warn-fg: #6c4a00;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0d1117;
-    --fg: #e6edf3;
-    --muted: #8d96a0;
-    --panel: #161b22;
-    --border: #30363d;
-    --accent: #4493f8;
-    --error-bg: #3c1618;
-    --error-fg: #ffa198;
-    --warn-bg: #3a2e0b;
-    --warn-fg: #e3b341;
-  }
-}
-* { box-sizing: border-box; }
-body {
-  margin: 0 auto;
-  max-width: 960px;
-  padding: 1.5rem 1rem 4rem;
-  background: var(--bg);
-  color: var(--fg);
-  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
-}
-a { color: var(--accent); }
-h1 { font-size: 1.6rem; margin-bottom: 0.25rem; }
-p.lead { color: var(--muted); margin-top: 0; }
-fieldset {
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  margin: 0 0 1rem;
-  padding: 0.75rem 1rem 1rem;
-  background: var(--panel);
-}
-legend { font-weight: 600; padding: 0 0.4rem; }
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 0.6rem 1rem;
-}
-label { display: flex; flex-direction: column; font-size: 0.9rem; gap: 0.2rem; }
-label.check { flex-direction: row; align-items: center; gap: 0.4rem; }
-label small { color: var(--muted); }
-input, select, textarea {
-  font: inherit;
-  color: var(--fg);
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  padding: 0.35rem 0.5rem;
-}
-textarea { min-height: 4.5rem; resize: vertical; }
-textarea#output { width: 100%; min-height: 24rem; font-family: ui-monospace, monospace; font-size: 0.85rem; }
-.row {
-  border: 1px dashed var(--border);
-  border-radius: 6px;
-  padding: 0.6rem;
-  margin-bottom: 0.6rem;
-}
-.row-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem; font-weight: 600; }
-button {
-  font: inherit;
-  cursor: pointer;
-  color: var(--fg);
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  padding: 0.35rem 0.8rem;
-}
-button.primary { background: var(--accent); color: #ffffff; border-color: var(--accent); }
-.actions { display: flex; gap: 0.6rem; flex-wrap: wrap; margin: 1rem 0; }
+.build { max-width: 64rem; margin-inline: auto; padding: 2.5rem var(--pad) 5rem; }
+h1 { margin: 0; font-size: clamp(2rem, 4.4vw, 3.25rem); line-height: 1.05; }
+.lead { max-width: 58ch; margin: 1rem 0 2.5rem; }
+fieldset { min-width: 0; margin: 0; padding: 0 0 3rem; border: 0; }
+legend { padding: 0 0 .9rem; font-size: 1.5rem; font-weight: 600; letter-spacing: -.02em; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 1.25rem 1.5rem; }
+.grid + .grid, .rows + .grid { margin-top: 1.5rem; }
+label { display: flex; flex-direction: column; gap: .3rem; font-weight: 600; line-height: 1.35; }
+label small { font-size: .875rem; font-weight: 400; color: var(--muted); }
+label small code { overflow-wrap: anywhere; }
+label.check { display: grid; grid-template-columns: auto 1fr; column-gap: .65rem; align-items: center; min-height: 2.75rem; }
+label.check small { grid-column: 2; }
+input, select, textarea { width: 100%; margin-top: auto; min-height: 2.75rem; padding: .5rem .7rem; border: 1px solid var(--field-line); border-radius: .5rem; background: var(--bg); color: var(--fg); font: 400 1rem/1.4 "Instrument Sans", system-ui, sans-serif; }
+input[type=checkbox] { width: 1.35rem; height: 1.35rem; min-height: 0; margin: 0; accent-color: var(--cap); }
+textarea { min-height: 5.5rem; resize: vertical; }
+[aria-invalid=true] { border-color: var(--error-fg); outline: 1px solid var(--error-fg); }
+.row { margin-bottom: 1rem; padding: 1rem 1.25rem 1.5rem; background: var(--panel); border-radius: .75rem; }
+.row-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: .5rem; font-size: 1.125rem; font-weight: 600; }
+button:not(.button) { min-height: 2.75rem; padding: .5rem 1.1rem; border: 1px solid var(--field-line); border-radius: .625rem; background: var(--bg); color: var(--fg); font: 600 1rem/1.2 "Instrument Sans", system-ui, sans-serif; cursor: pointer; }
+button:not(.button):not(:disabled):hover { border-color: var(--link); color: var(--link); }
+button:disabled { opacity: .55; cursor: not-allowed; }
 #alert:empty, #budget:empty { display: none; }
-#alert { background: var(--error-bg); color: var(--error-fg); border-radius: 6px; padding: 0.6rem 1rem; margin: 1rem 0; }
-#budget { background: var(--warn-bg); color: var(--warn-fg); border-radius: 6px; padding: 0.6rem 1rem; margin: 1rem 0; }
-#alert ul, #budget ul { margin: 0.3rem 0 0; padding-left: 1.2rem; }
-[hidden] { display: none !important; }
+#alert, #budget { margin: 0 0 1.25rem; padding: 1rem 1.25rem; border-radius: .75rem; }
+#alert { background: var(--error-bg); color: var(--error-fg); }
+#budget { background: var(--warn-bg); color: var(--warn-fg); }
+#alert a { color: inherit; overflow-wrap: anywhere; }
+#alert ul, #budget ul { margin: .4rem 0 0; padding-left: 1.2rem; }
+#alert li a { display: inline-block; padding-block: .3rem; }
+.result { margin-top: 2.5rem; }
+#output { min-height: 24rem; font-family: var(--mono); font-size: .875rem; background: var(--panel); }
 </style>
 </head>
 <body>
-<h1>Tenant onboarding prompt builder</h1>
-<p class="lead">Fill in the form. Select Generate. Copy or download the prompt and give it to your coding agent. Read the <a href="README.md">tenant guide</a> for each field. The <a href="agent-prompt.md">agent prompt</a> holds the same fields.</p>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar">
+  <a class="brand" rel="home" href="../"><img src="../assets/noodle/noodle-pfp.png" alt="" width="40" height="40">vps cluster</a>
+  <nav class="bar-links" aria-label="Main">
+    <a href="./">Host your app</a>
+    <a href="../#runbooks">Runbooks</a>
+    <a href="../#reference">Reference</a>
+    <a href="../adr/">Decisions</a>
+    <a href="https://github.com/upayanmazumder/cluster">GitHub</a>
+  </nav>
+  <details class="bar-menu">
+    <summary>Menu</summary>
+    <nav class="pages" aria-label="Menu">
+      <ul>
+        <li><a href="./">Host your app</a></li>
+        <li><a href="../#runbooks">Runbooks</a></li>
+        <li><a href="../#reference">Reference</a></li>
+        <li><a href="../adr/">Decisions</a></li>
+        <li><a href="https://github.com/upayanmazumder/cluster">GitHub</a></li>
+      </ul>
+    </nav>
+  </details>
+</header>
+<main id="main" class="build">
+<h1>Build your setup prompt</h1>
+<p class="lead">Describe your app here, then give the prompt to your coding agent. Enter at least your GitHub username, the app name, the Git repository and the image. You can leave the rest as it is. The agent looks for missing values in your project and asks you for the others. The <a href="./">guide</a> explains every field.</p>
+
 
 <form id="intake" novalidate>
 <fieldset>
-  <legend>tenant</legend>
+  <legend>You</legend>
   <div class="grid">
-    <label>tenant.github <small>Your GitHub username. Never an email address.</small>
-      <input name="tenant.github" autocomplete="off"></label>
-    <label>tenant.display_name
+    <label>GitHub username <small>Never an email address. <code>tenant.github</code></small>
+      <input name="tenant.github" required autocomplete="off"></label>
+    <label>Your name <small><code>tenant.display_name</code></small>
       <input name="tenant.display_name" autocomplete="off"></label>
   </div>
 </fieldset>
 
 <fieldset>
-  <legend>app</legend>
+  <legend>Your app</legend>
   <div class="grid">
-    <label>app.name <small>kebab-case, 3 to 30 characters</small>
-      <input name="app.name" autocomplete="off"></label>
-    <label>app.summary <small>One sentence</small>
+    <label>App name <small>Lowercase words with hyphens, 3 to 30 characters. <code>app.name</code></small>
+      <input name="app.name" required autocomplete="off"></label>
+    <label>What it does <small>One sentence. <code>app.summary</code></small>
       <input name="app.summary" autocomplete="off"></label>
   </div>
 </fieldset>
 
 <fieldset>
-  <legend>source</legend>
+  <legend>Where the app comes from</legend>
   <div class="grid">
-    <label>source.shape
+    <label>How you deploy it <small><code>source.shape</code></small>
       <select name="source.shape">
-        <option value="helm-git" selected>helm-git</option>
-        <option value="helm-repo">helm-repo</option>
-        <option value="kustomize-git">kustomize-git</option>
-        <option value="cluster-kustomize">cluster-kustomize</option>
+        <option value="helm-git" selected>Helm chart in my Git repository</option>
+        <option value="helm-repo">Helm chart in a Helm repository</option>
+        <option value="kustomize-git">Plain manifests or Kustomize</option>
+        <option value="cluster-kustomize">I only have an image</option>
       </select></label>
-    <label data-show="repo">source.repo <small>https://github.com/&lt;owner&gt;/&lt;repo&gt;</small>
+    <label data-show="repo">Git repository <small>https://github.com/&lt;owner&gt;/&lt;repo&gt;. <code>source.repo</code></small>
       <input name="source.repo" autocomplete="off"></label>
-    <label>source.visibility
+    <label>Repository access <small><code>source.visibility</code></small>
       <select name="source.visibility">
-        <option value="public" selected>public</option>
-        <option value="private">private</option>
+        <option value="public" selected>Public</option>
+        <option value="private">Private, needs the owner</option>
       </select></label>
-    <label>source.revision <small>Branch, tag or commit SHA. helm-repo: the chart version.</small>
+    <label>Branch, tag or version <small>For a Helm repository, the chart version. <code>source.revision</code></small>
       <input name="source.revision" value="main" autocomplete="off"></label>
-    <label data-show="repo">source.path <small>Chart dir or Kustomize dir</small>
+    <label data-show="repo">Folder in the repository <small>The chart or Kustomize folder. <code>source.path</code></small>
       <input name="source.path" autocomplete="off"></label>
-    <label data-show="helm-repo">source.chart_repo <small>https:// Helm repository URL</small>
+    <label data-show="helm-repo">Helm repository <small>https:// Helm repository URL. <code>source.chart_repo</code></small>
       <input name="source.chart_repo" autocomplete="off"></label>
-    <label data-show="helm-repo">source.chart
+    <label data-show="helm-repo">Chart name <small><code>source.chart</code></small>
       <input name="source.chart" autocomplete="off"></label>
-    <label data-show="helm">source.release_name <small>Empty means app.name</small>
+    <label data-show="helm">Helm release name <small>Empty means the app name. <code>source.release_name</code></small>
       <input name="source.release_name" autocomplete="off"></label>
   </div>
 </fieldset>
 
 <fieldset>
-  <legend>images</legend>
-  <div id="images-rows"></div>
-  <button type="button" data-add="images">Add image</button>
+  <legend>Container images</legend>
+  <div id="images-rows" class="rows"></div>
+  <button type="button" data-add="images">Add another image</button>
 </fieldset>
 
 <fieldset>
-  <legend>exposure</legend>
-  <div id="routes-rows"></div>
-  <button type="button" data-add="routes">Add route</button>
-  <div class="grid" style="margin-top:0.8rem">
-    <label>exposure.cors_origins <small>One origin per line</small>
+  <legend>Public address</legend>
+  <div id="routes-rows" class="rows"></div>
+  <button type="button" data-add="routes">Add an address</button>
+  <div class="grid" style="margin-top:1.75rem">
+    <label>Allowed browser origins <small>One origin per line. <code>exposure.cors_origins</code></small>
       <textarea name="exposure.cors_origins"></textarea></label>
-    <label>exposure.client_ip_header <small>For example cf-connecting-ip</small>
+    <label>Visitor IP header <small>For example cf-connecting-ip. <code>exposure.client_ip_header</code></small>
       <input name="exposure.client_ip_header" autocomplete="off"></label>
   </div>
 </fieldset>
 
 <fieldset>
-  <legend>storage</legend>
+  <legend>Storage</legend>
   <div id="storage-rows"></div>
   <button type="button" data-add="storage">Add storage</button>
 </fieldset>
 
 <fieldset>
-  <legend>secrets</legend>
+  <legend>Secrets</legend>
   <div class="grid">
-    <label>secrets.mode
+    <label>Who encrypts the secrets <small><code>secrets.mode</code></small>
       <select name="secrets.mode">
-        <option value="none" selected>none</option>
-        <option value="owner-encrypted">owner-encrypted</option>
-        <option value="tenant-held">tenant-held</option>
+        <option value="none" selected>The app has no secrets</option>
+        <option value="owner-encrypted">The owner encrypts them</option>
+        <option value="tenant-held">I encrypt them with my key</option>
       </select></label>
-    <label>secrets.secret_name <small>Empty means &lt;app&gt;-secrets</small>
+    <label>Name of the Secret <small>Empty means &lt;app&gt;-secrets. <code>secrets.secret_name</code></small>
       <input name="secrets.secret_name" autocomplete="off"></label>
-    <label>secrets.keys <small>Key names only, one per line. Never values.</small>
+    <label>Secret keys <small>Key names only, one per line. Never values. <code>secrets.keys</code></small>
       <textarea name="secrets.keys"></textarea></label>
-    <label data-show="tenant-held">secrets.tenant_age_recipient <small>Your age1... public key</small>
+    <label data-show="tenant-held">Your age public key <small>Your age1... public key. <code>secrets.tenant_age_recipient</code></small>
       <input name="secrets.tenant_age_recipient" autocomplete="off"></label>
   </div>
 </fieldset>
 
 <fieldset>
-  <legend>config</legend>
-  <label>config <small>Non-secret values that name this cluster. One KEY=value per line.</small>
+  <legend>Settings</legend>
+  <label>Settings for this cluster <small>One KEY=value per line. Never a secret. <code>config</code></small>
     <textarea name="config"></textarea></label>
 </fieldset>
 
 <fieldset>
-  <legend>runtime</legend>
+  <legend>Size</legend>
   <div class="grid">
-    <label>runtime.replicas
+    <label>Copies of the app <small><code>runtime.replicas</code></small>
       <input name="runtime.replicas" type="number" min="0" value="1"></label>
-    <label>runtime.priority
+    <label>Priority <small><code>runtime.priority</code></small>
       <select name="runtime.priority">
-        <option value="low" selected>low</option>
-        <option value="default">default</option>
+        <option value="low" selected>Low</option>
+        <option value="default">Normal, needs approval</option>
       </select></label>
-    <label>runtime.requests.cpu
+    <label>CPU reserved <small><code>runtime.requests.cpu</code></small>
       <input name="runtime.requests.cpu" value="100m" autocomplete="off"></label>
-    <label>runtime.requests.memory
+    <label>Memory reserved <small><code>runtime.requests.memory</code></small>
       <input name="runtime.requests.memory" value="256Mi" autocomplete="off"></label>
-    <label>runtime.limits.cpu
+    <label>CPU maximum <small><code>runtime.limits.cpu</code></small>
       <input name="runtime.limits.cpu" value="500m" autocomplete="off"></label>
-    <label>runtime.limits.memory
+    <label>Memory maximum <small><code>runtime.limits.memory</code></small>
       <input name="runtime.limits.memory" value="512Mi" autocomplete="off"></label>
-    <label>runtime.extra_kinds <small>One kind per line, for example batch/CronJob</small>
+    <label>Extra Kubernetes kinds <small>One kind per line, for example batch/CronJob. <code>runtime.extra_kinds</code></small>
       <textarea name="runtime.extra_kinds"></textarea></label>
-    <label>runtime.budget_exception <small>The reason to exceed the budget</small>
+    <label>Reason for a larger size <small>The reason to exceed the budget. <code>runtime.budget_exception</code></small>
       <textarea name="runtime.budget_exception"></textarea></label>
   </div>
 </fieldset>
 </form>
 
-<div id="alert" role="alert"></div>
+<div id="alert" role="alert" tabindex="-1"></div>
 <div id="budget" role="status"></div>
 
 <div class="actions">
-  <button type="button" class="primary" id="generate">Generate</button>
-  <button type="button" id="copy">Copy</button>
-  <button type="button" id="download">Download</button>
+  <button type="button" class="button" id="generate">Build the prompt</button>
+  <button type="button" id="copy" disabled>Copy</button>
+  <button type="button" id="download" disabled>Download</button>
 </div>
 
-<label>Generated prompt
+<label class="result" id="result" hidden>Your prompt
   <textarea id="output" readonly></textarea></label>
 
 <template id="tpl-images">
   <div class="row" data-row="images">
     <div class="row-head"><span>Image</span><button type="button" data-remove>Remove</button></div>
     <div class="grid">
-      <label>images.alias <small>Lowercase letters and digits</small>
+      <label>Short name <small>Lowercase letters and digits. <code>images.alias</code></small>
         <input name="images.alias" value="app" autocomplete="off"></label>
-      <label>images.repository <small>ghcr.io/&lt;owner&gt;/&lt;image&gt;</small>
-        <input name="images.repository" autocomplete="off"></label>
-      <label>images.track <small>Tag that Noodle follows</small>
+      <label>Image <small>ghcr.io/&lt;owner&gt;/&lt;image&gt;. <code>images.repository</code></small>
+        <input name="images.repository" required autocomplete="off"></label>
+      <label>Tag to follow <small>Tag that Noodle follows. <code>images.track</code></small>
         <input name="images.track" value="main" autocomplete="off"></label>
-      <label>images.strategy
+      <label>Update rule <small><code>images.strategy</code></small>
         <select name="images.strategy">
-          <option value="digest" selected>digest</option>
-          <option value="semver">semver</option>
+          <option value="digest" selected>Every new image</option>
+          <option value="semver">New versions in a range</option>
         </select></label>
-      <label>images.semver_constraint <small>semver only, for example ^1.2</small>
+      <label>Version range <small>Only for versions in a range, for example ^1.2. <code>images.semver_constraint</code></small>
         <input name="images.semver_constraint" autocomplete="off"></label>
-      <label>images.visibility
+      <label>Image access <small><code>images.visibility</code></small>
         <select name="images.visibility">
-          <option value="public" selected>public</option>
-          <option value="private">private</option>
+          <option value="public" selected>Public</option>
+          <option value="private">Private, needs the owner</option>
         </select></label>
-      <label data-show="helm">images.helm_repository_key <small>For example server.image.repository</small>
+      <label data-show="helm">Chart value for the image <small>For example server.image.repository. <code>images.helm_repository_key</code></small>
         <input name="images.helm_repository_key" autocomplete="off"></label>
-      <label data-show="helm">images.helm_tag_key <small>For example server.image.tag</small>
+      <label data-show="helm">Chart value for the tag <small>For example server.image.tag. <code>images.helm_tag_key</code></small>
         <input name="images.helm_tag_key" autocomplete="off"></label>
-      <label class="check"><input type="checkbox" name="images.instant_webhook" checked> images.instant_webhook</label>
+      <label class="check"><input type="checkbox" name="images.instant_webhook" checked> Update at once with a GitHub webhook <small><code>images.instant_webhook</code></small></label>
     </div>
   </div>
 </template>
 
 <template id="tpl-routes">
   <div class="row" data-row="routes">
-    <div class="row-head"><span>Route</span><button type="button" data-remove>Remove</button></div>
+    <div class="row-head"><span>Address</span><button type="button" data-remove>Remove</button></div>
     <div class="grid">
-      <label>exposure.routes.host <small>&lt;label&gt;.upayan.dev, one label</small>
+      <label>Address <small>&lt;label&gt;.upayan.dev, one label. <code>exposure.routes.host</code></small>
         <input name="exposure.routes.host" autocomplete="off"></label>
-      <label>exposure.routes.service <small>Service name as rendered</small>
+      <label>Kubernetes Service <small>Service name as rendered. <code>exposure.routes.service</code></small>
         <input name="exposure.routes.service" autocomplete="off"></label>
-      <label>exposure.routes.port
+      <label>Port <small><code>exposure.routes.port</code></small>
         <input name="exposure.routes.port" type="number" min="0" value="0"></label>
-      <label class="check"><input type="checkbox" name="exposure.routes.websocket"> exposure.routes.websocket</label>
-      <label class="check"><input type="checkbox" name="exposure.routes.scale_to_zero"> exposure.routes.scale_to_zero</label>
-      <label class="check"><input type="checkbox" name="exposure.routes.login_protected"> exposure.routes.login_protected</label>
+      <label class="check"><input type="checkbox" name="exposure.routes.websocket"> Uses WebSockets <small><code>exposure.routes.websocket</code></small></label>
+      <label class="check"><input type="checkbox" name="exposure.routes.scale_to_zero"> Stop when idle. The first request is slow <small><code>exposure.routes.scale_to_zero</code></small></label>
+      <label class="check"><input type="checkbox" name="exposure.routes.login_protected"> Require a Cloudflare login <small><code>exposure.routes.login_protected</code></small></label>
     </div>
   </div>
 </template>
@@ -288,34 +257,34 @@ button.primary { background: var(--accent); color: #ffffff; border-color: var(--
   <div class="row" data-row="storage">
     <div class="row-head"><span>Storage</span><button type="button" data-remove>Remove</button></div>
     <div class="grid">
-      <label>storage.component <small>For example postgres</small>
+      <label>What it stores <small>For example postgres. <code>storage.component</code></small>
         <input name="storage.component" autocomplete="off"></label>
-      <label>storage.kind
+      <label>Keep the data <small><code>storage.kind</code></small>
         <select name="storage.kind">
-          <option value="retained" selected>retained</option>
-          <option value="scratch">scratch</option>
+          <option value="retained" selected>Yes, keep it</option>
+          <option value="scratch">No, delete it with the app</option>
         </select></label>
-      <label>storage.size
+      <label>Size <small><code>storage.size</code></small>
         <input name="storage.size" value="1Gi" autocomplete="off"></label>
-      <label>storage.claim_name <small>Exact PVC name that the source renders</small>
+      <label>Volume claim name <small>Exact PVC name that the source renders. <code>storage.claim_name</code></small>
         <input name="storage.claim_name" autocomplete="off"></label>
-      <label>storage.run_as_uid
+      <label>User ID that owns the data <small><code>storage.run_as_uid</code></small>
         <input name="storage.run_as_uid" type="number" min="0" value="0"></label>
-      <label>storage.run_as_gid
+      <label>Group ID that owns the data <small><code>storage.run_as_gid</code></small>
         <input name="storage.run_as_gid" type="number" min="0" value="0"></label>
-      <label>storage.backup
+      <label>Backup <small><code>storage.backup</code></small>
         <select name="storage.backup">
-          <option value="none" selected>none</option>
-          <option value="C">C</option>
-          <option value="A">A</option>
+          <option value="none" selected>No backup</option>
+          <option value="C">Daily</option>
+          <option value="A">Every 30 minutes, needs approval</option>
         </select></label>
-      <label>storage.engine
+      <label>Type of data <small><code>storage.engine</code></small>
         <select name="storage.engine">
-          <option value="file" selected>file</option>
-          <option value="postgres">postgres</option>
-          <option value="mongo">mongo</option>
+          <option value="file" selected>Files</option>
+          <option value="postgres">Postgres</option>
+          <option value="mongo">MongoDB</option>
         </select></label>
-      <label>storage.workload <small>postgres and mongo only</small>
+      <label>Workload name <small>Postgres and MongoDB only. <code>storage.workload</code></small>
         <input name="storage.workload" autocomplete="off"></label>
     </div>
   </div>
@@ -332,6 +301,8 @@ button.primary { background: var(--accent); color: #ffffff; border-color: var(--
   var alertBox = document.getElementById("alert");
   var budgetBox = document.getElementById("budget");
   var output = document.getElementById("output");
+  var copyButton = document.getElementById("copy");
+  var downloadButton = document.getElementById("download");
 
   // Field order and types of each section, in the order of the template intake block.
   var IMAGE_FIELDS = [
@@ -348,6 +319,7 @@ button.primary { background: var(--accent); color: #ffffff; border-color: var(--
     ["run_as_uid", "n"], ["run_as_gid", "n"], ["backup", "s"], ["engine", "s"],
     ["workload", "s"]
   ];
+  var ids = 0;
   var ROWS = { images: "images", routes: "exposure.routes", storage: "storage" };
 
   function field(name) {
@@ -448,15 +420,15 @@ button.primary { background: var(--accent); color: #ffffff; border-color: var(--
         if (kv[0] === "size") { storage += memMi(kv[1]); }
       });
     });
-    if (rc > 100) { warnings.push("CPU requests exceed 100m."); }
-    if (rm > 256) { warnings.push("Memory requests exceed 256Mi."); }
-    if (lc > 500) { warnings.push("CPU limits exceed 500m."); }
-    if (lm > 512) { warnings.push("Memory limits exceed 512Mi."); }
-    if (storage > 5120) { warnings.push("Storage exceeds 5Gi in total."); }
+    if (rc > 100) { warnings.push("Reserved CPU is above 100m."); }
+    if (rm > 256) { warnings.push("Reserved memory is above 256Mi."); }
+    if (lc > 500) { warnings.push("Maximum CPU is above 500m."); }
+    if (lm > 512) { warnings.push("Maximum memory is above 512Mi."); }
+    if (storage > 5120) { warnings.push("Storage is above 5Gi in total."); }
     budgetBox.textContent = "";
     if (warnings.length > 0 && val("runtime.budget_exception") === "") {
       var p = document.createElement("strong");
-      p.textContent = "Budget warning. Fill in runtime.budget_exception, or the owner may ask you to reduce the request.";
+      p.textContent = "This app is larger than the default size. Give a reason, or the owner may ask you to reduce it.";
       var ul = document.createElement("ul");
       warnings.forEach(function (w) {
         var li = document.createElement("li");
@@ -470,16 +442,20 @@ button.primary { background: var(--accent); color: #ffffff; border-color: var(--
 
   function validate() {
     var errors = [];
+    function fail(message, el) { errors.push({ message: message, el: el }); }
+    function inRow(kind, i, name) {
+      return document.querySelectorAll("#" + kind + "-rows .row")[i].querySelector("[name='" + name + "']");
+    }
     var s = shape();
-    if (val("tenant.github") === "") { errors.push("tenant.github is required."); }
+    if (val("tenant.github") === "") { fail("Enter your GitHub username.", field("tenant.github")); }
     if (!/^[a-z][a-z0-9-]{1,28}[a-z0-9]$/.test(val("app.name"))) {
-      errors.push("app.name must be kebab-case, 3 to 30 characters, and start with a letter.");
+      fail("App name: use 3 to 30 lowercase letters, digits and hyphens. Start with a letter.", field("app.name"));
     }
     if (s !== "cluster-kustomize") {
       var repo = val("source.repo");
       var needed = s === "helm-git" || s === "kustomize-git";
       if ((needed || repo !== "") && !/^https:\/\/github\.com\/[^/]+\/[^/]+$/.test(repo)) {
-        errors.push("source.repo must have the form https://github.com/<owner>/<repo>.");
+        fail("Git repository: use the form https://github.com/<owner>/<repo>.", field("source.repo"));
       }
     }
     var aliases = [];
@@ -488,30 +464,30 @@ button.primary { background: var(--accent); color: #ffffff; border-color: var(--
       var alias = item[0][1];
       var repository = item[1][1];
       if (!/^[a-z0-9]+$/.test(alias)) {
-        errors.push("Image " + n + ": alias must use only lowercase letters and digits.");
+        fail("Image " + n + ": the short name can have only lowercase letters and digits.", inRow("images", i, "images.alias"));
       } else if (aliases.indexOf(alias) !== -1) {
-        errors.push("Image " + n + ": alias " + alias + " is not unique.");
+        fail("Image " + n + ": another image already has the short name " + alias + ".", inRow("images", i, "images.alias"));
       }
       aliases.push(alias);
       if (!/^ghcr\.io\/[a-z0-9._-]+\/[a-z0-9._\/-]+$/.test(repository)) {
-        errors.push("Image " + n + ": repository must have the form ghcr.io/<owner>/<image>, in lowercase.");
+        fail("Image " + n + ": use the form ghcr.io/<owner>/<image>, in lowercase.", inRow("images", i, "images.repository"));
       }
     });
     rowValues("routes", ROUTE_FIELDS).forEach(function (item, i) {
       if (!/^[a-z0-9]([a-z0-9-]*[a-z0-9])?\.upayan\.dev$/.test(item[0][1])) {
-        errors.push("Route " + (i + 1) + ": host must be one label below upayan.dev, for example myapp.upayan.dev.");
+        fail("Address " + (i + 1) + ": use one name below upayan.dev, for example myapp.upayan.dev.", inRow("routes", i, "exposure.routes.host"));
       }
     });
     var mode = val("secrets.mode");
     if (mode === "tenant-held" && !/^age1[0-9a-z]{58}$/.test(val("secrets.tenant_age_recipient"))) {
-      errors.push("secrets.tenant_age_recipient must be an age1... public key of 62 characters.");
+      fail("Your age public key: it starts with age1 and has 62 characters.", field("secrets.tenant_age_recipient"));
     }
     if (mode !== "none" && lines("secrets.keys").length === 0) {
-      errors.push("secrets.keys must list at least one key name when secrets.mode is not none.");
+      fail("Secret keys: enter at least one key name.", field("secrets.keys"));
     }
     lines("config").forEach(function (line, i) {
       if (line.indexOf("=") < 1) {
-        errors.push("config line " + (i + 1) + " must have the form KEY=value.");
+        fail("Settings, line " + (i + 1) + ": use the form KEY=value.", field("config"));
       }
     });
     return errors;
@@ -519,17 +495,28 @@ button.primary { background: var(--accent); color: #ffffff; border-color: var(--
 
   function showErrors(errors) {
     alertBox.textContent = "";
+    form.querySelectorAll("[aria-invalid]").forEach(function (el) { el.removeAttribute("aria-invalid"); });
     if (errors.length === 0) { return; }
     var p = document.createElement("strong");
-    p.textContent = "Fix these fields before you generate the prompt.";
+    p.textContent = "Fix these fields, then build the prompt again.";
     var ul = document.createElement("ul");
     errors.forEach(function (e) {
       var li = document.createElement("li");
-      li.textContent = e;
+      var a = document.createElement("a");
+      e.el.setAttribute("aria-invalid", "true");
+      if (!e.el.id) { e.el.id = "field-" + (++ids); }
+      a.href = "#" + e.el.id;
+      a.textContent = e.message;
+      a.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        e.el.focus();
+      });
+      li.appendChild(a);
       ul.appendChild(li);
     });
     alertBox.appendChild(p);
     alertBox.appendChild(ul);
+    alertBox.focus();
   }
 
   // YAML emitter for the fixed intake structure only.
@@ -700,6 +687,10 @@ button.primary { background: var(--accent); color: #ffffff; border-color: var(--
           return false;
         }
         output.value = prompt.slice(0, b) + emitIntake() + prompt.slice(e + END.length);
+        copyButton.disabled = false;
+        downloadButton.disabled = false;
+        document.getElementById("result").hidden = false;
+        output.scrollIntoView({ block: "center" });
         return true;
       });
     }).catch(function (err) {
@@ -710,12 +701,17 @@ button.primary { background: var(--accent); color: #ffffff; border-color: var(--
 
   document.getElementById("generate").addEventListener("click", generate);
 
-  document.getElementById("copy").addEventListener("click", function () {
-    if (output.value !== "") { navigator.clipboard.writeText(output.value); }
+  copyButton.addEventListener("click", function () {
+    navigator.clipboard.writeText(output.value).then(function () {
+      copyButton.textContent = "Copied";
+    }, function () {
+      copyButton.textContent = "Copy failed";
+    }).then(function () {
+      setTimeout(function () { copyButton.textContent = "Copy"; }, 2000);
+    });
   });
 
-  document.getElementById("download").addEventListener("click", function () {
-    if (output.value === "") { return; }
+  downloadButton.addEventListener("click", function () {
     var blob = new Blob([output.value], { type: "text/markdown" });
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -750,5 +746,6 @@ button.primary { background: var(--accent); color: #ffffff; border-color: var(--
   window.builder = { generate: generate, addRow: addRow, validate: validate };
 })();
 </script>
+</main>
 </body>
 </html>
