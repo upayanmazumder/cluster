@@ -1,0 +1,37 @@
+---
+// GitHub Pages shows this page for every address of the site that does not exist.
+import Button from "../components/Button.astro";
+import Noodle from "../components/Noodle.astro";
+import Base from "../layouts/Base.astro";
+import { getDocs } from "../lib/docs";
+
+const title = "This page does not exist";
+const docs = (await getDocs()).map(({ href, label }) => ({ href, label }));
+---
+
+<Base title={title} description="The docs have no page at this address. Open the documentation index to find the right one." noindex>
+<main id="main" class="home">
+<section class="lost lost-page">
+  <Noodle pose="checking" alt="Noodle searches on a laptop" />
+  <div>
+    <h1>{title}</h1>
+    <p id="near" hidden>Did you mean <a></a>?</p>
+    <p class="actions"><Button href="/README.html" label="See all pages" /> <Button href="/" label="Go to the home page" kind="text" /></p>
+  </div>
+</section>
+</main>
+</Base>
+
+<script is:inline define:vars={{ docs }}>
+  // The name of the page, for /runbooks/rotate-secrets/, /rotate-secrets.md and /storage/ too.
+  const name = (path) => path.toLowerCase().replace(/(\/|\.html|\.md)+$/, "").split("/").pop();
+  const asked = name(location.pathname);
+  const doc = asked && docs.find(({ href }) => name(href) === asked);
+  if (doc) {
+    const near = document.getElementById("near");
+    const link = near.querySelector("a");
+    link.href = doc.href;
+    link.textContent = doc.label;
+    near.hidden = false;
+  }
+</script>

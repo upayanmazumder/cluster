@@ -23,7 +23,7 @@ The `overrides` in `package.json` replace old packages below `svgo` that have se
 
 | Path | Content |
 |---|---|
-| `src/pages/` | The home page, the prompt builder, the page for names without an app (`unavailable.astro`), the sitemap, and the routes for the Markdown files |
+| `src/pages/` | The home page, the prompt builder, the page for unused subdomains (`unavailable.astro`), the page for wrong addresses in the docs (`404.astro`), the sitemap, and the routes for the Markdown files |
 | `src/layouts/` | `Base.astro` for every page, and `Doc.astro` for the documentation pages |
 | `src/components/` | One component for each shared part. The form controls are in `controls/` |
 | `src/data/pages.ts` | The search and link-preview text of each Markdown file |
