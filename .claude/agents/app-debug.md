@@ -53,10 +53,10 @@ kubectl get deployment -n <namespace> <name> -o yaml
 | `CrashLoopBackOff` | `kubectl logs --previous` | Fix env/config in `secret.yaml` or `deployments.yaml` |
 | `OutOfSync` on Job | Job is immutable | Convert to sync hook (`argocd.argoproj.io/hook: PreSync`) |
 | `OutOfSync` on replicas | KEDA owns replicas | Add `ignoreDifferences` on `/spec/replicas` |
-| App `Missing` | Folder deleted, app still generated | `argocd app delete <name>` or restore the folder |
+| App `Missing` | Folder deleted, Application still present | `argocd app delete <name>` or restore the folder |
 | Ingress 404 | DNS missing or TLS issue | Add Cloudflare A record; verify `wildcard-upayan-dev-tls` Ready |
 | Secret missing | Not committed to git | Add `secret.yaml` to the app folder |
-| App not generated | No element in the `apps` list generator | Add a list element to `k8s/argocd/applicationsets/apps.yaml` (apps are not auto-discovered) |
+| App not present | No Application file | Add `k8s/argocd/applications/apps/<app>.yaml` (apps are not auto-discovered) |
 
 ## Output format
 

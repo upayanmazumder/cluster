@@ -1,3 +1,0 @@
-kustomize:
-  images:
-  - ghcr.io/upayanmazumder/devjourney/learning-react=ghcr.io/upayanmazumder/devjourney/learning-react:latest@sha256:644111d4826399ede1b0d9db7ff976561e99dc378d86f9b5746d67e2be01e381

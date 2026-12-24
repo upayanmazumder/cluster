@@ -59,9 +59,9 @@ kubectl exec -it -n <namespace> deployment/<name> -- sh
 |---|---|---|
 | `OutOfSync` on Job | Jobs are immutable; re-apply fails | Convert to sync hook: `argocd.argoproj.io/hook: PreSync` + `BeforeHookCreation` |
 | `OutOfSync` on replicas | KEDA owns `spec.replicas` | Add `ignoreDifferences` on `/spec/replicas` |
-| App `Missing` | Folder deleted; `apps` list element still present | Remove the list element from `k8s/argocd/applicationsets/apps.yaml`, or restore folder |
+| App `Missing` | Folder deleted; Application still present | Remove `k8s/argocd/applications/apps/<app>.yaml`, or restore the folder |
 | `ImagePullBackOff` | Wrong image or missing pull secret | Fix image path; add `imagePullSecret` to manifest |
-| New app not appearing | No element in the `apps` list generator (apps are not auto-discovered), or namespace not in `projects/apps.yaml` | Add the list element + project namespace (`.claude/skills/app-onboarding/SKILL.md` §6–§7) |
+| New app not appearing | No file in `k8s/argocd/applications/apps/` (apps are not auto-discovered), or namespace not in `projects/apps.yaml` | Add the Application + project namespace (`.claude/skills/app-onboarding/SKILL.md` §6–§7) |
 | Ingress 404 / no TLS | Host not in DNS or Traefik default cert missing | Add Cloudflare A record; check `wildcard-upayan-dev-tls` Ready |
 | `CrashLoopBackOff` | Bad env/config | `kubectl logs --previous`; fix in git |
 | Stuck Terminating ns | Finalizers not released | Patch out finalizers (see below) |
@@ -79,13 +79,6 @@ kubectl get namespace <ns> -o json \
 ```bash
 argocd app set <app> --sync-policy none
 argocd app set <app> --sync-policy automated --self-heal --auto-prune
-```
-
-## ApplicationSet debugging
-
-```bash
-kubectl get applicationsets -n argocd
-kubectl describe applicationset apps -n argocd
 ```
 
 ## Image Updater

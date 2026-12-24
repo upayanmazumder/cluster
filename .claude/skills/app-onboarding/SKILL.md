@@ -7,15 +7,14 @@ description: Step-by-step guide for adding a new application to the cluster, wit
 
 This skill covers owner apps in this repo. Tenant apps follow [`docs/onboarding/README.md`](../../../docs/onboarding/README.md) and [`docs/runbooks/onboard-tenant.md`](../../../docs/runbooks/onboard-tenant.md). Every app needs an `applicationRefs` entry in `k8s/platform/argocd-image-updater/image-updater.yaml`. Noodle never updates an app that is not listed there.
 
-Apps are **not** auto-discovered: the `apps` ApplicationSet uses a list generator, so a new
-folder does nothing until you add a list element for it (step 6) and its namespace to the
+Apps are **not** auto-discovered. A new folder does nothing until you add an Application for it (step 6) and its namespace to the
 `apps` AppProject (step 7).
 
 ## 1. Create folder
 
 Folder: `k8s/apps/<app-name>/` (flat — there are no region subfolders).
 
-ArgoCD app name will be `<app-name>` (the list element's `name`), namespace = `<app-name>`.
+ArgoCD app name will be `<app-name>` , namespace = `<app-name>`.
 
 ## 2. Required files
 
@@ -137,9 +136,10 @@ images:
 
 ## 4. Reference templates (copy from these)
 
-- Single-service: `k8s/apps/learning-docker/`
+- Single-service without an Ingress: `k8s/apps/mochi/`
+- With KEDA scale-to-zero: no app in this repo has this shape now. Use the retired app `learning-react` at commit `28fccb3`: [`k8s/apps/learning-react/`](https://github.com/upayanmazumder/cluster/tree/28fccb3/k8s/apps/learning-react). The shared KEDA route Ingress is at the same commit: [`keda-add-ons-http-routes/`](https://github.com/upayanmazumder/cluster/tree/28fccb3/k8s/platform/keda-add-ons-http-routes)
 - Multi-service (fe+be): no app in this repo has this shape now. Use the retired app `batch-autopsy` at commit `fb868cc`: [`k8s/apps/batch-autopsy/`](https://github.com/upayanmazumder/cluster/tree/fb868cc/k8s/apps/batch-autopsy)
-- With PVC: `k8s/apps/smart-home-system-api/`
+- With PVC: `k8s/apps/memory-book-backend/`
 
 ## 5. DNS
 
@@ -150,27 +150,20 @@ Type: A  Name: <hostname>  Content: 138.201.157.147  Proxy: ON
 
 TLS is automatic — Traefik presents the `*.upayan.dev` wildcard cert for all routes.
 
-## 6. Add a list element to the `apps` ApplicationSet
+## 6. Add an Application
 
-Append to `spec.generators[0].list.elements` in `k8s/argocd/applicationsets/apps.yaml`:
+Copy `k8s/argocd/applications/apps/memory-book-backend.yaml` to
+`k8s/argocd/applications/apps/<app-name>.yaml`. Then change these fields:
 
-```yaml
-- name: <app-name>                                   # Application name = folder = namespace
-  imageList: 'app=ghcr.io/<owner>/<image>:latest'    # argocd-image-updater image-list
-  alias0: app                                        # the alias used in imageList
-  kustomize0: ghcr.io/<owner>/<image>                # = images[].name in kustomization.yaml
-```
+- `metadata.name`, `spec.source.path` and `spec.destination.namespace`: use `<app-name>`.
+- `image-list`: `<alias>=ghcr.io/<owner>/<image>:latest`.
+- `<alias>.update-strategy: digest` and `<alias>.kustomize.image-name`. The image name must equal
+  `images[].name` in `kustomization.yaml`.
+- With KEDA, add an `ignoreDifferences` entry on `/spec/replicas` for the Deployment.
 
-The template turns each element into an Application carrying the image-updater annotations
-inline (`image-list`, `<alias0>.update-strategy: digest`, `<alias0>.kustomize.image-name`,
-git write-back to `main`). `kustomize0` must equal the `images[].name` in `kustomization.yaml`
-(the repo part of `imageList`, without the tag). This replaces the old per-app
-`.argocd/image-updater.yaml` files, which were never read and have been removed.
+For two or more images, copy `adhigrahan-radar.yaml` from the same directory.
 
-Each element carries exactly **one** image. An app with two or more images (e.g.
-`adhigrahan-radar`, `recruitment-2026-dev`) or a Helm/multi-source app does not fit the list
-template: give it an explicit `Application` in `k8s/argocd/applications/apps/` instead (copy
-`k8s/argocd/applications/apps/adhigrahan-radar.yaml` for two Kustomize images) and skip this step.
+Add the app to `spec.applicationRefs` in `k8s/platform/argocd-image-updater/image-updater.yaml`.
 
 ## 7. Add the namespace to the AppProject (required since S11)
 
@@ -185,7 +178,7 @@ k8s/argocd/projects/apps.yaml
       namespace: <app-name>
 ```
 
-(`<app-name>` is the folder name, which is also the namespace the ApplicationSet
+(`<app-name>` is the folder name, which is also the namespace the Application
 targets.) This is deliberate: it is the review gate for where a workload may land.
 No change is needed for `platform`/`default` unless you are adding platform
 infrastructure.
@@ -193,7 +186,7 @@ infrastructure.
 ## 8. Commit and push
 
 ```bash
-git add k8s/apps/<app-name>/ k8s/argocd/applicationsets/apps.yaml k8s/argocd/projects/apps.yaml
+git add k8s/apps/<app-name>/ k8s/argocd/applications/apps/<app-name>.yaml k8s/argocd/projects/apps.yaml k8s/platform/argocd-image-updater/image-updater.yaml
 git commit -m "feat: add <app-name>"
 git push origin main
 ```

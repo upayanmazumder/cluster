@@ -69,7 +69,6 @@ k8s/
   argocd/
     projects/                   AppProjects with allowed source repositories
     applications/               Explicit Application manifests
-    applicationsets/            ApplicationSet list generator for apps
   apps/                         Workload manifests (folder = namespace = app name)
   platform/                     argocd, argocd-image-updater, keda, traefik
   monitoring/                   Prometheus, Grafana, Loki, Promtail
@@ -84,7 +83,6 @@ terraform/                      Hetzner and Cloudflare infrastructure
 
 | Item | Status | Cause and resolution |
 |---|---|---|
-| `smart-home-system-api` | Fragile | Persistent volume points to a deleted volume. Volume fails to attach on scale from zero. |
 | `adhigrahan-radar` | Replaced `meghmitra` | Adhigrahan Radar replaced the legacy PostGIS Meghmitra deployment. |
 | ArgoCD sync delay | Operational | ArgoCD can report Synced at an older revision. Run hard refresh annotation to force update. |
 | Retired workloads | Removed 2026-10-23 and 2026-10-27 | `bandit`, `bitvault`, `kirro`, `rankstack`, `upayan-v5`, vcap v2 (dev and staging), and vcap v1 workloads are gone. vcap v1 was removed on 2026-10-27. Namespaces, Secrets, and PVCs remain for data recovery. Do not archive their GitHub repositories. |

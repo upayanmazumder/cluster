@@ -38,8 +38,9 @@ Treat them as newer than your training.
   - k8s/apps/krikbuzz/values/krikbuzz.yaml
   - k8s/apps/krikbuzz/values/images.yaml
   - k8s/argocd/applications/apps/adhigrahan-radar.yaml
-  - k8s/apps/learning-react/ (each file)
-  - k8s/argocd/applicationsets/apps.yaml
+  - k8s/apps/mochi/ (each file)
+  - k8s/argocd/applications/apps/memory-book-backend.yaml
+  - for scale to zero, the retired example at https://github.com/upayanmazumder/cluster/tree/28fccb3/k8s/apps/learning-react
   - k8s/platform/argocd-image-updater/image-updater.yaml
   - scripts/helm-template-all.sh
 

@@ -161,10 +161,10 @@ recoverable content. Do not delete the PVC or the PV. The binding records the co
 and a future restoration may write data to the path. No backup target exists for it because there
 is no data to read.
 
-### `smart-home-system-api` is out of this inventory
+### `smart-home-system-api` leftover
 
-KEDA scales the deployment to zero. It has a PVC in both its own namespace and `default`.
-This predates the retirement. Leave it alone unless a separate task takes it.
+Upayan removed this app on 2026-12-24. The PVC `default/smart-home-system-pvc` (1Gi, `local-path`)
+is a leftover from before the app had its own namespace. Do not delete it without his approval.
 
 ## Historical notes
 

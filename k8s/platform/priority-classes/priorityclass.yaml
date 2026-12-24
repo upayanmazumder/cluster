@@ -5,9 +5,9 @@ metadata:
 value: -1
 globalDefault: false
 description: >-
-  Low-importance apps (D-3, 2026-09-28): cas-api, dj-html-nodejs-web,
-  learning-docker/qwik/react, meghmitra's stateless tiers (api + web — NOT its postgres, which backs
-  them, holds class A data and must not be preempted), mochi, smart-home-system-api.
+  Low-importance apps (D-3, 2026-09-28):
+  meghmitra's stateless tiers (api + web — NOT its postgres, which backs
+  them, holds class A data and must not be preempted), mochi.
   Scheduled below the implicit default (0) so the scheduler and kubelet node-pressure eviction reclaim
   these first, ahead of the always-on set (argocd, monitoring, vcap).
   Rewritten 2026-09-28: the previous text began mid-list with a stray ")" and still listed cheatsheet,
