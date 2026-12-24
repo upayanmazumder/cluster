@@ -1,0 +1,9 @@
+{%- comment -%} Links to every page of one group. Input: group (onboarding, runbooks, adr or reference). The files in docs/ give the list, so a new page appears without an edit here. {%- endcomment -%}
+{%- assign docs = site.pages | where_exp: "p", "p.path contains '.md'" | sort: "path" -%}
+{%- for p in docs -%}
+  {%- assign group = "reference" -%}
+  {%- if p.path contains "/" -%}{%- assign group = p.path | split: "/" | first -%}{%- endif -%}
+  {%- if group == include.group -%}{%- unless p.path contains "README" %}
+  <li>{% include page-link.html page=p %}</li>
+  {%- endunless -%}{%- endif -%}
+{%- endfor %}

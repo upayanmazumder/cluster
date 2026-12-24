@@ -1,8 +1,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+{% comment %} Titles, descriptions, canonical URLs and the preview image come from _config.yml through this one tag. {% endcomment %}
 {% seo %}
 <meta name="theme-color" content="#2c51cf">
 <link rel="icon" type="image/png" href="{{ '/assets/noodle/noodle-pfp.png' | relative_url }}">
+<link rel="apple-touch-icon" href="{{ '/assets/noodle/noodle-pfp.png' | relative_url }}">
 <link rel="preload" href="{{ '/assets/fonts/instrument-sans.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{{ '/assets/site.css' | relative_url }}?v={{ site.github.build_revision }}">
-<script src="{{ '/assets/js/site.js' | relative_url }}?v={{ site.github.build_revision }}" defer></script>
+{%- assign scripts = page.scripts | default: layout.scripts %}
+{%- for script in scripts %}
+<script src="{{ script | relative_url }}?v={{ site.github.build_revision }}" defer></script>
+{%- endfor %}

@@ -25,15 +25,168 @@
 # Jekyll 3.10, whose `Convertible#render_with_liquid?` decides by *content* — Liquid runs if the
 # file contains `{{` or `{%` — and ignores `render_with_liquid: false`, in front matter or in
 # `defaults` (both verified against the image the workflow builds with). No doc here contains
-# either sequence, so the build is clean. Only `index.html`, `_layouts/` and `_includes/` use Liquid on
-# purpose. A future doc that quotes Jinja must wrap the excerpt in
+# either sequence, so the build is clean. Only `index.html`, `onboarding/builder.html`, `_layouts/`
+# and `_includes/` use Liquid on purpose. A future doc that quotes Jinja must wrap the excerpt in
 # `{% raw %}` … `{% endraw %}`; escaping or rewriting the Ansible and YAML it quotes is never the
 # fix.
 
 title: vps cluster docs
-description: Living operational documentation for the vps k3s cluster (Hetzner DE).
+description: Guides and runbooks for the vps k3s cluster. Host your app on it, or look up how it runs.
+url: https://cluster.upayan.dev
+baseurl: ""
+locale: en_US
+contact: mail@upayan.dev
 
-# `index.html` is the home page. Jekyll then skips the root README, because it treats a README only as
-# an index. This entry renders it as `README.html`, the documentation index.
+plugins:
+  - jekyll-sitemap
+
+# `index.html` is the home page. The README files are pages with the addresses below, so the plugin that
+# turns a README into an index is off.
 include:
-  - /README.md
+  - README.md
+readme_index:
+  enabled: false
+
+# Search and link-preview text for each page. It is here and not in the Markdown files, because GitHub
+# shows front matter as a table. A new page needs one entry. Without it, the page uses the site
+# description. The `seo` tag in _includes/head.html prints these values.
+defaults:
+  - scope: {path: ""}
+    values:
+      image:
+        path: /assets/social-card.png
+        width: 1200
+        height: 630
+        alt: "Noodle, a round dough character in a blue cap, beside the words: Push your image. Noodle deploys it."
+  - scope: {path: "index.html"}
+    values:
+      title: Host apps on the vps cluster
+      description: "Put your app on a k3s server in Germany, at your own upayan.dev address. Build the setup prompt, read the guide, or open a runbook."
+  - scope: {path: "README.md"}
+    values:
+      title: Documentation index
+      description: "Index of every page about the vps cluster: architecture, storage, backups, networking, runbooks and tenant onboarding."
+  - scope: {path: "onboarding/README.md"}
+    values:
+      permalink: /onboarding/
+      description: "How to host your app on the vps cluster: what you get, the rules, every option, the size limits and the pull request to open."
+  - scope: {path: "onboarding/builder.html"}
+    values:
+      title: Build your setup prompt
+      description: "Fill in one form about your app and get a prompt. Your coding agent uses it to prepare your project and open the pull request."
+  - scope: {path: "onboarding/agent-prompt.md"}
+    values:
+      description: "The full prompt that a coding agent follows to put your app on the vps cluster, with the intake form to fill in."
+  - scope: {path: "architecture.md"}
+    values:
+      description: "How the vps cluster is built: Cloudflare, the Hetzner server, k3s, Argo CD, storage and backups, and what is still planned."
+  - scope: {path: "backups.md"}
+    values:
+      description: "What the vps cluster backs up, how often, where the copies are, and how the restore drill checks them."
+  - scope: {path: "certificates.md"}
+    values:
+      description: "How TLS works on the vps cluster: the Cloudflare Origin CA wildcard, the k3s certificate, and how to rotate them."
+  - scope: {path: "disaster-recovery.md"}
+    values:
+      description: "What can fail on the vps cluster, how much data each failure can lose, and the way to recover from it."
+  - scope: {path: "inventory.md"}
+    values:
+      description: "Reference sheet for the vps server: hardware, IP address, volumes, versions and Cloudflare settings."
+  - scope: {path: "maintenance.md"}
+    values:
+      description: "Routine work on the vps cluster: patching, disk space, certificates and who owns which part."
+  - scope: {path: "monitoring.md"}
+    values:
+      description: "Prometheus, Grafana, Loki and Alertmanager on the vps cluster: dashboards, alert rules and access."
+  - scope: {path: "networking.md"}
+    values:
+      description: "How traffic reaches the vps cluster: firewall, Tailscale, Cloudflare, ingress routes and network policies."
+  - scope: {path: "ports.md"}
+    values:
+      description: "Every port that the vps server opens, what uses it and who can reach it."
+  - scope: {path: "secrets.md"}
+    values:
+      description: "How the vps cluster encrypts secrets with SOPS and age, where each Secret is, and which exist only on the server."
+  - scope: {path: "storage.md"}
+    values:
+      description: "Every dataset on the vps cluster: its volume, size, reclaim policy and backup."
+  - scope: {path: "upgrade-policy.md"}
+    values:
+      description: "When and how the vps cluster upgrades the operating system, k3s, Argo CD, Helm charts and images."
+  - scope: {path: "adr/README.md"}
+    values:
+      permalink: /adr/
+      description: "Why the vps cluster is built this way: every decision, its status and the options that were rejected."
+  - scope: {path: "adr/0001-gitops-argocd.md"}
+    values:
+      description: "Why Argo CD deploys everything on the vps cluster from one Git repository, with the app-of-apps pattern."
+  - scope: {path: "adr/0002-sops-age-ksops.md"}
+    values:
+      description: "Why secrets are in Git, encrypted with SOPS and age, and how Argo CD decrypts them with ksops."
+  - scope: {path: "adr/0003-tenant-model.md"}
+    values:
+      description: "How the first tenant shares the vps cluster, and which repository owns which part of the deployment."
+  - scope: {path: "adr/0004-origin-ca-tlsstore.md"}
+    values:
+      description: "Why one Cloudflare Origin CA certificate in a Traefik TLSStore serves every host, without cert-manager."
+  - scope: {path: "adr/0005-static-pv-srv-data.md"}
+    values:
+      description: "Why important data has its own disk at /srv/data and static volumes that Kubernetes never deletes."
+  - scope: {path: "adr/0006-host-restic-backups.md"}
+    values:
+      description: "Why restic runs on the server itself and not as a job in the cluster."
+  - scope: {path: "adr/0007-keda-scale-to-zero.md"}
+    values:
+      description: "Why quiet apps stop when nobody uses them, and how KEDA starts them on the first request."
+  - scope: {path: "adr/0008-traefik-k3s-bundled.md"}
+    values:
+      description: "Why the cluster keeps the Traefik that comes with k3s, and how it is configured."
+  - scope: {path: "adr/0009-vcap-postgres-public-ports.md"}
+    values:
+      description: "The decision about public access to the VCAP Postgres databases, with the controls that it required."
+  - scope: {path: "adr/0010-gitorgasm-image-signatures.md"}
+    values:
+      description: "How the cluster checks that gitorgasm images come from the correct build, with a Sigstore controller."
+  - scope: {path: "adr/0011-tenant-onboarding-contract.md"}
+    values:
+      description: "The agreement for hosted apps: what is in your repository, what is in the cluster repository, and who does what."
+  - scope: {path: "runbooks/add-port.md"}
+    values:
+      description: "Steps to open a new public port on the vps cluster: registry, firewall, Traefik and checks."
+  - scope: {path: "runbooks/ingest-corpus.md"}
+    values:
+      description: "What the deleted job for the ICAR-CRIDA contingency plans did, and how to load the documents again."
+  - scope: {path: "runbooks/onboard-tenant.md"}
+    values:
+      description: "Steps to review, merge and finish a pull request that adds a hosted app to the vps cluster."
+  - scope: {path: "runbooks/recover-k3s.md"}
+    values:
+      description: "Steps to restore the k3s control plane from an etcd snapshot when the server itself still works."
+  - scope: {path: "runbooks/recover-vm.md"}
+    values:
+      description: "Steps to rebuild the vps cluster on a new Hetzner server after the old one is lost."
+  - scope: {path: "runbooks/restore-minio.md"}
+    values:
+      description: "Steps to get files back from the retired MinIO storage of vcap-dev, vcap-staging and bitvault."
+  - scope: {path: "runbooks/restore-mongo.md"}
+    values:
+      description: "Steps to get the retired rankstack MongoDB data back from a backup."
+  - scope: {path: "runbooks/restore-postgres.md"}
+    values:
+      description: "Steps to restore a Postgres database from a dump or from a copy of its data directory."
+  - scope: {path: "runbooks/rotate-certificates.md"}
+    values:
+      description: "Steps to replace the wildcard certificate of upayan.dev or the k3s certificate."
+  - scope: {path: "runbooks/rotate-secrets.md"}
+    values:
+      description: "Steps to replace each kind of secret on the vps cluster, and to check that the old one is dead."
+  - scope: {path: "runbooks/vcap-postgres-access.md"}
+    values:
+      description: "Notice: outside access to the VCAP v2 Postgres databases ended on 2026-10-23."
+  - scope: {path: "runbooks/vcap-v1-postgres-access.md"}
+    values:
+      description: "Notice: outside access to the VCAP v1 Postgres database ended on 2026-10-27."
+  - scope: {path: "assets/noodle/README.md"}
+    values:
+      permalink: /assets/noodle/
+      description: "The ten poses of Noodle, the deploy bot of the vps cluster, and when to use each one."

@@ -60,6 +60,7 @@
     pre.tabIndex = 0;
     var button = document.createElement("button");
     button.type = "button";
+    button.className = "button button-quiet button-small";
     button.textContent = "Copy";
     button.addEventListener("click", function () {
       navigator.clipboard.writeText(text).then(function () {

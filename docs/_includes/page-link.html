@@ -6,4 +6,5 @@
   {%- assign label = number | append: " " | append: rest -%}
 {%- endif -%}
 {%- assign initial = label | slice: 0 | upcase -%}
-<a href="{{ include.page.url | relative_url }}"{% if include.page.url == page.url %} aria-current="page"{% endif %}>{{ initial }}{{ label | slice: 1, 200 }}</a>
+{%- assign label = label | slice: 1, 200 | prepend: initial -%}
+{%- include nav-link.html href=include.page.url label=label -%}
