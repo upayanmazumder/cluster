@@ -44,7 +44,7 @@ facts were checked on 2026-10-23 with `ssh` and `kubectl` read commands.
 
 | Field | Value |
 |---|---|
-| Zone | `upayan.dev` (every record orange-clouded/proxied) |
+| Zone | `upayan.dev`. The names of cluster apps are proxied. `cluster.upayan.dev` (this site, on GitHub Pages) is DNS only, because GitHub issues its certificate |
 | SSL mode | Full (strict), already set, owner-confirmed |
 | Out of scope | `codechefvit.com` zone (someone else's) |
 | Target-managed by | Terraform, only if the import plan is zero-diff (S2) |

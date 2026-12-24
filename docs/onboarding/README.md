@@ -2,9 +2,9 @@
 
 This guide is for a tenant and the tenant's coding agent. A tenant is a user who hosts an app on this cluster but does not own the cluster.
 
-You do most of the work yourself. Your agent prepares your project and opens one onboarding PR against this repo. The owner reviews the PR, merges it and runs the host steps.
+You do most of the work yourself. Your agent prepares your project and opens one onboarding PR against this repo. Upayan runs this cluster. He reviews the PR, merges it and runs the host steps. If you have a question, ask [Upayan](mailto:mail@upayan.dev).
 
-The contract behind this guide is [ADR 0011](../adr/0011-tenant-onboarding-contract.md). The owner steps are in the [owner runbook](../runbooks/onboard-tenant.md).
+The contract behind this guide is [ADR 0011](../adr/0011-tenant-onboarding-contract.md). Upayan's steps are in the [onboarding runbook](../runbooks/onboard-tenant.md).
 
 To start now, open the [prompt builder](builder.html) or read the [agent prompt](agent-prompt.md).
 
@@ -38,7 +38,7 @@ Nothing ever writes to your repo.
 
 ## 3. The contract
 
-| Your repo | The cluster repo | The owner only |
+| Your repo | The cluster repo | Upayan only |
 |---|---|---|
 | The Helm chart or Kustomize directory | The two AppProjects `<app>-base` and `<app>` | Host data directories |
 | The Dockerfile and the CI that publishes images | The base Application `<app>-secrets` | Backup registration |
@@ -80,21 +80,21 @@ OCI chart repos are not supported. The CI render uses `helm template --repo`, wh
 
 ### `tenant`
 
-| Field | Choices | Default | Effect | Owner action needed |
+| Field | Choices | Default | Effect | Needs Upayan |
 |---|---|---|---|---|
 | `github` | your GitHub username | none, required | Names you in the PR and the changelog Actor | No |
 | `display_name` | free text | empty | Names you in the PR summary | No |
 
 ### `app`
 
-| Field | Choices | Default | Effect | Owner action needed |
+| Field | Choices | Default | Effect | Needs Upayan |
 |---|---|---|---|---|
 | `name` | kebab-case, 3 to 30 characters | none, required | Sets the namespace, the Argo CD Application name and the project names | No |
 | `summary` | one sentence | empty | Goes into the PR summary | No |
 
 ### `source`
 
-| Field | Choices | Default | Effect | Owner action needed |
+| Field | Choices | Default | Effect | Needs Upayan |
 |---|---|---|---|---|
 | `shape` | `helm-git`, `helm-repo`, `kustomize-git`, `cluster-kustomize` | `helm-git` | Selects the file set in section 9 | No |
 | `repo` | `https://github.com/<owner>/<repo>` | empty | The workload source for `helm-git` and `kustomize-git` | No |
@@ -109,7 +109,7 @@ OCI chart repos are not supported. The CI render uses `helm template --repo`, wh
 
 One row per image.
 
-| Field | Choices | Default | Effect | Owner action needed |
+| Field | Choices | Default | Effect | Needs Upayan |
 |---|---|---|---|---|
 | `alias` | lowercase letters and digits, unique | `app` | Names the image in the Image Updater annotations | No |
 | `repository` | `ghcr.io/<owner>/<image>` | empty | The image that Noodle watches | No |
@@ -119,11 +119,11 @@ One row per image.
 | `visibility` | `public`, `private` | `public` | A private package needs a pull Secret | Yes, for `private` |
 | `helm_repository_key` | chart value key | empty | Helm shapes. For example `server.image.repository` | No |
 | `helm_tag_key` | chart value key | empty | Helm shapes. For example `server.image.tag` | No |
-| `instant_webhook` | `true`, `false` | `true` | You add the GHCR Packages webhook after merge. Without it, Noodle polls every 2 min | Yes, the owner sends the secret |
+| `instant_webhook` | `true`, `false` | `true` | You add the GHCR Packages webhook after merge. Without it, Noodle polls every 2 min | Yes, he sends the secret |
 
 ### `exposure`
 
-| Field | Choices | Default | Effect | Owner action needed |
+| Field | Choices | Default | Effect | Needs Upayan |
 |---|---|---|---|---|
 | `routes[].host` | `<label>.upayan.dev`, one label | empty | The public HTTPS host. Leave the list empty for no route | No |
 | `routes[].service` | Service name as rendered | empty | The Service behind the host | No |
@@ -138,39 +138,39 @@ One row per image.
 
 One row per volume. Leave the list empty for no storage.
 
-| Field | Choices | Default | Effect | Owner action needed |
+| Field | Choices | Default | Effect | Needs Upayan |
 |---|---|---|---|---|
 | `component` | for example `postgres` | empty | Names the PV `<app>-<component>-vps` and the host dir `/srv/data/<app>-<component>` | No |
 | `kind` | `retained`, `scratch` | `retained` | `retained` is a static PV that survives deletion and can be backed up. `scratch` uses `local-path` and goes away with the claim | Yes, for `retained` |
 | `size` | for example `1Gi` | `1Gi` | The PV and claim size | No |
 | `claim_name` | exact PVC name | empty | The PV `claimRef`. It must match what your source renders | No |
-| `run_as_uid` | number | `0` | The owner UID of the host dir, `retained` only | Yes |
-| `run_as_gid` | number | `0` | The owner GID of the host dir, `retained` only | Yes |
-| `backup` | `none`, `C`, `A` | `none` | `C` is daily. `A` is every 30 min and needs owner approval | Yes, for `C` and `A` |
+| `run_as_uid` | number | `0` | The user ID that owns the host dir, `retained` only | Yes |
+| `run_as_gid` | number | `0` | The group ID that owns the host dir, `retained` only | Yes |
+| `backup` | `none`, `C`, `A` | `none` | `C` is daily. `A` is every 30 min. Ask [Upayan](mailto:mail@upayan.dev) before you choose it | Yes, for `C` and `A` |
 | `engine` | `postgres`, `mongo`, `file` | `file` | How the host backup reads the data | Yes, if backed up |
 | `workload` | StatefulSet or Deployment name | empty | `postgres` and `mongo` only. The backup runs its dump in this workload | Yes, if backed up |
 
 ### `secrets`
 
-| Field | Choices | Default | Effect | Owner action needed |
+| Field | Choices | Default | Effect | Needs Upayan |
 |---|---|---|---|---|
-| `mode` | `none`, `owner-encrypted`, `tenant-held` | `none` | `owner-encrypted`: you send the values privately and the owner encrypts them. `tenant-held`: you encrypt them yourself with an extra age recipient | Yes, for `owner-encrypted` |
+| `mode` | `none`, `owner-encrypted`, `tenant-held` | `none` | `owner-encrypted`: you send the values privately and Upayan encrypts them. `tenant-held`: you encrypt them yourself with an extra age recipient | Yes, for `owner-encrypted` |
 | `secret_name` | Secret name | empty, which means `<app>-secrets` | The Secret that your source references through `existingSecret` | No |
 | `keys` | key names | `[]` | The keys of that Secret. Never put values here | No |
-| `tenant_age_recipient` | `age1...` public key | empty | `tenant-held` only. Lets you encrypt and decrypt this one file | Yes, the owner reviews the rule |
+| `tenant_age_recipient` | `age1...` public key | empty | `tenant-held` only. Lets you encrypt and decrypt this one file | Yes, he reviews the rule |
 
 ### `config`
 
-| Field | Choices | Default | Effect | Owner action needed |
+| Field | Choices | Default | Effect | Needs Upayan |
 |---|---|---|---|---|
 | `config` | map of `KEY: value` | `{}` | Non-secret values that name this cluster. They go into the cluster values, never into your repo | No |
 
 ### `runtime`
 
-| Field | Choices | Default | Effect | Owner action needed |
+| Field | Choices | Default | Effect | Needs Upayan |
 |---|---|---|---|---|
 | `replicas` | number | `1` | The workload replica count | No |
-| `priority` | `low`, `default` | `low` | `low` maps to `low-priority`. `default` needs owner approval | Yes, for `default` |
+| `priority` | `low`, `default` | `low` | `low` maps to `low-priority`. Ask [Upayan](mailto:mail@upayan.dev) before you choose `default` | Yes, for `default` |
 | `requests.cpu` | for example `100m` | `100m` | Total CPU requests of all containers | Yes, above the budget |
 | `requests.memory` | for example `256Mi` | `256Mi` | Total memory requests of all containers | Yes, above the budget |
 | `limits.cpu` | for example `500m` | `500m` | Total CPU limits of all containers | Yes, above the budget |
@@ -188,7 +188,7 @@ The default budget is the total per app, for all containers:
 | Memory | 256Mi | 512Mi |
 | Storage | 5Gi in total | |
 
-More needs a `runtime.budget_exception` reason and owner approval. On 2026-12-24, the node had about 97% of its memory requested. The owner can ask you to use `scale_to_zero`. The default priority is `low-priority`. These numbers are guardrails in documentation. No quota enforces them.
+For more, give a reason in `runtime.budget_exception` and ask [Upayan](mailto:mail@upayan.dev) for approval. On 2026-12-24, the node had about 97% of its memory requested. Upayan can ask you to use `scale_to_zero`. The default priority is `low-priority`. These numbers are guardrails in documentation. No quota enforces them.
 
 ## 7. Not available
 
@@ -199,7 +199,7 @@ More needs a `runtime.budget_exception` reason and owner approval. On 2026-12-24
 - GPUs and non-`amd64` images.
 - High availability. The cluster has one node.
 - Managed databases. Bundle your own database in your source.
-- `kubectl` or Argo CD UI access. The owner shares status and logs on request.
+- `kubectl` or Argo CD UI access. Ask [Upayan](mailto:mail@upayan.dev) for the status and the logs.
 
 ## 8. Source requirements
 
@@ -468,9 +468,9 @@ You need SOPS 3.9 or later for `--filename-override`. The cluster uses SOPS 3.13
 
 ### Secrets, `owner-encrypted`
 
-- Add `secret-generator.yaml` and the `generators:` entry. Leave out `secrets.sops.yaml`. The owner adds it.
+- Add `secret-generator.yaml` and the `generators:` entry. Leave out `secrets.sops.yaml`. Upayan adds it.
 - List the key names in the PR.
-- Send the values to the owner privately, for example with a password-manager share. Never send them through GitHub.
+- Send the values to Upayan privately, for example with a password-manager share. Never send them through GitHub.
 
 ### Changelog
 
@@ -487,15 +487,15 @@ Add an entry to `changelog/YYYY-MM.md` in the same commit. Use the Actor `tenant
 gh pr create --repo upayanmazumder/cluster --head <github>:onboard/<app> --title "feat(<app>): onboarded <app>" --body-file <filled template>
 ```
 
-Two checks fail on fork PRs by design: `kustomize-and-schema` and `redaction`. They need repository secrets, and GitHub gives no secrets to a fork PR. The owner pushes your branch to the base repo and continues the PR from there.
+Two checks fail on fork PRs by design: `kustomize-and-schema` and `redaction`. They need repository secrets, and GitHub gives no secrets to a fork PR. Upayan pushes your branch to the base repo and continues the PR from there.
 
 ## 11. After merge
 
-The owner runs the host steps and sends you the webhook secret. Then add the GHCR webhook in your repo, at Settings, Webhooks:
+Upayan runs the host steps and sends you the webhook secret. Then add the GHCR webhook in your repo, at Settings, Webhooks:
 
 - Payload URL: `https://argocd.upayan.dev/image-updater/webhook?type=ghcr.io`
 - Content type: `application/json`
-- Secret: the value from the owner
+- Secret: the value from Upayan
 - Events: the **Packages** event only
 - SSL verification: on
 
@@ -506,13 +506,13 @@ A ping returns 400 by design. Check that the first `package` delivery returns 20
 - New images deploy automatically.
 - Chart or manifest changes in your repo deploy on the next Argo CD poll.
 - A values change is a cluster PR on `k8s/apps/<app>/values/<app>.yaml`.
-- For a tenant-held secret rotation, open a cluster PR. For an owner-encrypted one, send the new values to the owner. In both cases, the owner restarts the workload, because a Secret change does not roll the pods.
+- For a tenant-held secret rotation, open a cluster PR. For an owner-encrypted one, send the new values to Upayan. In both cases, he restarts the workload, because a Secret change does not roll the pods.
 - Never rename chart value keys or resource names that the cluster values or the PV `claimRef` use.
-- To offboard, ask the owner. The owner keeps the Namespace and the PV data.
+- To offboard, ask [Upayan](mailto:mail@upayan.dev). He keeps the Namespace and the PV data.
 
 ## 13. Build your prompt
 
-- Open the [prompt builder](builder.html). Its address is `https://upayanmazumder.github.io/cluster/onboarding/builder.html`.
+- Open the [prompt builder](builder.html). Its address is `https://cluster.upayan.dev/onboarding/builder.html`.
 - Or copy the [agent prompt](agent-prompt.md) and fill in the intake by hand.
 
 ## 14. References
