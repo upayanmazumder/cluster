@@ -128,7 +128,7 @@ the architecture review (private, not published).
   fails closed when Valkey is down: pods report not ready on `/ready` and admission returns `503`.
   Traefik admits requests through a `forwardAuth` Middleware that calls `/internal/admit`, a global
   token bucket held in Valkey. The Ingress routes only `/api`, `/devjourney`, `/health` and `/ready`.
-  On this single-node cluster, the API PDB intentionally blocks a full drain.
+  All workloads run on `vps`, so the API PDB intentionally blocks a full drain.
   Before planned node maintenance, merge a GitOps change that sets `minAvailable: 0`. Wait for the sync.
   After you uncordon the node and an API pod is ready again, set `1` again through GitOps. Expect an
   outage during node maintenance. No replica on the same node and no PDB setting gives node high

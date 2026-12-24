@@ -24,9 +24,9 @@ facts were checked on 2026-10-23 with `ssh` and `kubectl` read commands.
 | Field | Value |
 |---|---|
 | Version | `v1.34.4+k3s1` |
-| Topology | single server, embedded etcd (`cluster-init` is left over from an earlier 2-node setup. The second node was removed.)
+| Topology | one server (`vps`, embedded etcd) and one agent (`serenade`, since 2026-12-24). `cluster-init` is left over from an earlier 2-node setup.
 | Flags | `--tls-san vps.upayan.dev`, `--node-ip=138.201.157.147`, `--node-external-ip=100.96.250.81`, `--flannel-iface=tailscale0` |
-| Node name | `vps` |
+| Node names | `vps` (server). `serenade` (agent, laptop, label and NoSchedule taint `upayan.dev/node-class=laptop`, node IP `100.121.108.106`, flannel on `tailscale0`). The laptop setup lives in the private repository `dotfiles-serenade`, `docs/k3s-agent.md` |
 | Bootstrap | `k8s/bootstrap/root-app.yaml`, applied once by hand. See `k8s/bootstrap/README.md` |
 
 ## Host
