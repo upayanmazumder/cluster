@@ -68,6 +68,7 @@ under [`runbooks/`](runbooks/). Confirm with Upayan before a destructive action.
 | [`runbooks/recover-k3s.md`](runbooks/recover-k3s.md) | Restore k3s and etcd from a snapshot |
 | [`runbooks/recover-vm.md`](runbooks/recover-vm.md) | Full VM loss recovery |
 | [`runbooks/rotate-secrets.md`](runbooks/rotate-secrets.md) | Current secret rotation procedures |
+| [`runbooks/rotate-postgres-passwords.md`](runbooks/rotate-postgres-passwords.md) | Change the password of a live Postgres database |
 | [`runbooks/rotate-certificates.md`](runbooks/rotate-certificates.md) | Wildcard certificate rotation |
 | [`runbooks/vcap-postgres-access.md`](runbooks/vcap-postgres-access.md) | Retired v2 access notice |
 | [`runbooks/vcap-v1-postgres-access.md`](runbooks/vcap-v1-postgres-access.md) | Retired v1 access notice |

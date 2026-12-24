@@ -134,6 +134,10 @@ export const pages: Record<string, { description: string; title?: string }> = {
   "runbooks/rotate-certificates.md": {
     description: "Steps to replace the wildcard certificate of upayan.dev or the k3s certificate.",
   },
+  "runbooks/rotate-postgres-passwords.md": {
+    description:
+      "Steps to change the password of a live Postgres database, keep the apps working, check it and go back.",
+  },
   "runbooks/rotate-secrets.md": {
     description:
       "Steps to replace each kind of secret on the cluster, and to check that the old one no longer works.",
