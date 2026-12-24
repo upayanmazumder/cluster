@@ -109,7 +109,7 @@ Every app namespace denies ingress by default. The patterns:
 | Shape | Namespaces | Allowed ingress |
 |---|---|---|
 | KEDA HTTP fronted | `cas-api`, `dj-html-nodejs-web`, `learning-docker`, `learning-qwik`, `smart-home-system-api` | Interceptor pod in namespace `keda` only |
-| Direct Traefik | `cheatsheet`, `learning-react`, `meghmitra`, `prism-streaming-rag`, `upayan-api` | Traefik in `kube-system`; `upayan-api` admits Traefik only |
+| Direct Traefik | `cheatsheet`, `learning-react`, `meghmitra`, `upayan-api` | Traefik in `kube-system`; `upayan-api` admits Traefik only |
 | No ingress | `mochi` | Nothing. Outbound Discord bot |
 
 Datastore pods allow same-namespace traffic only.
