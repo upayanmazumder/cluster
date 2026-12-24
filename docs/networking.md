@@ -109,6 +109,8 @@ The wildcard DNS record sends every name under `upayan.dev` to `vps`, unless the
   That page explains the problem and has a button to report a mistake.
 - Every other client, such as `curl` or a webhook, still gets Traefik's `404`.
 - The rule has the lowest priority, so the route of an app always wins.
+- Some API hosts route only certain paths, for example `api.upayan.dev`. A browser that opens another path
+  there, such as `/`, also gets the page.
 
 The rule does not cover these cases:
 
