@@ -49,51 +49,11 @@ facts were checked on 2026-10-23 with `ssh` and `kubectl` read commands.
 | Out of scope | `codechefvit.com` zone (someone else's) |
 | Target-managed by | Terraform, only if the import plan is zero-diff (S2) |
 
-## Batch Autopsy application
+## Batch Autopsy application (retired)
 
-- **GitOps registration:** explicit Application
-  `k8s/argocd/applications/apps/batch-autopsy.yaml`, project `apps`, namespace `batch-autopsy`.
-  This is a two-image workload, not an ApplicationSet member.
-- **Public routes:** `https://batch-autopsy.upayan.dev` serves the web application.
-  `https://api-batch-autopsy.upayan.dev/docs` serves the API documentation.
-  The web application also proxies same-origin `/api` requests to the API Service.
-  Existing Cloudflare DNS resolves both hosts. Traefik uses the wildcard Origin CA certificate.
-- **Access decision:** Upayan explicitly asked for open access without Cloudflare Access.
-  The app has no login, identity policy or authenticated signature. Visitors can read and change
-  shared records, and they can call any configured AI provider. Use fictional data only.
-- **Workloads:** API on `api:8000`, web on `web:8080`, PostgreSQL 18.6 on `postgres:5432`.
-  All Services remain ClusterIP. The database stays private.
-- **Network boundary:** default-deny ingress and egress remain active.
-  Public ingress policies permit only labelled Traefik pods in `kube-system` to reach web TCP/8080
-  and API TCP/8000. Existing web-to-API, API-to-Postgres and CoreDNS allowances remain unchanged.
-  The API permits public IPv4 TCP/443 for Groq. Standard NetworkPolicy cannot enforce Groq's FQDN.
-- **Secrets:** ksops consumes `k8s/apps/batch-autopsy/secrets.sops.yaml`.
-  It holds `batch-autopsy-db` and `ghcr-batch-autopsy`. `ghcr-batch-autopsy` is a copy of the approved private
-  registry credential, with the same permissions. Rotate the copy when its source rotates.
-  `batch-autopsy-ai` holds the dedicated Groq key. Only the API environment references it.
-  The key expires on 6 December 2026. Renew it through the provider and encrypted GitOps workflow.
-  Git ignores the local development copy, and its mode is restricted to `0600`.
-- **Provider schema mode:** the deployment uses `GROQ_STRICT=false` after a real strict-mode
-  `json_validate_failed` response. Pydantic validation, source quote verification and the existing
-  bounded repair remain active. Model and application retry policy are unchanged.
-- **Application release:** image pins reference source `9f452e10e4ff66b92cd34b916edc9aecdb4d2f09`.
-  Its six CI jobs passed, including tests, formatters, secret scanning and private image publication.
-  Specific schema repair diagnostics retain the two-attempt limit.
-- **Quality boundary:** targeted real extraction and reassessment passed, but the complete three-case
-  model qualification remains unmet. Human review is mandatory. This is not validated causal analysis.
-- **Resources:** one replica per workload, pinned to `vps`, `low-priority`, non-root,
-  read-only roots, dropped capabilities, RuntimeDefault seccomp and no service-account token mount.
-  Requests total **225m CPU / 416 MiB RAM**. Limits total **1100m CPU / 832 MiB RAM**.
-  Concurrent API/web rolling surges can add **125m / 288 MiB** requests and **600m / 576 MiB** limits.
-- **Storage/cost:** the retained 2 Gi claim uses `/srv/data/batch-autopsy-postgres` on the existing
-  volume. Ansible set the directory mode to `0700` and the owner and group to `70:70`.
-  No new server, volume or IP is required. Backup integration remains absent.
-  See [storage.md](storage.md#batch-autopsy-dataset).
-- **Verified private baseline:** deployment PR #88 merged after all seven required checks.
-  ArgoCD reported Synced/Healthy. Separate rollout waits confirmed all three workloads ready.
-  The retained claim was bound. Browser checks confirmed creation, saved-title reload and text ingestion.
-  Public PR #90 then passed all seven checks and merged as `8309a65`.
-  Both public hosts responded over HTTPS. Thorium loaded the workbench without a login gate.
+Upayan retired this app on 2026-12-24. Git no longer has its manifests, and the cluster no longer
+runs it. Git history has them, for example at commit `fb868cc`. The retained database volume is
+the only thing left. See [storage.md](storage.md#batch-autopsy-dataset-retired).
 
 ## Memory Book Backend application
 
