@@ -25,8 +25,6 @@ spec:
     - server: https://kubernetes.default.svc
       namespace: dj-html-nodejs-web
     - server: https://kubernetes.default.svc
-      namespace: kodesphere
-    - server: https://kubernetes.default.svc
       namespace: learning-docker
     - server: https://kubernetes.default.svc
       namespace: learning-qwik
@@ -45,8 +43,6 @@ spec:
       namespace: prism-streaming-rag
     - server: https://kubernetes.default.svc
       namespace: smart-home-system-api
-    - server: https://kubernetes.default.svc
-      namespace: status-page
     # gitorgasm moved to its own AppProject (2026-10-27): it deploys from its own repository.
     # upayan-api moved to its own AppProject (2026-12-20): it deploys from upayanmazumder/upayan.dev.
   clusterResourceWhitelist:

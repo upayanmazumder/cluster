@@ -49,8 +49,7 @@ Public checks that answer:
 | Host | Expected |
 |---|---|
 | `argocd.upayan.dev` | `302` |
-| `ks.upayan.dev` | `200` |
-| `status-page.upayan.dev` | `200` |
+| `api.upayan.dev/ready` | `200` |
 | `grafana.upayan.dev` | `302` |
 
 `api.upayan.dev` returns `404` at the root. That is not a TLS failure. `vcap.upayan.dev` and

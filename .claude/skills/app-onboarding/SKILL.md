@@ -138,9 +138,8 @@ images:
 ## 4. Reference templates (copy from these)
 
 - Single-service: `k8s/apps/learning-docker/`
-- Multi-service (fe+be): `k8s/apps/status-page/`
+- Multi-service (fe+be): `k8s/apps/batch-autopsy/`
 - With PVC: `k8s/apps/smart-home-system-api/`
-- Multi sub-folder: `k8s/apps/status-page/`
 
 ## 5. DNS
 
@@ -169,9 +168,9 @@ git write-back to `main`). `kustomize0` must equal the `images[].name` in `kusto
 `.argocd/image-updater.yaml` files, which were never read and have been removed.
 
 Each element carries exactly **one** image. An app with two or more images (e.g.
-`status-page`, `meghmitra`) or a Helm/multi-source app does not fit the list
+`batch-autopsy`, `meghmitra`) or a Helm/multi-source app does not fit the list
 template: give it an explicit `Application` in `k8s/argocd/applications/apps/` instead (copy
-`k8s/argocd/applications/apps/status-page.yaml`) and skip this step.
+`k8s/argocd/applications/apps/batch-autopsy.yaml`) and skip this step.
 
 ## 7. Add the namespace to the AppProject (required since S11)
 

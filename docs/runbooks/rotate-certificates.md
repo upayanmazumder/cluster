@@ -102,12 +102,12 @@ twice, so the bare metric returns duplicates.
 Check public hosts:
 
 ```bash
-for h in argocd.upayan.dev ks.upayan.dev status-page.upayan.dev grafana.upayan.dev; do
+for h in argocd.upayan.dev api.upayan.dev/ready grafana.upayan.dev; do
   printf '%-30s %s\n' "$h" "$(curl -s -o /dev/null -w '%{http_code}' "https://$h")"
 done
 ```
 
-Expected: `302`, `200`, `200`, `302`. A `526` means Cloudflare cannot validate the origin
+Expected: `302`, `200`, `302`. A `526` means Cloudflare cannot validate the origin
 certificate. Fix the Secret or the key pair before you continue.
 
 ### 5. Verify the origin serves the new certificate

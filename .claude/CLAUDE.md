@@ -87,6 +87,7 @@ terraform/                      Hetzner and Cloudflare infrastructure
 | `adhigrahan-radar` | Replaced `meghmitra` | Adhigrahan Radar replaced the legacy PostGIS Meghmitra deployment. |
 | ArgoCD sync delay | Operational | ArgoCD can report Synced at an older revision. Run hard refresh annotation to force update. |
 | Retired workloads | Removed 2026-10-23 and 2026-10-27 | `bandit`, `bitvault`, `kirro`, `rankstack`, `upayan-v5`, vcap v2 (dev and staging), and vcap v1 workloads are gone. vcap v1 was removed on 2026-10-27. Namespaces, Secrets, and PVCs remain for data recovery. Do not archive their GitHub repositories. |
+| `status-page`, `kodesphere` | Removed 2026-12-24 | Both are fully removed, including their namespaces and live Secrets. They had no PVCs. Git history holds the manifests and SOPS Secrets. |
 | Two-level domains | Edge TLS error | Cloudflare Universal SSL covers single wildcards only. Use single-level hyphenated hostnames. |
 
 ## Sub-agents available

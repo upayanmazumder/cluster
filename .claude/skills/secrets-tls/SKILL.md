@@ -118,7 +118,7 @@ data:
 
 ### Secrets currently in git
 
-**App secrets:** `vcap-*-env`, `cas-api-env`, `cheatsheet-web-env`, `smart-home-system-api-env`, `kodesphere-env`, `github-private-key` (kodesphere PEM mount)
+**App secrets:** `vcap-*-env`, `cas-api-env`, `cheatsheet-web-env`, `smart-home-system-api-env`
 
 **Platform secrets:** `git-creds` (Image Updater git write-back PAT), `ghcr-creds` (live GHCR pull and registry credential). The old 401 failure came from a dead PAT. The owner refreshed it, and image-updater now reads the registry with this Secret.
 

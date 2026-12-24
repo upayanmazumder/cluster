@@ -67,7 +67,7 @@ kubectl -n <namespace> rollout restart deploy/<name>
   kubectl -n kube-system get secret wildcard-upayan-dev-tls -o jsonpath='{.data.tls\.crt}' \
     | base64 -d | openssl x509 -noout -serial -dates -subject -ext subjectAltName
 
-  curl -sS -o /dev/null -w '%{http_code}\n' https://status-page.upayan.dev/
+  curl -sS -o /dev/null -w '%{http_code}\n' https://api.upayan.dev/ready
   curl -sS -o /dev/null -w '%{http_code}\n' https://argocd.upayan.dev/
   ```
   Expect `200` and `302`.
