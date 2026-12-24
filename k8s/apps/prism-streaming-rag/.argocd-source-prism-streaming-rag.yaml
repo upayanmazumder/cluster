@@ -1,3 +1,0 @@
-kustomize:
-  images:
-  - ghcr.io/cheetos-gif/prism-streaming-rag=ghcr.io/cheetos-gif/prism-streaming-rag:latest@sha256:32afa93ac7aeddfc99ae6237ab7f0616499085ed00603d5ecbf52d4df50ffd46
