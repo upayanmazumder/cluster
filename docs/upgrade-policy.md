@@ -24,7 +24,6 @@ review (kept private, not published).
 | `argocd` | `argo-cd` | `k8s/argocd/applications/platform/argocd.yaml` |
 | `argocd-image-updater` | `argocd-image-updater` | `k8s/argocd/applications/platform/argocd-image-updater.yaml` |
 | `keda` | `keda` | `k8s/argocd/applications/platform/keda.yaml` |
-| `keda-add-ons-http` | `keda-add-ons-http` | `k8s/argocd/applications/platform/keda-add-ons-http.yaml` |
 | `policy-controller` | `policy-controller` | `k8s/argocd/applications/platform/policy-controller.yaml`. The controller image is digest-pinned separately for cryptographic attestation bundles (not image-signature bundles). See [ADR 0010](adr/0010-gitorgasm-image-signatures.md) |
 | `seaweedfs-it` | `seaweedfs` | `k8s/argocd/applications/apps/seaweedfs-it.yaml` |
 

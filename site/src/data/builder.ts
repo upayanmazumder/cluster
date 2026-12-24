@@ -302,7 +302,7 @@ export const sections: Section[] = [
           name: "exposure.routes.scale_to_zero",
           label: "Stop when idle",
           control: "switch",
-          hint: "The first request after a stop is slow.",
+          hint: "Not available now. Ask Upayan first. The first request after a stop is slow.",
         },
         {
           name: "exposure.routes.login_protected",

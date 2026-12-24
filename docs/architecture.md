@@ -21,7 +21,7 @@ Hetzner cx33 "vps" fsn1 — 138.201.157.147 / 2a01:4f8:c012:957::/64
    ├─ k3s bundled: Traefik (HelmChart 38.0.2, patched by HelmChartConfig from git), CoreDNS,
    │  local-path provisioner, metrics-server, ServiceLB
    ├─ ArgoCD v2.14.11 self-managed, app-of-apps "root" → k8s/argocd/ (30 Applications)
-   ├─ Platform: cert-manager (since removed, 2026-09-28), KEDA + http add-on, argocd-image-updater, hcloud-csi (manual sync),
+   ├─ Platform: cert-manager (since removed, 2026-09-28), KEDA, argocd-image-updater, hcloud-csi (manual sync),
    │  priority-classes, monitoring (Prometheus/Loki/Promtail/Grafana/KSM/node-exporter)
    ├─ Apps (apps project + vcap project; 3 charts from external repos)
    └─ Unmanaged: default/{keel,mochi,scamzap-web,gdsc-25-tasks,kodesphere(dup)},
