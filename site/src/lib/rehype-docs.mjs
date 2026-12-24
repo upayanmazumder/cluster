@@ -11,7 +11,8 @@ const repo = fileURLToPath(new URL("../../../", import.meta.url));
 function siteLink(href, from) {
   if (/^([a-z]+:|\/|#)/i.test(href)) return href;
   const [target, hash] = href.split("#");
-  const file = path.relative(repo, path.resolve(path.dirname(from), target)) + (target.endsWith("/") ? "/" : "");
+  const relative = path.relative(repo, path.resolve(path.dirname(from), target)).split(path.sep).join("/");
+  const file = relative + (target.endsWith("/") ? "/" : "");
   const end = hash ? `#${hash}` : "";
   if (file === "docs/runbooks/") return "/#runbooks";
   if (file.startsWith("docs/") && file.endsWith(".md")) return address(file.slice("docs/".length)) + end;
