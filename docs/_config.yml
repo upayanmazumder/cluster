@@ -25,9 +25,15 @@
 # Jekyll 3.10, whose `Convertible#render_with_liquid?` decides by *content* — Liquid runs if the
 # file contains `{{` or `{%` — and ignores `render_with_liquid: false`, in front matter or in
 # `defaults` (both verified against the image the workflow builds with). No doc here contains
-# either sequence, so the build is clean. A future doc that quotes Jinja must wrap the excerpt in
+# either sequence, so the build is clean. Only `index.html`, `_layouts/` and `_includes/` use Liquid on
+# purpose. A future doc that quotes Jinja must wrap the excerpt in
 # `{% raw %}` … `{% endraw %}`; escaping or rewriting the Ansible and YAML it quotes is never the
 # fix.
 
 title: vps cluster docs
 description: Living operational documentation for the vps k3s cluster (Hetzner DE).
+
+# `index.html` is the home page. Jekyll then skips the root README, because it treats a README only as
+# an index. This entry renders it as `README.html`, the documentation index.
+include:
+  - /README.md
