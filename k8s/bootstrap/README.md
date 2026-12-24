@@ -12,7 +12,8 @@ The two files that start a cluster from nothing. Everything else in `k8s/` is re
 ## Why a script and not just `kubectl apply -f root-app.yaml`
 
 1. **ArgoCD is a Helm release, not a manifest in this repo.** The live cluster runs the
-   `argo/argo-cd` chart at **7.9.1**; its values are `k8s/platform/argocd/values.yaml`. (After
+   `argo/argo-cd` chart at the version in `k8s/argocd/applications/platform/argocd.yaml`, and
+   `bootstrap.sh` reads it from there. Its values are `k8s/platform/argocd/values.yaml`. (After
    bootstrap, the `argocd` Application adopts this release, but it has to exist first.)
 2. **The app-of-apps repo is private.** `root-app.yaml` points at
    `https://github.com/upayanmazumder/cluster`, and ArgoCD needs the repo credentials committed
@@ -31,7 +32,7 @@ kubectl create namespace argocd
 kubectl -n argocd create secret generic sops-age --from-file=keys.txt=<age-cluster key>
 sops -d k8s/platform/argocd/secret/secrets.sops.yaml | kubectl apply -f -
 helm repo add argo https://argoproj.github.io/argo-helm
-helm install argocd argo/argo-cd --version 7.9.1 -n argocd -f k8s/platform/argocd/values.yaml
+helm install argocd argo/argo-cd --version <version in argocd.yaml> -n argocd -f k8s/platform/argocd/values.yaml
 kubectl -n argocd rollout status deploy/argocd-repo-server
 kubectl apply -f k8s/bootstrap/root-app.yaml
 ```

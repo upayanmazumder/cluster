@@ -178,6 +178,10 @@ password from SOPS at run time and never stores it beside the mirror. It copies 
 class C, etcd, image tarballs), because a class-A-only mirror omits most of what a rebuild needs. To
 restrict it on purpose, set `VPS_BACKUP_TAGS=class-A`.
 
+The copy uses `--no-lock` for the repository on the node. A lock there would stay behind if the
+connection drops, and it would then block the backup jobs on the node. The script also removes stale
+locks from the mirror before each copy.
+
 **Size and cost, measured 2026-09-28.** The node's whole repository (all classes, not one class) is
 **383 MB**, so the mirror is of the same order. This matters because `/home` on this workstation is
 close to full. The mirror is small enough that this is no reason to wait, and it grows only by the

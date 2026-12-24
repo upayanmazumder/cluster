@@ -55,12 +55,20 @@ cd "$repo_root"
 argocd_values="k8s/platform/argocd/values.yaml"
 argocd_secrets="k8s/platform/argocd/secret/secrets.sops.yaml"
 root_app="k8s/bootstrap/root-app.yaml"
-for f in "$argocd_values" "$argocd_secrets" "$root_app"; do
+argocd_app="k8s/argocd/applications/platform/argocd.yaml"
+for f in "$argocd_values" "$argocd_secrets" "$root_app" "$argocd_app"; do
   if [ ! -f "$f" ]; then
     echo "fatal: '$f' is missing — is this the repository root?" >&2
     exit 1
   fi
 done
+
+# The chart version has one source: the Application that takes over this release after the bootstrap.
+argocd_chart_version=$(sed -nE '/chart: argo-cd$/,/targetRevision:/s/^ *targetRevision: "?([0-9]+\.[0-9]+\.[0-9]+)"?.*/\1/p' "$argocd_app")
+if [ -z "$argocd_chart_version" ]; then
+  echo "fatal: no argo-cd chart version found in '$argocd_app'." >&2
+  exit 1
+fi
 
 echo "bootstrap: repo=$repo_root age key=$AGE_CLUSTER_KEYS_FILE"
 
@@ -89,14 +97,14 @@ SOPS_AGE_KEY_FILE="$AGE_CLUSTER_KEYS_FILE" \
   sops -d "$argocd_secrets" | kubectl apply -f -
 
 # ---------------------------------------------------------------------------------------------
-# 4. ArgoCD itself, at the pinned chart version the live cluster runs.
+# 4. ArgoCD itself, at the chart version that the `argocd` Application pins.
 # ---------------------------------------------------------------------------------------------
 echo "bootstrap: adding the argo Helm repository"
 helm repo add argo https://argoproj.github.io/argo-helm >/dev/null
 helm repo update argo >/dev/null
 
-echo "bootstrap: installing ArgoCD (chart 7.9.1)"
-helm upgrade --install argocd argo/argo-cd --version 7.9.1 -n argocd -f "$argocd_values"
+echo "bootstrap: installing ArgoCD (chart $argocd_chart_version)"
+helm upgrade --install argocd argo/argo-cd --version "$argocd_chart_version" -n argocd -f "$argocd_values"
 
 # ---------------------------------------------------------------------------------------------
 # 5. Wait for the component that does the SOPS/ksops rendering, so the root app's first sync does

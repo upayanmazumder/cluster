@@ -116,6 +116,10 @@ if [ ! -f "$LOCAL_REPO/config" ]; then
   restic -r "$LOCAL_REPO" init
 fi
 
+# An interrupted run leaves its lock on the mirror, and `restic check` below then fails. `unlock`
+# removes stale locks only. The lock of a running process stays.
+restic -r "$LOCAL_REPO" unlock
+
 echo "== copying snapshots tagged '$TAGS'"
 echo "   from $SOURCE"
 echo "   to   $LOCAL_REPO"
@@ -127,10 +131,15 @@ echo "   to   $LOCAL_REPO"
 # the class-C datasets, the etcd snapshots and the image tarballs, which is most of what a rebuild
 # actually needs. `restic copy` without `--tag` copies everything; set VPS_BACKUP_TAGS to restrict it
 # deliberately (e.g. for a fast partial refresh), never by accident.
+#
+# `--no-lock` stops this run from locking the repository on the node. If the connection drops, restic
+# cannot remove its lock there, and that lock then blocks every backup promotion, prune and check on
+# the node. This happened on 2026-12-14 and 2026-12-21. The flag does not affect the mirror, which is
+# still locked. If a prune removes data during a copy, the copy fails and the next run repeats it.
 if [ "$TAGS" = "all" ]; then
-  restic -r "$LOCAL_REPO" copy --from-repo "$SOURCE"
+  restic -r "$LOCAL_REPO" copy --no-lock --from-repo "$SOURCE"
 else
-  restic -r "$LOCAL_REPO" copy --from-repo "$SOURCE" --tag "$TAGS"
+  restic -r "$LOCAL_REPO" copy --no-lock --from-repo "$SOURCE" --tag "$TAGS"
 fi
 
 echo "== verifying the mirror"
