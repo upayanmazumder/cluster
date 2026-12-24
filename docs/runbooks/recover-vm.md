@@ -105,7 +105,7 @@ depends on whether a snapshot exists:
 - **If no snapshot exists:** bootstrap ArgoCD again from git. Accept the state that git describes as
   the starting point. Run `k8s/bootstrap/bootstrap.sh`. It creates the `argocd` namespace, installs
   `sops-age` from the offline age-cluster key, applies the SOPS-encrypted repo credentials,
-  Helm-installs ArgoCD 7.9.1, waits for the repo server, and applies the app-of-apps root.
+  Helm-installs ArgoCD at the version that `argocd.yaml` pins, waits for the repo server, and applies the app-of-apps root.
 
 In both cases, the node must be named **`vps`**. Every PV has `nodeAffinity: vps`. If the node has
 any other name, every claim stays `Pending`.
