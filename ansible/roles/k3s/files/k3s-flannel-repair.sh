@@ -25,6 +25,7 @@ vxlan=${VXLAN_DEVICE:-flannel.1}
 grace=${START_GRACE_SEC:-300}
 iface_wait=${IFACE_WAIT_SEC:-120}
 settle=${SETTLE_SEC:-30}
+restart_wait=${RESTART_WAIT_SEC:-180}
 min_interval=${MIN_INTERVAL_SEC:-1800}
 max_per_day=${MAX_PER_DAY:-3}
 snapshot=${ETCD_SNAPSHOT:-true}
@@ -118,14 +119,19 @@ fi
 
 printf '%s\n' "$now" >>"$history_file"
 log "$vxlan is missing while $iface is up. Restarting $unit (restart $((recent + 1)) in 24 h)."
-systemctl try-restart "$unit"
+if ! systemctl try-restart "$unit"; then
+  log "systemctl try-restart $unit failed. No further restart for ${min_interval}s. Check by hand with journalctl -u $unit."
+  exit 1
+fi
 
-for _ in $(seq 1 36); do
+waited=0
+while [ "$waited" -lt "$restart_wait" ]; do
   if vxlan_present; then
     log "$vxlan is back after the restart."
     exit 0
   fi
   sleep 5
+  waited=$((waited + 5))
 done
-log "$vxlan is still missing 180s after the restart."
+log "$vxlan is still missing ${restart_wait}s after the restart. No further restart for ${min_interval}s. Check by hand."
 exit 1
