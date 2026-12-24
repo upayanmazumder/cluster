@@ -218,7 +218,10 @@ ensure_scratch_ns() {
       sleep 3
     done
     if [ -n "$phase" ]; then
-      if [ -n "$(kubectl get all -n "$SCRATCH_NS" --no-headers 2>/dev/null)" ]; then
+      # Not `kubectl get all`: a cluster-scoped CRD in the category "all" (sigstore's
+      # ClusterImagePolicy) appears in every namespace, so the namespace never looks empty.
+      if [ -n "$(kubectl get pods,services,persistentvolumeclaims,secrets,deployments.apps,statefulsets.apps,jobs.batch \
+        -n "$SCRATCH_NS" --no-headers 2>/dev/null)" ]; then
         echo "  ERROR: $SCRATCH_NS is Terminating and not empty — refusing to force-delete it" >&2
         return 1
       fi

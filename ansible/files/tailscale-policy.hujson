@@ -3,7 +3,6 @@
     "ipset:non-vps": [
       "add 100.64.0.0/10",
       "add fd7a:115c:a1e0::/48",
-      "add 10.42.1.0/24",
       "remove 100.96.250.81",
       "remove fd7a:115c:a1e0::6335:fa52"
     ],
