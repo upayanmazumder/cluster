@@ -1,0 +1,14 @@
+{%- comment -%} An amount with a unit, such as 256Mi. The hidden input holds the joined value. Input: f.units. {%- endcomment -%}
+<div class="quantity">
+  <div class="stepper">
+    <button type="button" class="button button-quiet" data-step="-1">&minus;</button>
+    <input class="input input-number" type="number" inputmode="decimal" min="0" step="any">
+    <button type="button" class="button button-quiet" data-step="1">+</button>
+  </div>
+  <div class="choice" role="radiogroup" aria-label="Unit">
+    {%- for unit in include.f.units %}
+    <label><input type="radio" value="{{ unit.unit }}" data-step="{{ unit.step }}" data-size="{{ unit.size }}"><span>{{ unit.label }}</span></label>
+    {%- endfor %}
+  </div>
+</div>
+<input type="hidden" name="{{ include.f.name }}" value="{{ include.f.value }}">

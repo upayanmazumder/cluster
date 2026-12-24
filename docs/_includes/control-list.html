@@ -1,0 +1,7 @@
+{%- comment -%} A list of short values. The hidden input holds one value on each line. Input: f.item (what one entry is), f.placeholder. {%- endcomment -%}
+<div class="entries" data-item="{{ include.f.item }}">
+  <ul></ul>
+  <button type="button" class="button button-quiet" data-add-entry>Add {{ include.f.item }}</button>
+  <template><li><input class="input" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="{{ include.f.placeholder }}"><button type="button" class="button button-quiet" data-remove-entry>Remove</button></li></template>
+</div>
+<input type="hidden" name="{{ include.f.name }}" value="">

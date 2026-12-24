@@ -1,10 +1,8 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-{% include head.html %}
-</head>
-<body class="docs">
-{% include header.html %}
+---
+layout: base
+scripts:
+  - /assets/js/site.js
+---
 <div class="frame">
   <nav class="pages side" aria-label="All pages">{% include pages.html %}</nav>
   <details class="toc" id="toc" hidden><summary>On this page</summary></details>
@@ -12,9 +10,6 @@
 {%- comment -%} A link that leaves docs/ works on GitHub but not on this site, so it goes to GitHub here. {%- endcomment -%}
 {%- if page.path contains "/" -%}{%- assign up = 'href="../../' -%}{%- else -%}{%- assign up = 'href="../' -%}{%- endif -%}
 {%- assign home_runbooks = '/#runbooks' | relative_url | prepend: 'href="' | append: '"' -%}
-{{ content | replace: up, 'href="https://github.com/upayanmazumder/cluster/blob/main/' | replace: 'href="runbooks/"', home_runbooks | replace: '/adr/README.html', '/adr/' | replace: '/onboarding/README.html', '/onboarding/' }}
+{{ content | replace: up, 'href="https://github.com/upayanmazumder/cluster/blob/main/' | replace: 'href="runbooks/"', home_runbooks }}
   </main>
 </div>
-{% include footer.html %}
-</body>
-</html>

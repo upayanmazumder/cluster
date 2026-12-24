@@ -1,0 +1,3 @@
+{%- comment -%} A whole number that you type, such as a port or a user ID. {%- endcomment -%}
+<input class="input input-number" type="number" inputmode="numeric" min="0" step="1" name="{{ include.f.name }}" value="{{ include.f.value }}">
+{%- if include.f.suggest %}<datalist>{% for s in include.f.suggest %}<option value="{{ s | escape }}"></option>{% endfor %}</datalist>{% endif %}

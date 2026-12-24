@@ -1,6 +1,6 @@
 # Tenant onboarding agent prompt
 
-This file holds the prompt that onboards your app to the `vps` cluster. Give it to a coding agent in your own project.
+This file holds the prompt that puts your app on the cluster. Give it to a coding agent in your own project.
 
 You can fill the intake in three ways:
 
@@ -13,8 +13,9 @@ Read the [tenant guide](README.md) first. It explains each intake field and its 
 ````markdown
 <role_and_goal>
 You are a coding agent in the user's project.
-Your goal is to make the project deployable on the `vps` cluster without naming that cluster in the project.
+Your goal is to make the project deployable on the cluster that `upayanmazumder/cluster` defines, without naming that cluster in the project.
 Then you open an onboarding PR to `upayanmazumder/cluster`.
+Upayan runs the cluster. For questions and approvals, ask [Upayan](mailto:mail@upayan.dev).
 </role_and_goal>
 
 <read_first>
@@ -58,7 +59,7 @@ app:
 source:
   shape: helm-git         # helm-git | helm-repo | kustomize-git | cluster-kustomize
   repo: ""                # https://github.com/<owner>/<repo> (helm-git, kustomize-git)
-  visibility: public      # public | private (owner adds a read-only deploy key)
+  visibility: public      # public | private (Upayan adds a read-only deploy key)
   revision: main          # branch, tag or commit SHA. helm-repo: the chart version.
   path: ""                # chart dir (helm-git) or Kustomize dir (kustomize-git)
   chart_repo: ""          # helm-repo only, https:// Helm repository URL
@@ -70,7 +71,7 @@ images:
     track: main           # tag Noodle follows
     strategy: digest      # digest | semver
     semver_constraint: "" # semver only, for example ^1.2
-    visibility: public    # public | private (grant the owner's GitHub account read access to the package)
+    visibility: public    # public | private (give Upayan's GitHub account read access to the package)
     helm_repository_key: ""  # Helm shapes, for example server.image.repository
     helm_tag_key: ""         # Helm shapes, for example server.image.tag
     instant_webhook: true    # add the GHCR Packages webhook after merge
@@ -81,7 +82,7 @@ exposure:
       port: 0
       websocket: false
       scale_to_zero: false   # KEDA HTTP, cold start on the first request
-      login_protected: false # Cloudflare Access in front (owner action)
+      login_protected: false # Cloudflare Access in front (Upayan sets it up)
   cors_origins: []        # browser origins, for example https://myapp.vercel.app
   client_ip_header: ""    # header your app reads for the client IP, for example cf-connecting-ip
 storage:
@@ -89,9 +90,9 @@ storage:
     kind: retained        # retained (static PV, can be backed up) | scratch (local-path, deleted with the claim)
     size: 1Gi
     claim_name: ""        # exact PVC name the source renders
-    run_as_uid: 0         # owner UID of the data dir, retained only
+    run_as_uid: 0         # user ID that owns the data dir, retained only
     run_as_gid: 0
-    backup: none          # none | C (daily) | A (every 30 min, owner approval)
+    backup: none          # none | C (daily) | A (every 30 min, ask Upayan)
     engine: file          # postgres | mongo | file
     workload: ""          # StatefulSet or Deployment name, postgres and mongo only
 secrets:
@@ -102,7 +103,7 @@ secrets:
 config: {}                # non-secret values that name this cluster, set from the cluster repo
 runtime:
   replicas: 1
-  priority: low           # low | default (owner approval)
+  priority: low           # low | default (ask Upayan)
   requests:
     cpu: 100m
     memory: 256Mi
@@ -133,7 +134,7 @@ runtime:
 <phase_1_intake>
 Fill every intake field. Read the project to find the values: Dockerfiles, CI, the chart or manifests, env usage, ports, health routes and volumes.
 Ask the user once, in one batch, for the fields that you cannot discover.
-Show the completed intake, the budget totals and the owner actions.
+Show the completed intake, the budget totals and the steps that need Upayan.
 Wait for the user to confirm.
 </phase_1_intake>
 
@@ -171,9 +172,9 @@ Tell the user that two checks fail on fork PRs by design.
 Send a final message to the user. It covers these items:
 - the project PR link and the cluster PR link
 - the final intake
-- the owner actions to request
-- the private items to send the owner (secret key names, never values)
-- the webhook steps for after the owner sends the secret
+- the steps to ask Upayan for
+- the private items to send Upayan (secret key names, never values)
+- the webhook steps for after Upayan sends the secret
 - every check that you ran, with its result
 </report>
 

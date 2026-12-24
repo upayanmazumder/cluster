@@ -1,6 +1,6 @@
-# `vps` cluster docs
+# Cluster docs
 
-Operational documentation for the `vps` k3s cluster on Hetzner DE.
+Operational documentation for the k3s cluster on Hetzner DE.
 It describes the live cluster on 2026-10-27.
 The architecture programme that created the cluster is closed.
 Its plan is not part of this tree.

@@ -1,11 +1,11 @@
 <a class="skip" href="#main">Skip to content</a>
-<header class="bar">
-  <a class="brand" rel="home" href="{{ '/' | relative_url }}"><img src="{{ '/assets/noodle/noodle-pfp.png' | relative_url }}" alt="" width="40" height="40">vps cluster</a>
+<header class="bar on-color">
+  <a class="brand" rel="home" href="{{ '/' | relative_url }}"><img src="{{ '/assets/noodle/noodle-pfp.png' | relative_url }}" alt="" width="40" height="40">cluster</a>
   <nav class="bar-links" aria-label="Main">
-    <a href="{{ '/onboarding/' | relative_url }}">Host your app</a>
-    <a href="{{ '/#runbooks' | relative_url }}">Runbooks</a>
-    <a href="{{ '/#reference' | relative_url }}">Reference</a>
-    <a href="{{ '/adr/' | relative_url }}">Decisions</a>
+    {% include nav-link.html href="/onboarding/" label="Host your app" %}
+    {% include nav-link.html href="/#runbooks" label="Runbooks" %}
+    {% include nav-link.html href="/#reference" label="Reference" %}
+    {% include nav-link.html href="/adr/" label="Decisions" %}
     <a href="https://github.com/upayanmazumder/cluster">GitHub</a>
   </nav>
   <details class="bar-menu">

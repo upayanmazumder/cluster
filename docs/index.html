@@ -1,16 +1,16 @@
 ---
 layout: landing
 ---
-<section class="open">
+<section class="open on-color">
   <img class="open-noodle" src="{{ '/assets/noodle/noodle-pfp.png' | relative_url }}" alt="Noodle, a round dough character in a blue cap with a ship's wheel on it" width="470" height="470">
   <div class="open-words">
     <h1>Push your image. Noodle deploys it.</h1>
     <p>Host your app on this k3s server in Germany, at your own upayan.dev address. Your coding agent does most of the setup.</p>
-    <p class="actions"><a class="button light" href="{{ '/onboarding/builder.html' | relative_url }}">Build your setup prompt</a> <a class="plain" href="{{ '/onboarding/' | relative_url }}">Read the guide</a></p>
+    <p class="actions">{% include button.html href="/onboarding/builder.html" label="Build your setup prompt" style="light" %} {% include button.html href="/onboarding/" label="Read the guide" style="text" %}</p>
   </div>
   <ul class="open-other">
-    <li><a href="#runbooks"><img src="{{ '/assets/noodle/grumpy.png' | relative_url }}" alt="" width="232" height="232">Something broke</a></li>
-    <li><a href="{{ '/architecture.html' | relative_url }}"><img src="{{ '/assets/noodle/checking.png' | relative_url }}" alt="" width="232" height="232">How the cluster works</a></li>
+    <li><a href="#runbooks">{% include noodle.html pose="grumpy" %}Something broke</a></li>
+    <li><a href="{{ '/architecture.html' | relative_url }}">{% include noodle.html pose="checking" %}How the cluster works</a></li>
   </ul>
 </section>
 
@@ -26,12 +26,12 @@ layout: landing
     <label><input type="radio" name="step" id="step-6"><span>If something fails</span></label>
   </fieldset>
   <div class="stage" aria-live="polite">
-    <div class="panel" id="panel-1"><img src="{{ '/assets/noodle/sleepy.png' | relative_url }}" alt="Noodle is asleep" width="232" height="232"><p>Your CI builds the image and publishes it to GHCR, the GitHub image registry. After this, you wait.</p></div>
-    <div class="panel" id="panel-2"><img src="{{ '/assets/noodle/checking.png' | relative_url }}" alt="Noodle looks at a laptop" width="232" height="232"><p>Noodle is the bot that watches your image. A GitHub webhook tells it at once. Without the webhook, it looks every 2 minutes.</p></div>
-    <div class="panel" id="panel-3"><img src="{{ '/assets/noodle/happy.png' | relative_url }}" alt="Noodle smiles" width="232" height="232"><div><p>In most setups, Noodle commits the exact image version to the cluster repo. It never writes to your repo.</p><p class="proof">A real one: <a href="https://github.com/upayanmazumder/cluster/commit/d728abb"><code>build: automatic update of krikbuzz</code></a></p></div></div>
-    <div class="panel" id="panel-4"><img src="{{ '/assets/noodle/syncing.png' | relative_url }}" alt="Noodle moves blocks" width="232" height="232"><p>Argo CD compares the server with the repo and applies the difference. This takes 3 minutes or less.</p></div>
-    <div class="panel" id="panel-5"><img src="{{ '/assets/noodle/all-good.png' | relative_url }}" alt="Noodle winks beside a green check mark" width="232" height="232"><p>Kubernetes replaces your pods. The new version answers at your address.</p></div>
-    <div class="panel" id="panel-6"><img src="{{ '/assets/noodle/grumpy.png' | relative_url }}" alt="Noodle is grumpy" width="232" height="232"><p>Ask the owner for the status and the logs. You do not get access to kubectl or to the Argo CD page.</p></div>
+    <div class="panel" id="panel-1">{% include noodle.html pose="sleepy" alt="Noodle is asleep" %}<p>Your CI builds the image and publishes it to GHCR, the GitHub image registry. After this, you wait.</p></div>
+    <div class="panel" id="panel-2">{% include noodle.html pose="checking" alt="Noodle looks at a laptop" %}<p>Noodle is the bot that watches your image. A GitHub webhook tells it at once. Without the webhook, it looks every 2 minutes.</p></div>
+    <div class="panel" id="panel-3">{% include noodle.html pose="happy" alt="Noodle smiles" %}<div><p>In most setups, Noodle commits the exact image version to the cluster repo. It never writes to your repo.</p><p class="proof">A real one: <a href="https://github.com/upayanmazumder/cluster/commit/d728abb"><code>build: automatic update of krikbuzz</code></a></p></div></div>
+    <div class="panel" id="panel-4">{% include noodle.html pose="syncing" alt="Noodle moves blocks" %}<p>Argo CD compares the server with the repo and applies the difference. This takes 3 minutes or less.</p></div>
+    <div class="panel" id="panel-5">{% include noodle.html pose="all-good" alt="Noodle winks beside a green check mark" %}<p>Kubernetes replaces your pods. The new version answers at your address.</p></div>
+    <div class="panel" id="panel-6">{% include noodle.html pose="grumpy" alt="Noodle is grumpy" %}<p>Ask {% include contact.html %} for the status and the logs. You do not get access to kubectl or to the Argo CD page.</p></div>
   </div>
 </section>
 
@@ -41,9 +41,9 @@ layout: landing
     <li><strong>Describe your app.</strong> The prompt builder asks for your repo, image, address, storage and secret names. Never enter a secret value.</li>
     <li><strong>Give the prompt to your coding agent.</strong> It prepares your project and opens a pull request in your own repo.</li>
     <li><strong>Merge it in your repo.</strong> The agent then opens a second pull request here, to add your app to the cluster.</li>
-    <li><strong>The owner takes over.</strong> The owner reviews and merges it, then prepares storage and backups on the server.</li>
+    <li><strong>Upayan takes over.</strong> He reviews and merges it, then prepares storage and backups on the server.</li>
   </ol>
-  <p class="actions"><a class="button" href="{{ '/onboarding/builder.html' | relative_url }}">Build your setup prompt</a></p>
+  <p class="actions">{% include button.html href="/onboarding/builder.html" label="Build your setup prompt" %}</p>
 </section>
 
 <section class="fit" aria-labelledby="fit-title">
@@ -73,10 +73,10 @@ layout: landing
 <section class="size" aria-labelledby="size-title">
   <div>
     <h2 id="size-title">The default size of one app</h2>
-    <p>This is the total for all your containers. The server is almost full, so a larger app needs a reason and the owner's approval.</p>
+    <p>This is the total for all your containers. The server is almost full, so ask {% include contact.html %} before you plan a larger app, and give the reason.</p>
     <p><a href="{{ '/onboarding/#6-budget' | relative_url }}">Read the budget rules</a></p>
   </div>
-  <table>
+  <table class="table-large">
     <thead><tr><td></td><th scope="col">Reserved</th><th scope="col">Maximum</th></tr></thead>
     <tbody>
       <tr><th scope="row">CPU</th><td>100m</td><td>500m</td></tr>
@@ -86,23 +86,20 @@ layout: landing
   </table>
 </section>
 
-{% assign docs = site.pages | where_exp: "p", "p.path contains '.md'" | sort: "path" %}
 <section class="lists" id="runbooks" aria-labelledby="runbooks-title">
   <h2 id="runbooks-title">Fix or change something</h2>
-  <p>Runbooks for the owner. Each one gives the exact steps.</p>
+  <p>These are the runbooks that Upayan uses. Each one gives the exact steps.</p>
   <ul>
-    {%- for p in docs %}{% if p.path contains "runbooks/" %}
-    <li>{% include page-link.html page=p %}</li>
-    {%- endif %}{% endfor %}
+    {%- include page-list.html group="runbooks" -%}
   </ul>
 </section>
 
-<section class="halt" aria-labelledby="halt-title">
-  <img src="{{ '/assets/noodle/something-wrong.png' | relative_url }}" alt="Noodle is worried, below a warning sign" width="232" height="232">
+<section class="halt on-color" aria-labelledby="halt-title">
+  {% include noodle.html pose="something-wrong" alt="Noodle is worried, below a warning sign" %}
   <div>
     <h2 id="halt-title">Stop before you delete</h2>
-    <p>This server holds real data. You cannot undo the deletion of a volume, a backup snapshot, a secret, or the server and its IP address. Read the backup page first, and ask the owner.</p>
-    <p class="actions"><a class="button light" href="{{ '/README.html#never-delete-casually' | relative_url }}">Read what not to delete</a> <a class="plain" href="{{ '/disaster-recovery.html' | relative_url }}">Recover from a disaster</a></p>
+    <p>This server holds real data. You cannot undo the deletion of a volume, a backup snapshot, a secret, or the server and its IP address. Read the backup page first, and ask {% include contact.html %}.</p>
+    <p class="actions">{% include button.html href="/README.html#never-delete-casually" label="Read what not to delete" style="light" %} {% include button.html href="/disaster-recovery.html" label="Recover from a disaster" style="text" %}</p>
   </div>
 </section>
 
@@ -110,8 +107,6 @@ layout: landing
   <h2 id="reference-title">Look something up</h2>
   <p>How the server is set up. For the reasons behind it, read the <a href="{{ '/adr/' | relative_url }}">decision records</a>.</p>
   <ul>
-    {%- for p in docs %}{% unless p.path contains "/" or p.path contains "README" %}
-    <li>{% include page-link.html page=p %}</li>
-    {%- endunless %}{% endfor %}
+    {%- include page-list.html group="reference" -%}
   </ul>
 </section>
