@@ -314,10 +314,12 @@ class BackupBehavior(unittest.TestCase):
                 [RESTIC, "backup", "--stdin", "--stdin-filename", "concurrent-class-C-fixture",
                  "--tag", "untrusted-class-C"], lock_log,
             ) as blocker:
-                self.wait_for(lambda: (self.repo / "locks").exists()
-                              and any((self.repo / "locks").iterdir()),
-                              "real concurrent backup did not acquire its lock")
-                lock_id = next((self.repo / "locks").iterdir()).name
+                def lock_ids() -> list[str]:
+                    # restic writes `<id>-tmp-<number>` first and then renames it to `<id>`.
+                    return [path.name for path in (self.repo / "locks").glob("*") if "-tmp-" not in path.name]
+
+                self.wait_for(lock_ids, "real concurrent backup did not acquire its lock")
+                lock_id = lock_ids()[0]
                 lock = json.loads(self.restic("cat", "lock", lock_id).stdout)
                 self.assertFalse(lock["exclusive"])
                 self.assertEqual(lock["pid"], blocker.pid)

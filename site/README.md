@@ -17,6 +17,8 @@ Run these in `site/`. They need Node 22.23.4 or later.
 
 A push to `main` publishes the site through `.github/workflows/pages.yml`. A pull request only builds it.
 
+The `overrides` in `package.json` replace old packages below `svgo` that have security advisories. Remove them when a new version of Astro no longer needs them. `npm audit` shows this.
+
 ## Where things are
 
 | Path | Content |
