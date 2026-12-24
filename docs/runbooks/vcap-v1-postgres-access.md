@@ -16,7 +16,8 @@ The vcap v1 platform was retired on 2026-10-27. The public Postgres edge on TCP 
 | `pg-v1.upayan.dev:15434` | closed |
 
 No listener exists on 15434. No client setting can reach the database. The firewall now allows only
-TCP 22, 80, 443 (Cloudflare ranges), and 6443, UDP 41641, and ICMP.
+TCP 80 and 443 (Cloudflare ranges), UDP 41641, and ICMP. A TCP 22 rule exists only while
+`emergency_ssh_cidr` is set for break-glass access.
 
 ## Retained data
 

@@ -41,8 +41,9 @@ The previous 2041 certificate was revoked on 2026-09-28. It is not in use. The c
 generated fresh and was never committed. The current certificate exists only in the SOPS-encrypted
 Secret.
 
-Do not probe the origin directly from the workstation. That probe fails and does not prove the live
-certificate. Read the live Secret, or test a public host.
+Do not probe the origin directly from the workstation. That probe fails, because
+`terraform/firewall.tf` admits TCP 443 only from Cloudflare ranges. Read the live Secret, or test a
+public host.
 
 These public checks answer:
 

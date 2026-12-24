@@ -1,18 +1,18 @@
 # Cluster docs
 
 Operational documentation for the k3s cluster on Hetzner DE.
-It describes the live cluster on 2026-10-27.
+The repository defines the cluster. Where a page gives a live measurement, it also gives the date.
 The architecture programme that created the cluster is closed.
 Its plan is not in this repository.
 
 Current state:
 
 - ArgoCD applies the GitOps tree in `k8s/`.
-- Fourteen application Applications run: eight list-generated apps and six explicit apps. Platform Applications are separate.
+- The `apps` ApplicationSet in `k8s/argocd/applicationsets/apps.yaml` generates the list apps. The explicit app Applications are in `k8s/argocd/applications/apps/`. Platform Applications are separate.
 - The retired workloads `vcap-dev`, `vcap-staging`, and `vcap-v1` have no Deployments, Services, or routes.
 - Retained PVCs and PVs hold data from retired workloads. This includes the two `vcap-v1` PVCs.
 - Eight backup timers run on the host.
-- Fourteen backup targets are registered: 2 class A and 12 class C.
+- [`../ansible/files/backup-targets.yaml`](../ansible/files/backup-targets.yaml) lists the backup targets and the class of each one.
 - An hourly offsite copy goes to Cloudflare R2 bucket `vps-backups`.
 - vcap v1 was retired on 2026-10-27. `vcap.upayan.dev` and `api-vcap.upayan.dev` return `404`.
 - No database port is open. TCP `15434` was closed on 2026-10-27.
@@ -53,16 +53,16 @@ under [`runbooks/`](runbooks/). Confirm with Upayan before a destructive action.
 | [`adr/`](adr/README.md) | Architecture Decision Records: status, context, rejected alternatives, and consequences (eleven records) |
 | [`inventory.md`](inventory.md) | Machine sheet: server, IP, volume IDs, k3s version, contacts |
 | [`storage.md`](storage.md) | Live dataset inventory, paths, sizes, reclaim policies, backup coverage |
-| [`backups.md`](backups.md) | Backup timers, 14 targets, restic repository, offsite copy, drill |
+| [`backups.md`](backups.md) | Backup timers, targets, restic repository, offsite copy, drill |
 | [`disaster-recovery.md`](disaster-recovery.md) | Failure scenarios, RPO, current recovery paths |
 | [`ports.md`](ports.md) | Port registry (source: [`../inventory/ports.yaml`](../inventory/ports.yaml)) |
 | [`networking.md`](networking.md) | Firewall, Tailscale, Cloudflare, and public exposure |
 | [`secrets.md`](secrets.md) | SOPS scope, Secret inventory, and remaining live-only Secrets |
 | [`certificates.md`](certificates.md) | Two live TLS Secrets and certificate rotation |
-| [`monitoring.md`](monitoring.md) | Prometheus, Grafana, Loki, dashboards, and 29 alert rules |
+| [`monitoring.md`](monitoring.md) | Prometheus, Grafana, Loki, dashboards, and alert rules |
 | [`maintenance.md`](maintenance.md) | Routine tasks, disk hygiene, ownership rules |
 | [`upgrade-policy.md`](upgrade-policy.md) | Upgrade cadence for OS, k3s, ArgoCD, and charts |
-| [`runbooks/restore-postgres.md`](runbooks/restore-postgres.md) | Recover `vcap-v1` data from the final dump, or start a temporary Postgres on a copy |
+| [`runbooks/restore-postgres.md`](runbooks/restore-postgres.md) | Recover `vcap-v1` data, retained raw trees, or a live database from its logical dump |
 | [`runbooks/restore-mongo.md`](runbooks/restore-mongo.md) | Recover retained rankstack Mongo data |
 | [`runbooks/restore-minio.md`](runbooks/restore-minio.md) | Recover retained MinIO trees from `vcap-dev`, `vcap-staging`, or bitvault |
 | [`runbooks/recover-k3s.md`](runbooks/recover-k3s.md) | Restore k3s and etcd from a snapshot |
