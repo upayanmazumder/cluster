@@ -43,8 +43,6 @@ spec:
   applicationRefs:
     - namePattern: mochi
       useAnnotations: true
-    - namePattern: status-page
-      useAnnotations: true
     - namePattern: adhigrahan-radar
       useAnnotations: true
     # gitorgasm: digest of `latest`, `argocd` write-back (annotations on its Application).

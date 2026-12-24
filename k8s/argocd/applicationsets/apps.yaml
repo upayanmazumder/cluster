@@ -41,7 +41,7 @@ spec:
   # Apps NOT here, each with an explicit Application of its own in
   # k8s/argocd/applications/apps/ because the template above is deliberately
   # single-image (a `{{- if }}` line is not valid YAML inside this manifest):
-  #   status-page (api + app images), meghmitra (api + web), mochi,
+  #   meghmitra (api + web), mochi,
   #   memory-book-backend (single image, but a private package in the DevLabs
   #   organization), seaweedfs-it (Helm chart, multi-source), batch-autopsy
   #   and gitorgasm.
@@ -69,10 +69,6 @@ spec:
             imageList: "app=ghcr.io/upayanmazumder/devjourney/html-nodejs/web:latest"
             alias0: app
             kustomize0: ghcr.io/upayanmazumder/devjourney/html-nodejs/web
-          - name: kodesphere
-            imageList: "app=ghcr.io/upayanmazumder/kodesphere:latest"
-            alias0: app
-            kustomize0: ghcr.io/upayanmazumder/kodesphere
           - name: learning-docker
             imageList: "app=ghcr.io/upayanmazumder/learning-docker:latest"
             alias0: app
@@ -118,8 +114,8 @@ spec:
         namespace: '{{.name}}'
       ignoreDifferences:
         # cas-api, dj-html-nodejs-web, learning-docker, learning-qwik,
-        # smart-home-system-api, prism-streaming-rag, learning-react, and
-        # kodesphere scale 0<->1 via KEDA HTTP. KEDA owns replica counts.
+        # smart-home-system-api, prism-streaming-rag, and learning-react
+        # scale 0<->1 via KEDA HTTP. KEDA owns replica counts.
         - group: apps
           kind: Deployment
           jsonPointers:

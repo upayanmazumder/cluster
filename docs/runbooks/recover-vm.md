@@ -188,7 +188,7 @@ addresses. Only a deleted IP requires record changes. The Origin CA wildcard in
 kubectl get nodes                                  # must be `vps`, Ready
 kubectl get applications -n argocd -o wide
 curl -s -o /dev/null -w '%{http_code}\n' https://argocd.upayan.dev        # 302
-curl -s -o /dev/null -w '%{http_code}\n' https://status-page.upayan.dev   # 200
+curl -s -o /dev/null -w '%{http_code}\n' https://api.upayan.dev/ready     # 200
 ```
 
 Then confirm the backup metric files advance:

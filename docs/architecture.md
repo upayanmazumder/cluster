@@ -56,7 +56,7 @@ table, and [`ports.md`](ports.md) for the network surface.
         ├─ platform: Traefik config (TLSStore default = Origin CA wildcard),
         │           KEDA, image-updater, priority-classes, storage (local-retain SC),
         │           monitoring (Prometheus, Grafana, Loki, Promtail, KSM, node-exporter)
-        └─ apps: cas-api, adhigrahan-radar, gitorgasm, mochi, status-page, and other active apps
+        └─ apps: cas-api, adhigrahan-radar, gitorgasm, mochi, and other active apps
 External: Cloudflare Access (ArgoCD, Grafana)
 ```
 
@@ -110,6 +110,8 @@ the architecture review (private, not published) §14/§17.
 - **vcap v1 retirement** (2026-10-27): the `vcap-v1` workloads, the `vcap` AppProject, the Postgres
   edge on TCP `15434`, and the firewall rule are removed. The data, Secrets, and ConfigMaps remain in
   namespace `vcap-v1`. See [`storage.md`](storage.md).
+- **`status-page` and `kodesphere` removal** (2026-12-24): the workloads, namespaces, and live Secrets
+  are removed. Neither app had a PVC. Their external MongoDB Atlas databases are not managed here.
 - **Portfolio API** (2026-10-25): `upayan-api` serves `api.upayan.dev` for the Vercel website.
   The retired `upayan-v5` namespace remains separate. The website does not run in this cluster.
 - **Portfolio API source move** (2026-12-20): `upayan-api` manifests and SOPS Secrets now live in

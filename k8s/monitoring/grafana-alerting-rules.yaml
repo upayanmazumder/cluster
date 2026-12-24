@@ -803,7 +803,7 @@ groups:
       datasourceUid: prometheus
       model:
         editorMode: code
-        expr: max by (namespace, deployment) (kube_deployment_status_replicas{namespace=~"cas-api|dj-html-nodejs-web|learning-docker|learning-qwik|smart-home-system-api|kodesphere"})
+        expr: max by (namespace, deployment) (kube_deployment_status_replicas{namespace=~"cas-api|dj-html-nodejs-web|learning-docker|learning-qwik|smart-home-system-api"})
           > 0
         instant: true
         range: false
