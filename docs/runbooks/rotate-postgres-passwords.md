@@ -223,7 +223,7 @@ URL_EXPR='(select(.metadata.name == strenv(URL_SECRET_NAME)) | .stringData[stren
 YQ_EXPR="$PW_EXPR | $URL_EXPR" SOPS_EDITOR="$WORK/set-password" sops edit "$SECRET_FILE"
 # Password key only (krikbuzz, recruitment-2026-dev):
 YQ_EXPR="$PW_EXPR" SOPS_EDITOR="$WORK/set-password" sops edit "$SECRET_FILE"
-# URL key only (gitorgasm_api, gitorgasm_worker):
+# URL key only (gitorgasm_api, gitorgasm_worker, gitorgasm_system):
 YQ_EXPR="$URL_EXPR" SOPS_EDITOR="$WORK/set-password" sops edit "$SECRET_FILE"
 ```
 
@@ -344,10 +344,10 @@ From the live check on 2026-12-24:
 
 | Role | Keys that hold the password | Read by | Restart after the change |
 |---|---|---|---|
-| `gitorgasm` (superuser) | `gitorgasm-postgres` / `POSTGRES_PASSWORD`, and `gitorgasm-core` / `DATABASE_URL` | StatefulSet `postgres` reads `POSTGRES_PASSWORD`. `migrate` reads `DATABASE_URL`. | The workload that runs `migrate`. **Not confirmed:** its kind and name. |
+| `gitorgasm` (superuser) | `gitorgasm-postgres` / `POSTGRES_PASSWORD`, and `gitorgasm-core` / `DATABASE_URL` | StatefulSet `postgres` reads `POSTGRES_PASSWORD`. The init container `migrate` of Deployment `api` reads `DATABASE_URL`. | `api` |
 | `gitorgasm_api` | `gitorgasm-core` / `API_DATABASE_URL` | `api`, and the `userlist` init container of `pgbouncer` | `pgbouncer` first, then `api` |
 | `gitorgasm_worker` | `gitorgasm-core` / `WORKER_DATABASE_URL` | `worker` | `worker` |
-| `gitorgasm_system` | **Not confirmed.** Probably `gitorgasm-core` / `SYSTEM_DATABASE_URL`. | **Not confirmed.** | **Not confirmed.** |
+| `gitorgasm_system` | `gitorgasm-core` / `SYSTEM_DATABASE_URL` | `api` and `worker`, through `envFrom` | `api` and `worker` |
 
 Set the variables in the same way. Example for `gitorgasm_api`:
 
@@ -356,13 +356,13 @@ export NS=gitorgasm DB_POD=postgres-0 DB_ROLE=gitorgasm_api DB_NAME=gitorgasm
 export SECRET_FILE=deploy/argocd/secrets.sops.yaml    # in the gitorgasm repository
 export SECRET_NAME= SECRET_KEY=
 export URL_SECRET_NAME=gitorgasm-core URL_KEY=API_DATABASE_URL
-export SECRETS_APP=gitorgasm
+export SECRETS_APP=gitorgasm APP_DIR=deploy/argocd
 ```
 
 In step 3, `psql` connects as `gitorgasm`. Type `\password gitorgasm_api`. A superuser can set the
-password of another role. **Not confirmed:** the render command for the gitorgasm repository, and
-whether both Secrets are in `deploy/argocd/secrets.sops.yaml`. Follow that repository's own docs
-for both.
+password of another role. Both Secrets are in `deploy/argocd/secrets.sops.yaml`, as two YAML documents.
+For the render check in step 4, use `APP_DIR=deploy/argocd`. `make manifests` in that repository
+renders with placeholder values, so it does not test the encrypted file.
 
 ## Go back
 
@@ -383,10 +383,7 @@ wl-copy --clear                            # or: xclip -selection clipboard < /d
 
 ## Not confirmed
 
-1. For gitorgasm: the kind and name of the workload that runs `migrate`.
-2. For gitorgasm: the key and the readers of `gitorgasm_system`.
-3. For gitorgasm: the layout of the Secret file and its render command.
-4. The length of the gap between step 3 and step 6. It is not measured.
+The length of the gap between step 3 and step 6. It is not measured.
 
 ## Related
 
