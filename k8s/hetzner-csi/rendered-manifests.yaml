@@ -158,10 +158,6 @@ spec:
                 operator: NotIn
                 values:
                 - robot
-              - key: upayan.dev/node-class
-                operator: NotIn
-                values:
-                - laptop
       tolerations:
         - effect: NoExecute
           operator: Exists

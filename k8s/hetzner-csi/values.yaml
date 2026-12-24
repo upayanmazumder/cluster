@@ -25,26 +25,6 @@ controller:
       limits: { cpu: 100m, memory: 128Mi }
 node:
   enabled: true
-  # The chart default affinity (the first two expressions) skips Hetzner Robot servers. The third
-  # expression skips the laptop node `serenade`, which has no Hetzner metadata service and no
-  # Hetzner volumes. A node-class label states that fact truthfully. A Hetzner label would not.
-  affinity:
-    nodeAffinity:
-      requiredDuringSchedulingIgnoredDuringExecution:
-        nodeSelectorTerms:
-          - matchExpressions:
-              - key: "instance.hetzner.cloud/is-root-server"
-                operator: NotIn
-                values:
-                  - "true"
-              - key: "instance.hetzner.cloud/provided-by"
-                operator: NotIn
-                values:
-                  - "robot"
-              - key: "upayan.dev/node-class"
-                operator: NotIn
-                values:
-                  - "laptop"
   resources:
     csiNodeDriverRegistrar:
       requests: { cpu: 10m, memory: 16Mi }
