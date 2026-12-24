@@ -12,7 +12,7 @@ survives. Recovery is possible because of that volume.
 ## Procedure
 
 ```
-Terraform (cluster/terraform, via scripts/tf.sh): provision a replacement server — same firewall,
+Terraform (terraform/, via scripts/tf.sh): provision a replacement server — same firewall,
    same SSH keys; TF_SECRETS restored from the password manager first
    → re-attach the surviving vps-data volume and MOVE the two primary IPs onto the new server
      (edit assignee_id / server_id; do NOT let Terraform create a new volume or new IPs)
@@ -49,8 +49,8 @@ class C on 2026-10-23. RTO for full VM loss has **not** been measured.
 
 ## Step by step, with the gotchas that bite
 
-**1. Provision with Terraform, from the `cluster` checkout, through `scripts/tf.sh`.** The
-`vps` repository no longer holds Terraform configuration. Only `cluster/terraform` manages
+**1. Provision with Terraform, from this repository, through `scripts/tf.sh`.** The
+`vps` repository no longer holds Terraform configuration. Only `terraform/` in this repository manages
 `s3://vps-tfstate/vps/terraform.tfstate`. First, restore the provider credentials from the password
 manager. Then point the wrapper at them:
 

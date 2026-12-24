@@ -11,7 +11,7 @@ The bucket holds the full offsite set (class A, class C, `etcd`, image tarballs)
 2026-09-29: `restic snapshots` against the R2 repository listed the latest snapshots, including a
 class-A copy from the same afternoon.
 
-`vps-tfstate` also exists. It is owned by `cluster/terraform` and now backs the Terraform
+`vps-tfstate` also exists. It is owned by `terraform/` in this repository and now backs the Terraform
 **`s3` backend** (`backend = "s3"`, bucket `vps-tfstate`, key `vps/terraform.tfstate`,
 `use_lockfile = true`). The switch happened on 2026-09-29 (TF-001). The `vps` repository no longer
 holds Terraform configuration (P3-04/P3-06). The state is no longer a gitignored local file.
@@ -292,7 +292,7 @@ datasets, daily for class C, 12-hourly for etcd.
    There is also a quarterly manual full DR drill on a temporary VM. See the architecture review
    (private, not published) §17 S12.
 9. Optional (costs nothing): the workstation mirror. `scripts/pull-backups.sh` copies all tags to
-   Upayan's workstation when it runs (see the section above). It is the only copy that survives a
+   Upayan's laptop. A daily systemd user timer runs it there (see the section above). It is the only copy that survives a
    simultaneous Cloudflare **and** Hetzner compromise.
 
 **Hetzner's own automated server backups are deliberately NOT enabled.** Upayan decided this on

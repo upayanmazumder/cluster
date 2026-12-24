@@ -189,5 +189,4 @@ for the evidence, the recurring checks and the paired warn/Ignore rollback.
 Each resource has one owner. This rule is enforced so that Terraform, Ansible, k3s and ArgoCD never
 fight over the same object.
 Full table: [`maintenance.md`](maintenance.md#ownership-model). The split is live: Ansible owns the
-host (this repo's `ansible/`) and Terraform owns the provider layer, in the `cluster` checkout
-(`cluster/terraform/`).
+host (this repo's `ansible/`) and Terraform owns the provider layer (this repo's `terraform/`).

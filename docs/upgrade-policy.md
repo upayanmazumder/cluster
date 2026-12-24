@@ -12,7 +12,6 @@ review (kept private, not published).
 | OS security patches | Automatic, no auto-reboot | `unattended-upgrades` (already on). Upayan schedules a monthly reboot window. No alert rule reports a pending reboot |
 | k3s minor version | Quarterly | Ansible, with a Hetzner snapshot + etcd snapshot taken first; rollback = restore the previous `/etc/rancher/k3s/config.yaml` + restart, or full snapshot restore |
 | Helm charts / container images | Pinned, bumped by PR | No floating tags (`:latest`, `7.*`, `v1.*`) reach prod outside an explicit version bump — see the known gap in the current state below |
-| ArgoCD | v2.14 → v3.x is its own tracked change | Snapshot first, treated as a standalone migration, not bundled with routine maintenance |
 
 ## Current state (verified live 2026-09-28)
 

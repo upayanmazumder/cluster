@@ -83,7 +83,7 @@ All three were verified live on 2026-09-28 (`terraform plan` reports no differen
 The **hourly offsite copy into Cloudflare R2** (DR-001, live since 2026-09-29) covers the loss of the
 machine itself. The node-local repository is lost with the server, but R2 holds the same snapshots.
 The workstation mirror (`scripts/pull-backups.sh`) is still the only copy that survives a
-simultaneous Hetzner *and* Cloudflare loss. It still runs only when someone runs it.
+simultaneous Hetzner *and* Cloudflare loss. A daily systemd user timer on Upayan's laptop runs it.
 
 ## Related
 

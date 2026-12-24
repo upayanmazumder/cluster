@@ -27,7 +27,6 @@ state before you rely on any number here.
 | SeaweedFS `recruitment-2026-dev` | `recruitment-2026-dev` | static PV `recruitment-2026-dev-seaweedfs-vps`, hostPath `/srv/data/recruitment-2026-dev-seaweedfs`, `Retain` | not measured | class C raw |
 | Postgres `mirro` | `mirro` | static PV `mirro-postgres-vps`, hostPath `/srv/data/mirro-postgres`, `Retain` | not measured | class C logical dump |
 | Postgres `krikbuzz` | `krikbuzz` | static PV `krikbuzz-postgres-vps`, hostPath `/srv/data/krikbuzz-postgres`, `Retain` | not measured | class C logical dump |
-| Postgres `batch-autopsy` | `batch-autopsy` | static PV `batch-autopsy-postgres-vps`, hostPath `/srv/data/batch-autopsy-postgres`, `Retain` | not measured | none |
 
 [`../ansible/files/backup-targets.yaml`](../ansible/files/backup-targets.yaml) is the source for the
 Backup column.

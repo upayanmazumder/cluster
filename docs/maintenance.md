@@ -17,12 +17,12 @@ page does not repeat their hard rules. In short:
 ## Ownership model
 
 Each layer has one owner. Ansible owns the host (this repo's `ansible/`). Terraform owns the
-provider layer (in the `cluster` checkout, `cluster/terraform/`). k3s owns the runtime. ArgoCD owns
+provider layer (`terraform/` in this repository). k3s owns the runtime. ArgoCD owns
 the Kubernetes objects.
 
 | Layer | Tool | Owns | Must never own |
 |---|---|---|---|
-| Provider | Terraform (`cluster/terraform/`) | hcloud server (imported, `prevent_destroy`), primary IPs, firewall, `vps-data` volume, server backup flag, SSH keys; Cloudflare DNS records (zero-diff import only), zone SSL/HTTPS settings, R2 buckets, Access apps/policies | anything inside the VM or Kubernetes |
+| Provider | Terraform (`terraform/`) | hcloud server (imported, `prevent_destroy`), primary IPs, firewall, `vps-data` volume, server backup flag, SSH keys; Cloudflare DNS records (zero-diff import only), zone SSL/HTTPS settings, R2 buckets, Access apps/policies | anything inside the VM or Kubernetes |
 | First boot (new VMs only) | cloud-init (rendered by Terraform) | admin user + SSH key + python3 + tailnet join | ongoing config |
 | Host | Ansible (`ansible/`) | packages, sshd, unattended-upgrades, journald/atop limits, volume mount, Tailscale, k3s install/config, kubelet GC thresholds, restic + backup timers | Kubernetes objects |
 | Runtime | k3s | control plane, CoreDNS, bundled Traefik chart, local-path provisioner, ServiceLB | — |
