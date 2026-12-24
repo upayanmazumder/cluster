@@ -14,7 +14,7 @@ also gone:
 | Data in both namespaces | retained on `Retain` PVs |
 
 No listener exists on `15432` or `15433`. No certificate or `pg_hba.conf` change can make these
-databases reachable. Reopening them requires a new deliberate decision, a restored workload, a
+databases reachable. To reopen them, you need a new deliberate decision, a restored workload, a
 Traefik route, and a firewall rule.
 
 ADR [`0009`](../adr/0009-vcap-postgres-public-ports.md) records the earlier v2 decision. It is

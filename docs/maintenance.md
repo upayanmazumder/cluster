@@ -1,22 +1,24 @@
 # Maintenance
 
-Full detail: the architecture review (private, not published) §2.3 (host state) and §8 (ownership
-model).
+The full detail is in the architecture review (private, not published): §2.3 (host state) and §8
+(ownership model).
 
 ## Before you touch anything
 
-Read [`../.claude/CLAUDE.md`](../.claude/CLAUDE.md) and [`../AGENTS.md`](../AGENTS.md) first — this
-page doesn't restate their hard rules. In short: cluster-affecting changes go through git, not
-break-glass `kubectl`, except the small permitted set both docs list; every change (git or
-break-glass) gets a `changelog/` entry; and — specific to this architecture programme — nothing
-marked ⚠️ in the architecture review (private, not published) §17 runs without explicit confirmation
-first.
+Read [`../.claude/CLAUDE.md`](../.claude/CLAUDE.md) and [`../AGENTS.md`](../AGENTS.md) first. This
+page does not repeat their hard rules. In short:
+
+- Changes that affect the cluster go through git, not break-glass `kubectl`. The exception is
+  the small permitted set that both docs list.
+- Every change (git or break-glass) gets a `changelog/` entry.
+- For this architecture programme only: nothing marked ⚠️ in the architecture review (private, not
+  published) §17 runs without explicit confirmation first.
 
 ## Ownership model
 
-One owner per layer — Ansible for the host (this repo's `ansible/`), Terraform for the provider
-layer (in the `cluster` checkout, `cluster/terraform/`), k3s for the runtime, ArgoCD for the
-Kubernetes objects:
+Each layer has one owner. Ansible owns the host (this repo's `ansible/`). Terraform owns the
+provider layer (in the `cluster` checkout, `cluster/terraform/`). k3s owns the runtime. ArgoCD owns
+the Kubernetes objects.
 
 | Layer | Tool | Owns | Must never own |
 |---|---|---|---|
@@ -28,16 +30,16 @@ Kubernetes objects:
 | Bootstrap (manual, documented) | `kubectl` once | ArgoCD install, `argocd/sops-age` Secret, root Application | — |
 | App repos | their owners | chart templates and digest pins for hello-kitty | secrets (values with secrets stay in this repo, encrypted) |
 
-**Hard rule**: no two layers ever own the same resource. If you're about to add something, check
-which layer already owns adjacent state before picking where it goes.
+**Hard rule**: two layers never own the same resource. Before you add something, check which
+layer already owns the state next to it. Then choose where it goes.
 
-Firewall ownership: the Hetzner Cloud Firewall is the only packet filter this repo's tooling
-manages — no `ufw`/`nftables` rules from Ansible.
+The Hetzner Cloud Firewall is the only packet filter that this repo's tooling
+manages. Ansible adds no `ufw` or `nftables` rules.
 
 ## Routine tasks / disk hygiene
 
-Current host state (verify against live before acting — this is a snapshot from the 2026-09-27
-review):
+This table is a snapshot of the host state from the 2026-09-27 review. Check it against the live
+host before you act:
 
 | Item | State | Target |
 |---|---|---|
@@ -51,6 +53,6 @@ review):
 
 ## Related
 
-- [`upgrade-policy.md`](upgrade-policy.md) — target cadence for OS/k3s/ArgoCD/chart upgrades
-- [`architecture.md`](architecture.md) — how the layers above fit together
-- [`../changelog/`](../changelog/) — log every change here, no exceptions
+- [`upgrade-policy.md`](upgrade-policy.md): target cadence for OS, k3s, ArgoCD and chart upgrades
+- [`architecture.md`](architecture.md): how the layers above fit together
+- [`../changelog/`](../changelog/): log every change here, with no exceptions

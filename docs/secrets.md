@@ -23,7 +23,7 @@ The old v2 Secret directories `k8s/apps/vcap/secrets/` do not exist. Do not add 
 
 `.sops.yaml` at the repository root defines two age recipients. Either key decrypts.
 
-1. `age-ops`: the owner workstation key. Keep an offline copy in the owner password manager.
+1. `age-ops`: Upayan's workstation key. Keep an offline copy in Upayan's password manager.
 2. `age-cluster`: installed as the `argocd/sops-age` Secret. ArgoCD repo-server uses it at runtime.
 
 Losing both keys loses every git-held Secret. etcd snapshots of live Secret objects are the last
@@ -103,28 +103,28 @@ The old `argocd-repo-vps` Secret does not exist. Do not add it. The cluster repo
 | `admin_ssh_public_key` | same file | host access |
 | R2 backup keys | never | `/etc/vps-backup/r2.env`, mode 0600 |
 | Terraform secrets | never | external `secrets.enc.env`, read by `scripts/tf.sh` |
-| age private keys | never | owner and `argocd/sops-age` |
+| age private keys | never | Upayan and `argocd/sops-age` |
 
 The vcap v1 repositories under `upayanmazumder-DevLabs` are private and are not changed. No ArgoCD
 Application reads them since 2026-10-27. ArgoCD reads other DevLabs repositories through
 `repo-creds-devlabs`. An unauthenticated fetch returns `401`.
 
 `git-creds-rankstack` exists only in the live cluster and supports a retained workload that no
-longer runs. It has no source manifest; do not make it a prerequisite.
+longer runs. It has no source manifest. Do not make it a prerequisite.
 
 `git-creds-noodle` is now GitOps-managed for recruitment. Its new account SSH key replaces the
 retained live kirro deploy key when the updater's secrets sync. No registered kirro Application
-consumes it. Restoring kirro later requires its own repository credential rather than assuming
+consumes it. To restore kirro later, give it its own repository credential. Do not assume that
 the old deploy key survived. Register the new public key on `noodle-cluster`. Grant that account
-Write on the DevLabs recruitment fork before enabling write-back. Rotate both encrypted copies of this key together.
+Write on the DevLabs recruitment fork before you enable write-back. Rotate both encrypted copies of this key together.
 
 ### Recruitment Google OAuth
 
-Project `gdgvit-recruitment-2026-dev` owns web client `Recruitment 2026 Dev Web`, separate from Memory Book. Its audience is Internal to the owner's institutional organization. Login uses email/profile/OpenID; Calendar consent additionally requests only `https://www.googleapis.com/auth/calendar.events`.
+Project `gdgvit-recruitment-2026-dev` owns web client `Recruitment 2026 Dev Web`, separate from Memory Book. Its audience is Internal to Upayan's institutional organization. Login uses email/profile/OpenID. Calendar consent also requests only `https://www.googleapis.com/auth/calendar.events`.
 
 `GOOGLE_CLIENT_ID` and `GOOGLE_SECRET` are encrypted in `k8s/apps/recruitment-2026-dev/secrets.sops.yaml`, Secret `recruitment-backend`. Capture a replacement client secret when Google shows it, encrypt it immediately, and never put it in GitHub variables, frontend build arguments, logs or plaintext manifests. Preserve every other secret, especially `GOOGLE_CALENDAR_TOKEN_KEY`, when rotating the OAuth client.
 
-After the encrypted change merges and the secrets Application syncs, restart `recruitment-backend` and `recruitment-calendar-worker` in namespace `recruitment-2026-dev` through the logged break-glass procedure. Verify Google login and the separate Calendar connection flow. Allowed redirects are `https://api-pord.upayan.dev/auth/accounts/google/login/callback/` and `https://pord.upayan.dev/api/admin/calendar-connection/callback`; neither has an interchangeable trailing slash.
+After the encrypted change merges and the secrets Application syncs, restart `recruitment-backend` and `recruitment-calendar-worker` in namespace `recruitment-2026-dev` through the logged break-glass procedure. Verify Google login and the separate Calendar connection flow. Allowed redirects are `https://api-pord.upayan.dev/auth/accounts/google/login/callback/` and `https://pord.upayan.dev/api/admin/calendar-connection/callback`. Do not add or remove a trailing slash on either.
 
 
 ## Retained live-only Secrets
@@ -144,7 +144,7 @@ git.
 | `bandit` | `bandit-secrets` |
 | `upayan-v5` | `upayan-v5-api-env` |
 
-Keep these Secrets until the owner deletes the retained data. Rotation is unnecessary while no
+Keep these Secrets until Upayan deletes the retained data. Rotation is unnecessary while no
 workload runs. If a dataset is restored, rotate its credential first.
 
 The `upayan-api/upayan-api-env` Secret is managed through SOPS in
@@ -156,8 +156,8 @@ The `upayan-api/upayan-api-state` Secret is managed through SOPS in
 [`state-secrets.sops.yaml`](https://github.com/upayanmazumder/upayan.dev/blob/main/k8s/apps/upayan-api/state-secrets.sops.yaml)
 in the same repository. It holds a generated `VALKEY_PASSWORD` for the dedicated Valkey and the
 API's `REDIS_URL`. Valkey reads the password from an in-memory include file, never from its
-arguments. Rotating it changes both keys together; restart the StatefulSet `upayan-api-state` and
-the Deployment `upayan-api` afterwards.
+arguments. Rotating it changes both keys together. Afterwards, restart the StatefulSet
+`upayan-api-state` and the Deployment `upayan-api`.
 
 Both files moved from this repository on 2026-12-20 with their ciphertext unchanged, and the
 repo-server decrypts them with the cluster age key. This repository no longer holds them, so
@@ -187,7 +187,7 @@ Rotation order:
 5. Discord credentials.
 6. Grafana credentials.
 
-Owner confirmation is required at each external provider step. Deploy and verify the new value
+Upayan must confirm each external provider step. Deploy and verify the new value
 before revoking the old value. The full procedure is in
 [`runbooks/rotate-secrets.md`](runbooks/rotate-secrets.md).
 
@@ -195,8 +195,8 @@ Encryption alone does not reduce exposure. Git history still holds the old plain
 
 ## History rewrite
 
-Run a history rewrite only after rotation is complete and the owner confirms. Use `git filter-repo`,
-then scan the full history with `gitleaks`. Push with `git push --force` only after the owner confirms.
+Run a history rewrite only after rotation is complete and Upayan confirms. Use `git filter-repo`,
+then scan the full history with `gitleaks`. Push with `git push --force` only after Upayan confirms.
 
 The 2026-09-28 baseline was 177 findings across 35 commits. Treat that number as historical. A rewrite
 does not neutralise a leaked credential. Rotation does.

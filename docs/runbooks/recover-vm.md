@@ -1,12 +1,12 @@
 # Runbook: full VM loss recovery
 
-Applies when the Hetzner server itself is gone or unrecoverable (hardware failure, accidental
-deletion, etc.). The `vps-data` volume is separate and normally survives. That volume is what makes
-this recoverable.
+Use this runbook when the Hetzner server itself is gone or cannot be recovered (for example, after
+a hardware failure or an accidental deletion). The `vps-data` volume is separate and normally
+survives. Recovery is possible because of that volume.
 
-> **Cost of the loss, stated up front:** `/var/backups/restic` lives on the **root disk**. The
-> node-local repository is gone with the server. Everything it held comes back from **Cloudflare R2**
-> (`vps-backups`). The hourly `vps-backup-offsite.timer` copies the repository to R2. See
+> **What you lose:** `/var/backups/restic` is on the **root disk**. The node-local repository is
+> lost with the server. You restore everything it held from **Cloudflare R2** (`vps-backups`).
+> The hourly `vps-backup-offsite.timer` copies the repository to R2. See
 > [`../disaster-recovery.md`](../disaster-recovery.md) for the matrix.
 
 ## Procedure
@@ -49,10 +49,10 @@ class C on 2026-10-23. RTO for full VM loss has **not** been measured.
 
 ## Step by step, with the gotchas that bite
 
-**1. Provision with Terraform — from the `cluster` checkout, through `scripts/tf.sh`.** The
-`vps` repository no longer holds Terraform configuration. `cluster/terraform` is the sole owner of
-`s3://vps-tfstate/vps/terraform.tfstate`. First restore the provider credentials from the password
-manager and point the wrapper at them:
+**1. Provision with Terraform, from the `cluster` checkout, through `scripts/tf.sh`.** The
+`vps` repository no longer holds Terraform configuration. Only `cluster/terraform` manages
+`s3://vps-tfstate/vps/terraform.tfstate`. First, restore the provider credentials from the password
+manager. Then point the wrapper at them:
 
 ```bash
 # TF_SECRETS is the SOPS-encrypted provider env (Hetzner + Cloudflare + tfstate S3 keys).
@@ -63,24 +63,24 @@ scripts/tf.sh plan -detailed-exitcode      # review: it must show only the serve
 ```
 
 `scripts/tf.sh` refuses to run from any checkout whose `origin` is not
-`upayanmazumder/cluster`. It snapshots state before any writer, and it injects the secrets with
-`sops exec-env`. The server's `prevent_destroy` guard may need lifting deliberately. Do that
-knowingly, not by reflex.
+`upayanmazumder/cluster`. It takes a snapshot of the state before any command that writes it, and it
+injects the secrets with `sops exec-env`. You may need to lift the server's `prevent_destroy` guard.
+Do that on purpose, not by reflex.
 
-**2. Move the surviving assets onto the new server — do not recreate them.**
+**2. Move the surviving assets onto the new server. Do not recreate them.**
 
-- **Primary IPs.** Both are `auto_delete=false` and delete-protected. They survive losing the
-  server. Re-point them at the replacement by editing their `assignee_id`, or the server's
-  `server_id` in the Terraform config, and applying. **Do not** let Terraform allocate new IPs.
-  Every DNS record and the Origin CA wildcard stay pointed at the old address.
-- **`vps_data`.** Re-attach the existing volume. `data_volume` deliberately refuses to `mkfs`. If
+- **Primary IPs.** Both are `auto_delete=false` and delete-protected. They survive the loss of the
+  server. To point them at the replacement, edit their `assignee_id` or the server's `server_id` in
+  the Terraform config. Then apply. **Do not** let Terraform allocate new IPs. Every DNS record and
+  the Origin CA wildcard still point at the old address.
+- **`vps_data`.** Re-attach the existing volume. The `data_volume` role refuses to run `mkfs`, by design. If
   the volume did not survive, class-A data comes from R2 instead. The role's safety check stops you
   from silently formatting an old volume.
 
 **3. Ansible needs a route to the host, and the install flag.** `ansible/inventory.yaml` points at
-the tailnet address. If Tailscale is not up on the control machine, override it. The exact command
-is in the inventory comment. On a fresh server the pinned k3s is absent, and the k3s role refuses to
-install it unless asked to. That is why `k3s_install_missing` exists:
+the tailnet address. If Tailscale is not up on the control machine, override that address. The
+inventory comment gives the exact command. A fresh server does not have the pinned k3s, and the k3s
+role does not install it unless you ask. The `k3s_install_missing` flag exists for this case:
 
 ```bash
 cd ~/dev/upayanmazumder/cluster/ansible
@@ -88,27 +88,27 @@ ansible-playbook site.yml -e k3s_install_missing=true \
   -e ansible_host=138.201.157.147 -e ansible_ssh_private_key_file=<path to your key for this node>
 ```
 
-Run it from `ansible/`. That directory loads `ansible.cfg` and the SOPS vars plugin. `data_volume`
+Run it from `ansible/`, so that Ansible loads `ansible.cfg` and the SOPS vars plugin. `data_volume`
 mounts `/srv/data`. The `backup` role deploys the scripts and units. It does not start or enable any
-timer. Enable the eight timers after you confirm the host. The host values — `k3s_node_ip`,
-`k3s_node_external_ip` and the volume device — are derived. Pass
+timer. Enable the eight timers after you confirm the host. The host values (`k3s_node_ip`,
+`k3s_node_external_ip` and the volume device) are derived. Pass
 `-e data_volume_vps_linux_device=<terraform output -raw vps_data_linux_device>` so the replacement
 host mounts the right volume. The node **must** be named `vps` (step 4).
 
-**4. Restore etcd, or bootstrap from git, and keep the node name.** Either path works. Which path
+**4. Restore etcd, or bootstrap from git, and keep the node name.** Either path works. The choice
 depends on whether a snapshot exists:
 
-- **If a snapshot exists:** restore per [`recover-k3s.md`](recover-k3s.md). Use the snapshot **and**
-  the k3s server token and TLS from the *same* restic `etcd` snapshot. They travel together, so one
-  restore gives a matched set. Pull it from R2, because the node-local repository died with the
-  server.
-- **If no snapshot exists:** re-bootstrap ArgoCD from git and accept the git-desired state as the
-  starting point. Run `k8s/bootstrap/bootstrap.sh`. It creates the `argocd` namespace, installs
+- **If a snapshot exists:** follow [`recover-k3s.md`](recover-k3s.md). Use the etcd snapshot **and**
+  the k3s server token and TLS from the *same* restic `etcd` snapshot. They are stored together, so
+  one restore gives a matched set. Pull it from R2, because the node-local repository was lost with
+  the server.
+- **If no snapshot exists:** bootstrap ArgoCD again from git. Accept the state that git describes as
+  the starting point. Run `k8s/bootstrap/bootstrap.sh`. It creates the `argocd` namespace, installs
   `sops-age` from the offline age-cluster key, applies the SOPS-encrypted repo credentials,
   Helm-installs ArgoCD 7.9.1, waits for the repo server, and applies the app-of-apps root.
 
-In both cases the node must be **`vps`**. Every PV carries `nodeAffinity: vps`. A node named
-anything else leaves every claim `Pending`.
+In both cases, the node must be named **`vps`**. Every PV has `nodeAffinity: vps`. If the node has
+any other name, every claim stays `Pending`.
 
 **5. Bootstrap order matters.** ArgoCD needs the `sops-age` key and the repository credentials
 before it can read the SOPS-encrypted tree.
@@ -125,19 +125,19 @@ URL-prefix credential for that organization. Keep that Secret. The `repo-vcap-ba
 They exist for historical recovery only. Keep `git-creds`, because the cluster repository itself
 still uses it.
 
-The failure mode is a `ComparisonError: failed to get git client for repo` on every Application.
-That happened on 2026-09-28 when the Secrets were re-homed (see
-[`../../changelog/2026-09.md`](../../changelog/2026-09.md)). Every secret this cluster needs is
-committed in SOPS form, so a rebuild loses nothing while one age private key survives. That is the
-single most important fact on this page.
+When this step fails, every Application shows `ComparisonError: failed to get git client for repo`.
+That happened on 2026-09-28, when the Secrets moved to a new place (see
+[`../../changelog/2026-09.md`](../../changelog/2026-09.md)). Every secret that the cluster needs is
+committed in SOPS form. So a rebuild loses nothing, as long as one age private key survives. That is
+the single most important fact on this page.
 
 **6. Import image tarballs only if you need an image that no registry can serve.**
 `vps-etcd-snapshot.sh` still exports tarballs into the restic `etcd` snapshot at
-`/var/backups/images/*.tar`. This is historical baggage from the retired MinIO and bitvault
+`/var/backups/images/*.tar`. These tarballs are left over from the retired MinIO and bitvault
 workloads. No current workload depends on those images. Do not spend time on this step unless a
 specific recovery needs an image.
 
-The old claim that `quay.io/minio/minio` returns 401 and that the owner's mirror was the only copy
+The old claim that `quay.io/minio/minio` returns 401, and that Upayan's mirror was the only copy,
 is historical. The mirror `ghcr.io/upayanmazumder/mirror/minio` exists, and no current workload uses
 it.
 
@@ -177,9 +177,9 @@ All eight timers must be present: `vps-backup-classA`, `vps-backup-classC`,
 `vps-etcd-snapshot`, `vps-backup-offsite`, `vps-backup-prune`, `vps-restic-check`,
 `vps-restore-test`, and `vps-restore-test-c`.
 
-**10. DNS.** No action is needed in the common case. Both primary IPs have `auto_delete=false` and
+**10. DNS.** In the common case, you do not need to do anything. Both primary IPs have `auto_delete=false` and
 delete protection, and step 2 moves them onto the replacement. DNS keeps pointing at the same
-addresses. Only a deleted IP requires record changes. The Origin CA wildcard in
+addresses. You must change DNS records only if an IP was deleted. The Origin CA wildcard in
 `k8s/platform/traefik/` still matches because the hostname did not change.
 
 **11. Validate.** Run these checks:
@@ -191,7 +191,7 @@ curl -s -o /dev/null -w '%{http_code}\n' https://argocd.upayan.dev        # 302
 curl -s -o /dev/null -w '%{http_code}\n' https://api.upayan.dev/ready     # 200
 ```
 
-Then confirm the backup metric files advance:
+Then confirm that the backup metric files update:
 
 ```bash
 ssh vps 'cat /var/lib/node_exporter/textfile_collector/vps_backup_classA.prom'

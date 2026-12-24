@@ -1,7 +1,7 @@
 # Monitoring
 
-All monitoring manifests live in `k8s/monitoring/` and are reconciled by the `monitoring`
-Application. This page describes the live stack on 2026-10-23.
+All monitoring manifests are in `k8s/monitoring/`. The `monitoring` Application reconciles
+them. This page describes the live stack on 2026-10-23.
 
 ## Stack
 
@@ -16,7 +16,7 @@ Application. This page describes the live stack on 2026-10-23.
 
 The Grafana admin init container `reset-admin-password` runs
 `grafana cli ... admin reset-admin-password --password-from-stdin` on every start.
-The SOPS Secret is therefore authoritative. A password change in the UI diverges from git.
+So the SOPS Secret is the source of truth. A password change in the UI diverges from git.
 It reverts on the next Grafana restart. Change the password in
 `k8s/monitoring/secrets.sops.yaml`, never in the UI.
 
@@ -30,7 +30,7 @@ The hook creates or updates three Viewer accounts:
 
 The hook deletes stale accounts with the same address. It runs on every sync of the
 `monitoring` Application. The credentials remain in `k8s/monitoring/secrets.sops.yaml` because
-the retained vcap and kirro data has no other read path for their owners.
+the owners of the retained vcap and kirro data have no other way to read it.
 
 ## Dashboards
 
@@ -48,9 +48,9 @@ the retained vcap and kirro data has no other read path for their owners.
 - `dashboard-vcap-staging`
 - `dashboard-vcap-metrics`
 
-The vcap and kirro dashboards remain for retained-data support. Their workloads were removed
-on 2026-10-23. Most panels are therefore empty or static. Do not delete the dashboards in this
-change. They become useful again if a retained dataset is restored for inspection.
+The vcap and kirro dashboards remain to support the retained data. Their workloads were removed
+on 2026-10-23. So most panels are empty or static. Do not delete the dashboards in this
+change. They become useful again if someone restores a retained dataset to inspect it.
 
 The provider polls `/etc/grafana/dashboards`, not ConfigMaps with a `grafana_dashboard=1` label.
 A label query returns no dashboards. To inspect the provisioned set, read the generated
@@ -68,8 +68,8 @@ The old public dashboard URLs no longer resolve.
 ## Alerting
 
 Grafana provisions 29 alert rules from `grafana-alerting-rules.yaml`.
-Alert state is routed to the Discord contact point `discord-webhook`.
-The webhook URL is stored in `k8s/monitoring/secrets.sops.yaml`.
+Grafana routes alert state to the Discord contact point `discord-webhook`.
+The webhook URL is in `k8s/monitoring/secrets.sops.yaml`.
 
 | Area | Rules |
 |---|---|
@@ -101,7 +101,7 @@ In-VM alerting cannot report a powered-off node. That gap remains by design.
 ## Logs
 
 Loki keeps 168 hours. Promtail ships every pod log. Loki and Promtail are not part of the
-backup set. Historical logs are not recoverable after the retention window.
+backup set. After the retention window, old logs cannot be recovered.
 
 ## Related
 

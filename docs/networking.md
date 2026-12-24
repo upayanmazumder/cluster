@@ -25,7 +25,7 @@ Terraform applied the `15434` removal on 2026-10-27.
 Public probes confirm that ports `15432`, `15433`, and `15434` are closed.
 `7881` is closed too.
 
-All other ports are dropped. Host `iptables` INPUT policy is `ACCEPT`. `ufw` is inactive.
+The firewall drops all other ports. The host `iptables` INPUT policy is `ACCEPT`. `ufw` is inactive.
 No `fail2ban` runs. The cloud firewall is the only packet filter.
 
 Closed by the absence of rules:
@@ -60,7 +60,7 @@ Response traffic for permitted administrative connections remains allowed.
 Other tailnet devices retain their existing connectivity, including subnet `10.42.1.0/24`.
 New subnet routes require a separate policy review.
 Device rules include both IPv4 and IPv6 addresses.
-Replacing an administrative device requires updating the policy.
+If you replace an administrative device, update the policy.
 Normal internet traffic does not traverse these grants.
 The separate Tailscale SSH policy remains unchanged. The VPS uses OpenSSH with its existing keys.
 
@@ -71,21 +71,21 @@ Live checks confirmed PC private SSH, API readiness, and IPv6 administrative TCP
 PC access to VPS kubelet timed out. VPS access to PC SSH timed out.
 Phone SSH permission passed policy validation, but phone key authentication was not tested.
 The original policy backup remains private under the workstation's `.local/state/` directory.
-Restore that policy through the console if a tailnet policy recovery is necessary.
+If you need to recover the tailnet policy, restore that backup through the console.
 The VPS node key expires on 2027-01-08.
-Renew it before expiry to preserve private administration.
+Renew it before it expires to keep private administration working.
 
 Recovery does not require public SSH to remain open.
 Use the Hetzner console or rescue system if Tailscale fails.
 Alternatively, review a targeted Terraform plan with `-var='emergency_ssh_cidr=YOUR_PUBLIC_IP/32'`.
-Apply that plan with `scripts/tf.sh`, then remove the override immediately after recovery.
+Apply that plan with `scripts/tf.sh`. Remove the override immediately after recovery.
 Retain SSH key authentication throughout recovery.
 
 Verification confirmed private SSH, API readiness, a Ready node, and VPS outbound HTTPS.
 Public IPv4 probes timed out on TCP 22, 6443, 2379, 2380, and 10250.
 The workstation lacked IPv6 connectivity. Provider rules confirm no IPv6 SSH or API allow rule.
-Public application checks retained their existing HTTP 410 responses or certificate errors.
-These errors preceded the firewall change. They do not prove healthy public applications.
+Public application checks still returned the same HTTP 410 responses or certificate errors as before.
+These errors existed before the firewall change. They do not prove that the public applications are healthy.
 
 ## vcap Postgres exposure (retired)
 
@@ -113,8 +113,8 @@ Datastore pods allow same-namespace traffic only.
 `upayan-api-state` (Valkey) is narrower: TCP `6379` from `app: upayan-api` pods only. Traefik
 reaches the API on `8080` for routes and for the `forwardAuth` call to `/internal/admit`, which is not
 publicly routed.
-The ingress applies a cheap 25/s (burst 50) per-controller host bucket before ForwardAuth; the
-API then atomically spends the shared Valkey-backed 5/s (burst 20) bucket for the whole service.
+Before ForwardAuth, the ingress applies a cheap per-controller host bucket of 25/s (burst 50).
+The API then atomically spends from the shared 5/s (burst 20) bucket in Valkey, which covers the whole service.
 
 Two rules:
 
