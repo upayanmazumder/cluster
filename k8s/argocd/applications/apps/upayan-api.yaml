@@ -27,8 +27,8 @@ spec:
     server: https://kubernetes.default.svc
     namespace: upayan-api
   ignoreDifferences:
-    # The HorizontalPodAutoscaler owns the replica count (3-5). Without this Argo CD self-heal
-    # would reset it to the manifest's 3 and compete with the HPA.
+    # The HorizontalPodAutoscaler owns the replica count (1-5). Without this Argo CD self-heal
+    # would reset it to the manifest's 1 and compete with the HPA.
     - group: apps
       kind: Deployment
       name: upayan-api

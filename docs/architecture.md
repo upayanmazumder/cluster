@@ -119,15 +119,16 @@ the architecture review (private, not published) §14/§17.
   Image Updater registration. Image Updater writes digest pins to that repository's `main` as
   `noodle-cluster` through `git-creds-noodle`. Runtime changes to the API now merge there; the
   namespace, project, and updater credentials stay owned here.
-- **Portfolio API scale-out** (2026-12-07): three `upayan-api` pods (HPA 3-5 at 70% CPU, PDB
-  `minAvailable: 2`) share state through a dedicated single-pod Valkey, `upayan-api-state`. All pods
-  run on the one `vps` node, so this survives pod crashes and rolling updates, not node loss. The API
+- **Portfolio API scaling** (2026-12-07, minimum reduced 2026-12-24): one to five `upayan-api` pods
+  (HPA 1-5 at 70% CPU, PDB `minAvailable: 1`) share state through a dedicated single-pod Valkey,
+  `upayan-api-state`. The minimum is one pod because memory requests on `vps` are nearly full, so a
+  pod crash is a short outage. Rolling updates need 128Mi of unreserved memory for the new pod. The API
   fails closed when Valkey is down: pods report not ready on `/ready` and admission returns `503`.
   Traefik admits requests through a `forwardAuth` Middleware that calls `/internal/admit`, a global
   token bucket held in Valkey. The Ingress routes only `/api`, `/devjourney`, `/health` and `/ready`.
-  On this single-node cluster, the API PDB intentionally blocks a full drain after the first eviction.
+  On this single-node cluster, the API PDB intentionally blocks a full drain.
   Before planned node maintenance, merge a GitOps change setting `minAvailable: 0` and wait for sync.
-  Restore `2` through GitOps after uncordoning and recovering three ready API pods. Expect an outage
+  Restore `1` through GitOps after uncordoning and recovering a ready API pod. Expect an outage
   during node maintenance; no same-node replica or PDB configuration provides node HA.
 
 **Still not implemented** (all owner-gated): credential rotation and the git-history rewrite (S5);
