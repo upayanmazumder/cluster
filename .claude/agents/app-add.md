@@ -25,7 +25,7 @@ Read before starting: `.claude/skills/app-onboarding/SKILL.md`
 ## Reference templates
 
 - Single-service: `k8s/apps/learning-docker/`
-- Multi-service: `k8s/apps/batch-autopsy/`
+- Multi-service: no app in this repo has this shape now. Use the retired app `batch-autopsy` at commit `fb868cc`: [`k8s/apps/batch-autopsy/`](https://github.com/upayanmazumder/cluster/tree/fb868cc/k8s/apps/batch-autopsy)
 - With PVC: `k8s/apps/smart-home-system-api/`
 
 Read a reference before writing: e.g. `cat k8s/apps/learning-docker/deployments.yaml`

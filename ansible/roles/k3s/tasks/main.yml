@@ -315,12 +315,16 @@
   ansible.builtin.systemd_service:
     daemon_reload: true
 
+# Skipped under --check: check mode does not write the unit files above, so systemd cannot find
+# the timer yet (seen on the first --check run, 2026-12-24).
 - name: Enable and start the flannel repair timer
   ansible.builtin.systemd_service:
     name: k3s-flannel-repair.timer
     enabled: true
     state: started
-  when: k3s_flannel_repair_enabled | bool
+  when:
+    - k3s_flannel_repair_enabled | bool
+    - not ansible_check_mode
 
 - name: Stop and disable the flannel repair timer when the repair is disabled
   ansible.builtin.systemd_service:
