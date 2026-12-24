@@ -415,7 +415,7 @@ You write the manifests in `k8s/apps/<app>/` of this repo. This shape has no `<a
 
 - Copy `k8s/apps/learning-react/` (with KEDA).
 - With one image, add an element to `k8s/argocd/applicationsets/apps.yaml`. Add a destination for `<app>` to `k8s/argocd/projects/apps.yaml`.
-- With several images, copy `k8s/argocd/applications/apps/batch-autopsy.yaml` (project `apps`). Add the project destination.
+- With several images, write an explicit Application in `k8s/argocd/applications/apps/` (project `apps`). Add the project destination. No app in this repo has this shape now. The retired app `batch-autopsy` is the example, at commit `fb868cc`: [`batch-autopsy.yaml`](https://github.com/upayanmazumder/cluster/blob/fb868cc/k8s/argocd/applications/apps/batch-autopsy.yaml). It uses one `image-list` entry per image, with an `update-strategy` and a `kustomize.image-name` annotation for each alias.
 
 ### Every shape
 
