@@ -65,9 +65,16 @@ Update the `tls.crt` and `tls.key` values in Secret `wildcard-upayan-dev-tls`. T
 ### 3. Commit, push, sync
 
 ```bash
+git switch -c ops/rotate-origin-certificate
 git add k8s/platform/traefik/secrets.sops.yaml
 git commit -m "rotate: Cloudflare Origin CA wildcard (new key)"
-git push origin main
+git push -u origin ops/rotate-origin-certificate
+gh pr create --fill
+```
+
+Merge the pull request after all required checks pass. Then force the sync:
+
+```bash
 kubectl -n argocd annotate app traefik-config argocd.argoproj.io/refresh=hard --overwrite
 ```
 
@@ -112,14 +119,18 @@ certificate. Fix the Secret or the key pair before you continue.
 
 ### 5. Verify the origin serves the new certificate
 
+A direct probe of `138.201.157.147:443` from a workstation fails, because `terraform/firewall.tf`
+admits TCP 443 only from Cloudflare ranges. Read the certificate from the live Secret instead:
+
 ```bash
-echo | openssl s_client -connect 138.201.157.147:443 -servername argocd.upayan.dev 2>/dev/null \
+kubectl -n kube-system get secret wildcard-upayan-dev-tls \
+  -o jsonpath='{.data.tls\.crt}' \
+  | base64 -d \
   | openssl x509 -noout -serial -dates -ext subjectAltName
 ```
 
-Expected: the new serial and both SANs. A direct origin probe from a workstation can fail because
-of the network path. If it fails, read the certificate from the live Secret instead. Use the public
-hostname checks above as proof that the origin serves the new certificate.
+Expected: the new serial and both SANs. Use the public hostname checks above as proof that the
+origin serves the new certificate.
 
 ### 6. Revoke the old certificate
 

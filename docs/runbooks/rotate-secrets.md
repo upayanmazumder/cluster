@@ -24,8 +24,12 @@ sops k8s/apps/mochi/secrets.sops.yaml
 # 2. Render the Secret before you commit.
 kustomize build --enable-alpha-plugins --enable-exec k8s/apps/mochi
 
-# 3. Commit and push. ArgoCD reconciles in about three minutes.
-git commit -am "rotate <credential> for <app>" && git push origin main
+# 3. Commit on a branch, push it, and open a pull request.
+git switch -c ops/rotate-<credential>
+git commit -am "rotate <credential> for <app>"
+git push -u origin ops/rotate-<credential>
+gh pr create --fill
+# Merge the pull request after all required checks pass. ArgoCD reconciles in about three minutes.
 
 # 4. Restart workloads that read the value at start.
 kubectl -n <namespace> rollout restart deploy/<name>
@@ -143,8 +147,11 @@ each call. Test the credential against the service.
 
 ## Database passwords
 
-No database workload runs. The retained datasets have Secrets but no workload. Keep these Secrets
-for recovery:
+Live database workloads run. Each `engine: postgres` target in
+[`../../ansible/files/backup-targets.yaml`](../../ansible/files/backup-targets.yaml) is one of them.
+This runbook has no password procedure for them yet.
+
+The retained datasets have Secrets but no workload. Keep these Secrets for recovery:
 
 - `vcap-v1/backend-env` and `vcap-v1/auth-env` (retired 2026-10-27)
 - `vcap-staging/backend-env`

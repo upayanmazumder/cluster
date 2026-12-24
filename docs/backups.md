@@ -11,7 +11,7 @@ The bucket holds the full offsite set (class A, class C, `etcd`, image tarballs)
 2026-09-29: `restic snapshots` against the R2 repository listed the latest snapshots, including a
 class-A copy from the same afternoon.
 
-`vps-tfstate` also exists. It is owned by `cluster/terraform` and now backs the Terraform
+`vps-tfstate` also exists. It is owned by `terraform/` in this repository and now backs the Terraform
 **`s3` backend** (`backend = "s3"`, bucket `vps-tfstate`, key `vps/terraform.tfstate`,
 `use_lockfile = true`). The switch happened on 2026-09-29 (TF-001). The `vps` repository no longer
 holds Terraform configuration (P3-04/P3-06). The state is no longer a gitignored local file.
@@ -67,8 +67,8 @@ logical dump directory `/srv/data/vcap-v1-final-dump`. No logical dump runs for 
 new logical dump, start a temporary Postgres 16 pod on a copy of the raw tree. Never start Postgres
 on the retained tree.
 
-The registry holds 14 targets. Class A has 2: the `vcap-staging` raw files and the `gitorgasm`
-Postgres logical dump. Class C has 12.
+The registry lists every target and its class. Class A holds the `vcap-staging` raw files and the
+`gitorgasm` Postgres logical dump. Every other target is class C.
 
 - **Repository: `/var/backups/restic` on the root disk, with an hourly offsite copy in R2.** The
   local repository is on a *different device* from `/srv/data` on purpose. It survives a
@@ -97,15 +97,16 @@ Postgres logical dump. Class C has 12.
 - **Verified weekly (Sundays 04:00 UTC):** `restic check` plus `--read-data-subset=10%`. A backup tool
   that only ever writes will store corruption without noticing. This check reads the data back.
   First run: 5 snapshots checked, 10% of pack data read, no errors.
-- **Verified monthly (1st, 05:00 UTC): automated restore drill.** The drill restores the newest
+- **Verified monthly: automated restore drill.** Class A runs on the 1st at 05:00 UTC. Class C runs
+  on the 15th at 06:00 UTC. The drill restores the newest
   snapshot for the requested class into a scratch directory and then *validates the artifacts*. It
   now runs for both class A and class C.
   - Every configured logical target must have its expected non-empty artifacts. It is not enough
     that some dumps were present in the snapshot. Postgres requires its dump and globals file,
     `PGDMP` magic, and the `pg_dumpall` completion marker. If the restic restore fails, the drill
     stops before scratch operations. If `pg_restore --list` fails, it stops before import. Class A
-    requires `gitorgasm/postgres`. The drill imports it into scratch and compares tables and counts
-    with live. Class C has no logical targets.
+    requires `gitorgasm/postgres`. Class C requires each of its `postgres` targets. The drill imports
+    each dump into scratch and compares tables and counts with live.
     The count queries on live and scratch Postgres or Mongo must both succeed. Malformed, negative
     or duplicate count records fail the drill, and so do count-processing failures. A failed drill
     does not advance the per-class metric. Query errors cannot become two empty results that
@@ -118,7 +119,7 @@ Postgres logical dump. Class C has 12.
   - If the drill cannot run a check, it **fails**, writes no metric, and removes its scratch
     namespaces. The class-A metric is separate from the class-C metric, so one class cannot mask the
     other.
-  - **Result before the vcap v1 retirement (2026-10-23, historical):** class A restored snapshot
+  - **Result on 2026-10-23, before the vcap v1 retirement on 2026-10-27 (historical):** class A restored snapshot
     `bc2ea61d` in 60.68 s. It imported the `vcap-v1` dump with 416 TOC entries and 58 tables. Its
     104 live rows matched 104 restored rows. Class C restored snapshot `a88c92f5` in 17.05 s and
     matched all 9 targets. Both runs reported success and wrote their metrics. These times cover
@@ -229,8 +230,8 @@ systemctl --user list-timers vps-backup-mirror.timer
 
 Two things to know about that unit:
 
-- `ExecStart` points at **this private repository's** checkout. After the cutover (PUB-005), it must
-  point at the public clone. The script itself is identical.
+- `ExecStart` points at the local checkout of this repository. The repository is public. If your
+  checkout is in another directory, change the path.
 - The mirror is a second restic repository with its own key. If the node's repository password is
   ever rotated, the mirror needs the new password too (`restic key add` on the mirror). If it does
   not get it, the script stops working.
@@ -242,17 +243,13 @@ datasets, daily for class C, 12-hourly for etcd.
 
 1. Per entry in `ansible/files/backup-targets.yaml` (git-tracked registry: namespace, workload,
    engine, class, path):
-   - Postgres: `pg_dump -Fc` (+ `pg_dumpall --globals-only`) → the class staging directory. The
-     registry has one Postgres target: `gitorgasm/postgres`. It is live, so a logical
-     dump is consistent where a raw file copy is not.
+   - Postgres: `pg_dump -Fc` (+ `pg_dumpall --globals-only`) → the class staging directory. Every
+     `postgres` target is a live database, so a logical dump is consistent where a raw file copy is
+     not. Class A has `gitorgasm/postgres`. The other `postgres` targets are class C.
    - Mongo: `mongodump --archive --gzip` → the class staging directory. The registry has no Mongo
      target today. The rankstack workload is retired and its PVC is backed up as raw files.
-   - `file`: restic reads the exact `path` directly. Current targets are `/srv/data/vcap-staging`,
-     `/srv/data/vcap-dev`, `/srv/data/adhigrahan-radar-data`,
-     `/srv/data/meghmitra-postgres`, `/srv/data/vcap-v1-postgres`, the vcap-v1 app-data PVC,
-     `/srv/data/vcap-v1-final-dump`, the bitvault PVCs, the rankstack
-     Mongo PVC, the Grafana host path, and both kirro PVCs (`kirro-mock-data` and
-     `kirro-voice-logs`).
+   - `file`: restic reads the exact `path` directly. Each `engine: file` entry in the registry is
+     one such path.
    - Grafana and Adhigrahan: `sqlite3 .backup` copy, then the file path.
 2. Every 12h: `k3s etcd-snapshot save` + copy of `/var/lib/rancher/k3s/server/{token,tls/}` and
    `/etc/rancher/k3s/`.
@@ -275,9 +272,9 @@ datasets, daily for class C, 12-hourly for etcd.
    backup is complete. Class retention does not cover untrusted snapshots. If they accumulate,
    Upayan must review them separately.
    For the disposable test harness with synthetic data, see the
-   [role README](../ansible/roles/backup/README.md#disposable-regression-smoke). Runtime proof for
-   this change is still pending. It needs the PR checks and an authorized, complete local and
-   offsite snapshot plus a scratch drill.
+   [role README](../ansible/roles/backup/README.md#disposable-regression-smoke). On 2026-12-12 a
+   normal class C run promoted a trusted snapshot with no untrusted tag (see
+   `changelog/2026-12.md`). No record shows an offsite copy or a scratch drill of that snapshot.
 4. Retention: class A `--keep-within 48h --keep-daily 30 --keep-weekly 12 --keep-monthly 12`.
    Class C `--keep-daily 7` (separate restic tags). `prune` runs weekly.
 5. Integrity: `restic check --read-data-subset=10%` every Sunday at 04:00 UTC.
@@ -287,20 +284,20 @@ datasets, daily for class C, 12-hourly for etcd.
 7. Credential-compromise protection: an R2 bucket-lock rule (e.g. 14 days) on the restic prefix. The
    VM's R2 token is scoped to that bucket only. Offsite retention is disabled, so `prune` does not run
    against R2 today. It is still not validated whether restic's `prune` tolerates failed deletes of
-   locked objects. If it does not, drop the lock rule and add a weekly pull-copy to Upayan's
-   workstation instead.
+   locked objects. If it does not, drop the lock rule and rely on the workstation mirror (see the
+   section above).
 8. Restore drills: monthly automated `vps-restore-test` runs for class A and class C. Each run restores
    the latest snapshot of the requested class, validates raw Postgres and Mongo trees, diffs the
    restored file list against the live paths, and removes its scratch namespaces. The import loop
-   runs for registry targets with `engine: postgres` or `engine: mongo`. Class A has one `postgres`
-   target, `gitorgasm/postgres`, so the drill imports that dump and compares it with
-   the live database. Class C has no dump or archive target, so its import loop does nothing. See
+   runs for registry targets with `engine: postgres` or `engine: mongo`. The class A drill imports
+   the `gitorgasm/postgres` dump. The class C drill imports each class C `postgres` dump. Each
+   import is compared with the live database. The registry has no `mongo` target. See
    [`ansible/roles/backup/templates/vps-restore-test.sh.j2`](../ansible/roles/backup/templates/vps-restore-test.sh.j2).
    There is also a quarterly manual full DR drill on a temporary VM. See the architecture review
    (private, not published) §17 S12.
-9. Optional (costs nothing): weekly `restic copy`/pull of class A snapshots to Upayan's
-   workstation. It is the only copy that survives a simultaneous Cloudflare **and** Hetzner
-   compromise.
+9. Optional (costs nothing): the workstation mirror. `scripts/pull-backups.sh` copies all tags to
+   Upayan's laptop. A daily systemd user timer runs it there (see the section above). It is the only copy that survives a
+   simultaneous Cloudflare **and** Hetzner compromise.
 
 **Hetzner's own automated server backups are deliberately NOT enabled.** Upayan decided this on
 2026-09-28, because the ~20% server-plan surcharge is over budget. As a result, there is no
