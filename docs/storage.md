@@ -11,6 +11,7 @@ state before you rely on any number here.
 | Postgres `vcap-v1` (retired, retained) | `vcap-v1` | static PV `vcap-v1-postgres-data-vps`, hostPath `/srv/data/vcap-v1-postgres`, `Retain` | 67 MB | class C raw |
 | Final dump `vcap-v1` (retired, retained) | none | host directory `/srv/data/vcap-v1-final-dump`, file `vcap-v1-pg_dumpall-20261027.sql.gz` | not measured | class C raw |
 | Application data `vcap-v1` (retired, retained) | `vcap-v1` | local-path PV `pvc-d4b91391-4691-43c4-9590-6bbe1ddf0ad9`, `Retain` since 2026-10-27 | 15 MB | class C raw |
+| Postgres `batch-autopsy` (retired, retained) | none | static PV `batch-autopsy-postgres-vps`, hostPath `/srv/data/batch-autopsy-postgres`, `Retain`, `Released` | not measured | none |
 | Postgres and MinIO `vcap-staging` | `vcap-staging` | static PV `vcap-backend-staging-data-vps`, hostPath `/srv/data/vcap-staging`, `Retain` | 75 MB | class A raw |
 | Postgres and MinIO `vcap-dev` | `vcap-dev` | static PV `vcap-backend-dev-data-vps`, hostPath `/srv/data/vcap-dev`, `Retain` | 70 MB | class C raw |
 | Postgres `meghmitra` | `meghmitra` | static PV `meghmitra-postgres-pvc-vps`, hostPath `/srv/data/meghmitra-postgres`, `Retain` | 206 MB | class C raw |
@@ -25,6 +26,8 @@ state before you rely on any number here.
 The `vcap-staging`, `vcap-dev`, `vcap-v1`, `bitvault`, `rankstack`, and `kirro` workloads are gone. Their
 namespaces, PVCs, PVs, Secrets, and data remain. Their Postgres and Mongo trees are static. Do not
 start a server on a retained tree. Copy it first. See the restore runbooks.
+
+The `batch-autopsy` workload and namespace are gone too. Only its PV and data remain.
 
 The `meghmitra` Postgres workload is also gone. The data remains. The `adhigrahan-radar` workload
 replaced the old meghmitra application and is live.
@@ -83,24 +86,20 @@ Measured 2026-10-23:
   PVs use `Retain` and pin to node `vps`.
 - The monitoring PVs use the `hostpath-retain` class and point under `/var/lib/k8s-monitoring`.
 
-### Batch Autopsy dataset
+### Batch Autopsy dataset (retired)
 
-`k8s/apps/batch-autopsy/postgres.yaml` declares a dedicated static `Retain` PV
-`batch-autopsy-postgres-vps` and PVC `batch-autopsy/postgres-data`, explicitly bound with
-`storageClassName: ""` and `volumeName`. It uses `/srv/data/batch-autopsy-postgres` on `vps-data`.
-It does not allocate a new cloud volume or reuse any retained dataset. The 2 Gi capacity is binding
-metadata, **not** a hostPath filesystem quota or an additional reservation on the shared 20 GB disk.
-PV and PVC both carry `Delete=false,Prune=false`.
+The `batch-autopsy` app is retired. Upayan removed it on 2026-12-24 and kept its database.
+The PV `batch-autopsy-postgres-vps` stays in `k8s/platform/storage/persistentvolumes.yaml`.
+It has reclaim policy `Retain` and the annotations `Delete=false,Prune=false`.
+Its hostPath is `/srv/data/batch-autopsy-postgres` on `vps-data`. The owner and group are `70:70`
+and the mode is `0700`. The `data_volume_tenant_dirs` list in the Ansible `data_volume` role keeps
+the directory.
 
-The scoped Ansible role provisioned the directory with owner/group `70:70` and mode `0700`.
-A check during the live rollout confirmed that the 2 Gi claim bound to the declared retained volume.
-`hostPath.type: Directory` intentionally refuses to create an unprovisioned path on the root disk.
-PostgreSQL 18 stores its data in the mounted tree's `18/docker/` subdirectory. It runs as UID 70,
-with no root init container. `fsGroup` does not fix hostPath ownership.
-
-This new application has no backup target. Persistent storage is not a backup.
-Do not store irreplaceable investigation data until a separately reviewed logical-backup target and
-restore check exist. Never use a raw-file backup of a running PostgreSQL database as a consistent dump.
+The namespace and the PVC `postgres-data` are gone, so the PV is `Released`. A new claim cannot
+bind to it until you clear `spec.claimRef`. The Postgres 18 tree is in `18/docker/` under the
+path. Postgres stopped cleanly before the retirement. The app had no backup target. Do not start a
+server on this tree. Copy it first. To restore the app, see the 2026-12-24 entry in
+[`../changelog/2026-12.md`](../changelog/2026-12.md).
 
 ### Memory Book Backend datasets
 
