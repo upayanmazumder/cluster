@@ -36,13 +36,8 @@ data_volume_tenant_dirs:
     owner: "10001"
     group: "10001"
     mode: "0750"
-  # batch-autopsy was retired on 2026-12-24. Its data stays. Do not remove this entry.
-  - path: /srv/data/batch-autopsy-postgres
-    owner: "70"
-    group: "70"
-    mode: "0700"
   # memory-book-backend (2026-12). UID 999 is the `postgres` user of the Debian-based
-  # `postgis/postgis` image, not the Alpine image's UID 70 above. SeaweedFS runs as UID 1000.
+  # `postgis/postgis` image, not UID 70 of the Alpine image. SeaweedFS runs as UID 1000.
   - path: /srv/data/memory-book-postgres
     owner: "999"
     group: "999"

@@ -11,7 +11,6 @@ state before you rely on any number here.
 | Postgres `vcap-v1` (retired, retained) | `vcap-v1` | static PV `vcap-v1-postgres-data-vps`, hostPath `/srv/data/vcap-v1-postgres`, `Retain` | 67 MB | class C raw |
 | Final dump `vcap-v1` (retired, retained) | none | host directory `/srv/data/vcap-v1-final-dump`, file `vcap-v1-pg_dumpall-20261027.sql.gz` | not measured | class C raw |
 | Application data `vcap-v1` (retired, retained) | `vcap-v1` | local-path PV `pvc-d4b91391-4691-43c4-9590-6bbe1ddf0ad9`, `Retain` since 2026-10-27 | 15 MB | class C raw |
-| Postgres `batch-autopsy` (retired, retained) | none | static PV `batch-autopsy-postgres-vps`, hostPath `/srv/data/batch-autopsy-postgres`, `Retain`, `Released` | not measured | none |
 | Postgres and MinIO `vcap-staging` | `vcap-staging` | static PV `vcap-backend-staging-data-vps`, hostPath `/srv/data/vcap-staging`, `Retain` | 75 MB | class A raw |
 | Postgres and MinIO `vcap-dev` | `vcap-dev` | static PV `vcap-backend-dev-data-vps`, hostPath `/srv/data/vcap-dev`, `Retain` | 70 MB | class C raw |
 | Postgres `meghmitra` | `meghmitra` | static PV `meghmitra-postgres-pvc-vps`, hostPath `/srv/data/meghmitra-postgres`, `Retain` | 206 MB | class C raw |
@@ -36,7 +35,7 @@ The `vcap-staging`, `vcap-dev`, `vcap-v1`, `bitvault`, `rankstack`, and `kirro` 
 namespaces, PVCs, PVs, Secrets, and data remain. Their Postgres and Mongo trees are static. Do not
 start a server on a retained tree. Copy it first. See the restore runbooks.
 
-The `batch-autopsy` workload and namespace are gone too. Only its PV and data remain.
+The `batch-autopsy` workload, namespace, PV and data are gone.
 
 The `meghmitra` Postgres workload is also gone. The data remains. The `adhigrahan-radar` workload
 replaced the old meghmitra application and is live.
@@ -94,21 +93,6 @@ Measured 2026-10-23:
 - Static PVs use `hostPath`, not `.spec.local`. The path is in `.spec.hostPath.path`. All static
   PVs use `Retain` and pin to node `vps`.
 - The monitoring PVs use the `hostpath-retain` class and point under `/var/lib/k8s-monitoring`.
-
-### Batch Autopsy dataset (retired)
-
-The `batch-autopsy` app is retired. Upayan removed it on 2026-12-24 and kept its database.
-The PV `batch-autopsy-postgres-vps` stays in `k8s/platform/storage/persistentvolumes.yaml`.
-It has reclaim policy `Retain` and the annotations `Delete=false,Prune=false`.
-Its hostPath is `/srv/data/batch-autopsy-postgres` on `vps-data`. The owner and group are `70:70`
-and the mode is `0700`. The `data_volume_tenant_dirs` list in the Ansible `data_volume` role keeps
-the directory.
-
-The namespace and the PVC `postgres-data` are gone, so the PV is `Released`. A new claim cannot
-bind to it until you clear `spec.claimRef`. The Postgres 18 tree is in `18/docker/` under the
-path. Postgres stopped cleanly before the retirement. The app had no backup target. Do not start a
-server on this tree. Copy it first. To restore the app, see the 2026-12-24 entry in
-[`../changelog/2026-12.md`](../changelog/2026-12.md).
 
 ### Memory Book Backend datasets
 

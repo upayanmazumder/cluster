@@ -52,8 +52,8 @@ facts were checked on 2026-10-23 with `ssh` and `kubectl` read commands.
 ## Batch Autopsy application (retired)
 
 Upayan retired this app on 2026-12-24. Git no longer has its manifests, and the cluster no longer
-runs it. Git history has them, for example at commit `fb868cc`. The retained database volume is
-the only thing left. See [storage.md](storage.md#batch-autopsy-dataset-retired).
+runs it. Git history has them, for example at commit `fb868cc`. Its database was
+deleted on the same day. No backup of it exists.
 
 ## Memory Book Backend application
 
