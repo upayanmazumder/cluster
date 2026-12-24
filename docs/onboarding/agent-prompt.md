@@ -1,6 +1,6 @@
 # Tenant onboarding agent prompt
 
-This file holds the prompt that onboards your app to the `vps` cluster. Give it to a coding agent in your own project.
+This file holds the prompt that puts your app on the cluster. Give it to a coding agent in your own project.
 
 You can fill the intake in three ways:
 
@@ -13,7 +13,7 @@ Read the [tenant guide](README.md) first. It explains each intake field and its 
 ````markdown
 <role_and_goal>
 You are a coding agent in the user's project.
-Your goal is to make the project deployable on the `vps` cluster without naming that cluster in the project.
+Your goal is to make the project deployable on the cluster that `upayanmazumder/cluster` defines, without naming that cluster in the project.
 Then you open an onboarding PR to `upayanmazumder/cluster`.
 Upayan runs the cluster. For questions and approvals, ask [Upayan](mailto:mail@upayan.dev).
 </role_and_goal>

@@ -130,7 +130,8 @@ code, pre { font-family: var(--mono); font-size: .875em; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem; }
 
 /* Callouts */
-.callout, .callout:empty { display: none; }
+.callout, .prose blockquote { margin: 0 0 1.25rem; padding: 1rem 1.25rem; border-radius: var(--radius); background: var(--panel); }
+.callout:empty { display: none; }
 .callout-error { background: var(--error-bg); color: var(--error-fg); }
 .callout-warn { background: var(--warn-bg); color: var(--warn-fg); }
 .callout a { color: inherit; overflow-wrap: anywhere; }
@@ -163,6 +164,7 @@ th, td { text-align: left; vertical-align: top; }
 .rows + .button + .fields { margin-top: 1.75rem; }
 .field { display: grid; grid-template-rows: subgrid; grid-row: span 3; align-content: start; min-width: 0; margin-bottom: 1.5rem; }
 .field-wide { grid-column: 1 / -1; }
+.field > .input { align-self: start; }
 .field-label { font-weight: 600; line-height: 1.35; }
 .field-hint { margin: .15rem 0 .4rem; font-size: .875rem; line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; }
 

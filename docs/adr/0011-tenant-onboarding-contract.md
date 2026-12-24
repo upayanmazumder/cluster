@@ -5,7 +5,7 @@
 
 ## Context
 
-Other users want to host their apps on the `vps` cluster. Each user should do the work alone, with a coding agent. The owner should only review, merge and run the host steps.
+Other users want to host their apps on the cluster. Each user should do the work alone, with a coding agent. The owner should only review, merge and run the host steps.
 
 [ADR 0003](0003-tenant-model.md) put the tenant values and secrets in the tenant repo. That model names this cluster in a repo that the owner does not control. It also needs the cluster's age recipients and a cluster write credential in the tenant repo.
 

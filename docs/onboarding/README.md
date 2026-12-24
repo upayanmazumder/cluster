@@ -1,4 +1,4 @@
-# Host your app on the `vps` cluster
+# Host your app on the cluster
 
 This guide is for a tenant and the tenant's coding agent. A tenant is a user who hosts an app on this cluster but does not own the cluster.
 

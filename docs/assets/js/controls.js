@@ -10,7 +10,7 @@
   }
 
   function tidy(n) {
-    return String(Number(n.toFixed(3)));
+    return String(Number(n.toFixed(4)));
   }
 
   function step(input, buttons, label, size) {
