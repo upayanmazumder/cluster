@@ -69,16 +69,6 @@ spec:
                 name: keda-add-ons-http-interceptor-proxy
                 port:
                   number: 8080
-    - host: prism.upayan.dev
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: keda-add-ons-http-interceptor-proxy
-                port:
-                  number: 8080
     - host: react.dj.upayan.dev
       http:
         paths:

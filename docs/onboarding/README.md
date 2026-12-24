@@ -413,7 +413,7 @@ See `k8s/argocd/applications/apps/adhigrahan-radar.yaml` for a live example of t
 
 You write the manifests in `k8s/apps/<app>/` of this repo. This shape has no `<app>-base` or `<app>` projects. It uses the shared `apps` project.
 
-- Copy `k8s/apps/learning-react/` (with KEDA) or `k8s/apps/prism-streaming-rag/`.
+- Copy `k8s/apps/learning-react/` (with KEDA).
 - With one image, add an element to `k8s/argocd/applicationsets/apps.yaml`. Add a destination for `<app>` to `k8s/argocd/projects/apps.yaml`.
 - With several images, copy `k8s/argocd/applications/apps/batch-autopsy.yaml` (project `apps`). Add the project destination.
 
