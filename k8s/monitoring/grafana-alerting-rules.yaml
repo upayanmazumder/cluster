@@ -1,4 +1,8 @@
 apiVersion: 1
+# Grafana keeps its database on a PVC. A rule that leaves `groups` needs an entry here to go away.
+deleteRules:
+- orgId: 1
+  uid: keda-lowpriority-scaling
 groups:
 - orgId: 1
   name: cluster-health
@@ -792,66 +796,6 @@ groups:
       severity: critical
     annotations:
       summary: 'ArgoCD app has been OutOfSync for 10+ minutes: {{ $labels.name }}'
-  - uid: keda-lowpriority-scaling
-    title: Low-priority app scaled up from zero
-    condition: C
-    data:
-    - refId: A
-      relativeTimeRange:
-        from: 600
-        to: 0
-      datasourceUid: prometheus
-      model:
-        editorMode: code
-        expr: max by (namespace, deployment) (kube_deployment_status_replicas{namespace=~"cas-api|dj-html-nodejs-web|learning-docker|learning-qwik|smart-home-system-api"})
-          > 0
-        instant: true
-        range: false
-        intervalMs: 1000
-        maxDataPoints: 43200
-        refId: A
-    - refId: B
-      relativeTimeRange:
-        from: 600
-        to: 0
-      datasourceUid: __expr__
-      model:
-        type: reduce
-        expression: A
-        reducer: last
-        settings:
-          mode: dropNN
-        refId: B
-    - refId: C
-      relativeTimeRange:
-        from: 600
-        to: 0
-      datasourceUid: __expr__
-      model:
-        type: threshold
-        expression: B
-        conditions:
-        - evaluator:
-            type: gt
-            params:
-            - 0
-          operator:
-            type: and
-          query:
-            params:
-            - C
-          reducer:
-            type: last
-            params: []
-        refId: C
-    for: 0m
-    noDataState: OK
-    execErrState: Error
-    labels:
-      severity: info
-    annotations:
-      summary: 'Low-priority app woke up (scaled from 0): {{ $labels.namespace }}/{{ $labels.deployment
-        }}. Resolves automatically once it scales back to 0.'
   - uid: disk-root-high
     title: Root filesystem above 80% full
     condition: C

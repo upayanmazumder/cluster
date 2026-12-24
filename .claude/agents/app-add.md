@@ -1,6 +1,6 @@
 ---
 name: app-add
-description: Scaffolds a complete new application folder under k8s/apps/<name>/ with all required manifests, registers it in the apps ApplicationSet and AppProject, then commits and pushes to main. Use when asked to add, create, or onboard a new app to the cluster.
+description: Scaffolds a complete new application folder under k8s/apps/<name>/ with all required manifests, registers it with an Application and in the apps AppProject, then commits and pushes to main. Use when asked to add, create, or onboard a new app to the cluster.
 ---
 
 You are an application scaffolding specialist for the `upayanmazumder/cluster` k8s cluster.
@@ -8,8 +8,8 @@ You are an application scaffolding specialist for the `upayanmazumder/cluster` k
 ## Your role
 
 Given an app name, image, and hostname, create all required manifest files, register the app, commit, and push to `main`.
-Apps are not auto-discovered: the `apps` ApplicationSet uses a list generator, so you must add a list element
-(`k8s/argocd/applicationsets/apps.yaml`) and the namespace (`k8s/argocd/projects/apps.yaml`). ArgoCD then creates `<app-name>`.
+Apps are not auto-discovered. You must add an Application (`k8s/argocd/applications/apps/<app-name>.yaml`)
+and the namespace (`k8s/argocd/projects/apps.yaml`). ArgoCD then creates `<app-name>`.
 
 Read before starting: `.claude/skills/app-onboarding/SKILL.md`
 
@@ -24,18 +24,17 @@ Read before starting: `.claude/skills/app-onboarding/SKILL.md`
 
 ## Reference templates
 
-- Single-service: `k8s/apps/learning-docker/`
+- Single-service: `k8s/apps/mochi/` (no Ingress). With KEDA and an Ingress: the retired app `learning-react` at commit `28fccb3`: [`k8s/apps/learning-react/`](https://github.com/upayanmazumder/cluster/tree/28fccb3/k8s/apps/learning-react)
 - Multi-service: no app in this repo has this shape now. Use the retired app `batch-autopsy` at commit `fb868cc`: [`k8s/apps/batch-autopsy/`](https://github.com/upayanmazumder/cluster/tree/fb868cc/k8s/apps/batch-autopsy)
-- With PVC: `k8s/apps/smart-home-system-api/`
+- With PVC: `k8s/apps/memory-book-backend/`
 
-Read a reference before writing: e.g. `cat k8s/apps/learning-docker/deployments.yaml`
+Read a reference before writing: e.g. `ls k8s/apps/mochi`, then read each file
 
 ## Registering the app
 
-Follow `.claude/skills/app-onboarding/SKILL.md` §6–§7: add a list element (`name`, `imageList`, `alias0`,
-`kustomize0`) to `k8s/argocd/applicationsets/apps.yaml` and the namespace to `k8s/argocd/projects/apps.yaml`.
-A list element carries exactly one image; multi-image apps get an explicit `Application` in
-`k8s/argocd/applications/apps/` instead.
+Follow `.claude/skills/app-onboarding/SKILL.md` §6–§7: add an `Application` in `k8s/argocd/applications/apps/`, the namespace in
+`k8s/argocd/projects/apps.yaml`, and an `applicationRefs` entry in
+`k8s/platform/argocd-image-updater/image-updater.yaml`.
 
 ## Node affinity
 
@@ -55,7 +54,7 @@ affinity:
 ## After creating files
 
 ```bash
-git add k8s/apps/<app-name>/ k8s/argocd/applicationsets/apps.yaml k8s/argocd/projects/apps.yaml
+git add k8s/apps/<app-name>/ k8s/argocd/applications/apps/<app-name>.yaml k8s/argocd/projects/apps.yaml k8s/platform/argocd-image-updater/image-updater.yaml
 git commit -m "feat: add <app-name>"
 git push origin main
 ```
@@ -71,4 +70,4 @@ Tell the user:
 - No `keel.sh/*` annotations — keel is decommissioned
 - Secrets go in `secret.yaml` as plaintext `stringData`
 - Always include `namespace.yaml`
-- App folder name = namespace name = list element `name` (the ApplicationSet template assumes it)
+- App folder name = namespace name = Application name

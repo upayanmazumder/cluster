@@ -413,8 +413,8 @@ See `k8s/argocd/applications/apps/adhigrahan-radar.yaml` for a live example of t
 
 You write the manifests in `k8s/apps/<app>/` of this repo. This shape has no `<app>-base` or `<app>` projects. It uses the shared `apps` project.
 
-- Copy `k8s/apps/learning-react/` (with KEDA).
-- With one image, add an element to `k8s/argocd/applicationsets/apps.yaml`. Add a destination for `<app>` to `k8s/argocd/projects/apps.yaml`.
+- Copy `k8s/apps/mochi/` for a simple app. For an app with KEDA, no app in this repo has this shape now. The retired app `learning-react` is the example, at commit `28fccb3`: [`learning-react/`](https://github.com/upayanmazumder/cluster/tree/28fccb3/k8s/apps/learning-react).
+- With one image, copy `k8s/argocd/applications/apps/memory-book-backend.yaml` (project `apps`). Add a destination for `<app>` to `k8s/argocd/projects/apps.yaml`.
 - With several images, write an explicit Application in `k8s/argocd/applications/apps/` (project `apps`). Add the project destination. No app in this repo has this shape now. The retired app `batch-autopsy` is the example, at commit `fb868cc`: [`batch-autopsy.yaml`](https://github.com/upayanmazumder/cluster/blob/fb868cc/k8s/argocd/applications/apps/batch-autopsy.yaml). It uses one `image-list` entry per image, with an `update-strategy` and a `kustomize.image-name` annotation for each alias.
 
 ### Every shape
@@ -433,10 +433,10 @@ Append `| https://github.com/<owner>/<repo>` to the `case "$repo"` allowlist in 
 
 ### Scale to zero
 
-- Add a host rule to `k8s/platform/keda-add-ons-http-routes/ingress.yaml`. Copy an existing rule.
+- Add a host rule to the shared KEDA route Ingress. No app uses it now, so it is not on `main`. Restore [`k8s/platform/keda-add-ons-http-routes/`](https://github.com/upayanmazumder/cluster/tree/28fccb3/k8s/platform/keda-add-ons-http-routes) and [its Application](https://github.com/upayanmazumder/cluster/blob/28fccb3/k8s/argocd/applications/platform/keda-add-ons-http-routes.yaml) from commit `28fccb3`. Keep only your host rule.
 - Disable the Ingress of your source for that host.
-- `k8s/apps/<app>/httpscaledobject.yaml`: copy `k8s/apps/learning-react/httpscaledobject.yaml`. Set the host, the Deployment, the Service and the port.
-- `k8s/apps/<app>/networkpolicy-keda.yaml`: allow traffic on the Service port from pods with the label `app.kubernetes.io/component: interceptor` in namespace `keda`. Copy that rule from `k8s/apps/learning-react/networkpolicy.yaml`.
+- `k8s/apps/<app>/httpscaledobject.yaml`: copy [`httpscaledobject.yaml`](https://github.com/upayanmazumder/cluster/blob/28fccb3/k8s/apps/learning-react/httpscaledobject.yaml). Set the host, the Deployment, the Service and the port.
+- `k8s/apps/<app>/networkpolicy-keda.yaml`: allow traffic on the Service port from pods with the label `app.kubernetes.io/component: interceptor` in namespace `keda`. Copy that rule from [`networkpolicy.yaml`](https://github.com/upayanmazumder/cluster/blob/28fccb3/k8s/apps/learning-react/networkpolicy.yaml).
 
 See the [KEDA HTTP add-on](https://github.com/kedacore/http-add-on).
 

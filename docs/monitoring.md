@@ -80,7 +80,6 @@ The webhook URL is in `k8s/monitoring/secrets.sops.yaml`.
 | Storage | PVC above 85% full |
 | TLS | certificate expiring within 60 days |
 | ArgoCD | application Degraded, application OutOfSync, login failures |
-| KEDA | low-priority workload scaled up from zero |
 | Prometheus | scrape target down |
 | Loki | no log data for 30 minutes, metrics absent |
 | Backups | class A stale after 45 minutes, class C stale after 26 hours, etcd snapshot stale after 36 hours, offsite copy stale after 4 hours, restic check stale after 10 days, restore drill stale after 40 days |

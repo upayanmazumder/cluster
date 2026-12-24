@@ -1,7 +1,6 @@
 # Redis holds the BullMQ media jobs and the throttler counters. Losing this volume loses pending
 # thumbnail jobs and resets rate limits, nothing more — so it uses the shared `local-path` class,
-# named explicitly. An implicit default class has already cost this cluster one PVC (see the
-# `smart-home-system-api` PVC comment).
+# named explicitly. An implicit default class has already cost this cluster one PVC.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:

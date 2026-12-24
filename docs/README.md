@@ -8,7 +8,7 @@ Its plan is not in this repository.
 Current state:
 
 - ArgoCD applies the GitOps tree in `k8s/`.
-- The `apps` ApplicationSet in `k8s/argocd/applicationsets/apps.yaml` generates the list apps. The explicit app Applications are in `k8s/argocd/applications/apps/`. Platform Applications are separate.
+- The app Applications are in `k8s/argocd/applications/apps/`, one file per app. Platform Applications are separate.
 - The retired workloads `vcap-dev`, `vcap-staging`, and `vcap-v1` have no Deployments, Services, or routes.
 - Retained PVCs and PVs hold data from retired workloads. This includes the two `vcap-v1` PVCs.
 - Eight backup timers run on the host.

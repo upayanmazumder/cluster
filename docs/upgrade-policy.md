@@ -39,14 +39,8 @@ review (kept private, not published).
   token and added `write:packages`. The token now backs the pull-secrets and `argocd/ghcr-creds`,
   and image-updater is back at `errors=0`. To rotate this token again, update the CLI's token,
   apply the four Secrets again, and delete the `argocd-image-updater` pod.
-- **Blocker 2: the remaining apps are on floating tags.** Every app in
-  `k8s/argocd/applicationsets/apps.yaml` still uses `newTag: latest` in its `kustomization.yaml`.
-  Git directory generators in an `ApplicationSet` generated these apps. The templates of those
-  generators cannot carry a per-app `image-list` annotation. That is why `mochi` and
-  `adhigrahan-radar` each have an explicit Application. The annotation part of this is now
-  addressed: the `de`/`sg` split became one `apps` ApplicationSet with a **list generator**. Its
-  elements carry the image list of each app (`imageList`/`alias0`/`kustomize0`).
-  Pin the remaining apps to explicit versions the next time someone changes them.
+- **Blocker 2 (closed 2026-12-24): apps on floating tags without updates.** The six apps of the old
+  `apps` ApplicationSet used `newTag: latest`. Upayan removed them, and the ApplicationSet is gone.
 
 A floating tag already broke once: MinIO's `:latest` tag stopped being pullable upstream. See
 [`storage.md`](storage.md) and [`disaster-recovery.md`](disaster-recovery.md).

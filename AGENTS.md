@@ -19,14 +19,12 @@ k8s/bootstrap/root-app.yaml (applied once with kubectl)
   -> "root" Application watches k8s/argocd/ recursively
        -> k8s/argocd/projects/*.yaml        (AppProjects configure sourceRepos and namespaces)
        -> k8s/argocd/applications/*/*.yaml  (Explicit Applications for platform, apps, vcap)
-       -> k8s/argocd/applicationsets/*.yaml (List generator generates single-image applications)
-            -> {name: <app>}  ==>  Application "<app>" (path k8s/apps/<app>, namespace = <app>)
 ```
 
 ArgoCD reconciles resources under `k8s/argocd/` automatically.
 Applications under `k8s/apps/<app>/` are not auto-discovered.
 To deploy a new application, complete two registration steps:
-1. Add an item to `k8s/argocd/applicationsets/apps.yaml`.
+1. Add an Application in `k8s/argocd/applications/apps/<app>.yaml`. Copy `memory-book-backend.yaml`.
 2. Add the namespace to `k8s/argocd/projects/apps.yaml`.
 
 Workloads use two deployment patterns:
@@ -84,8 +82,7 @@ Each tenant has two AppProjects: `<app>-base` (this repository only, Namespace a
 |---|---|
 | `k8s/bootstrap/` | Root Application manifest and bootstrap documentation |
 | `k8s/argocd/projects/` | AppProject resources with repository and namespace allowlists |
-| `k8s/argocd/applications/` | Explicit Application manifests for complex workloads |
-| `k8s/argocd/applicationsets/` | ApplicationSet list generator for single-image applications |
+| `k8s/argocd/applications/` | Application manifests, one file per application |
 | `k8s/apps/<app>/` | Workload manifests (one folder per application) |
 | `k8s/platform/` | Platform infrastructure: Traefik, ArgoCD, KEDA, priority classes |
 | `k8s/monitoring/` | Prometheus, Grafana, Loki, Promtail, and alert rules |

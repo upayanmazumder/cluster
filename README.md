@@ -10,7 +10,7 @@ ArgoCD reconciles cluster state from the `main` branch automatically.
 flowchart TD
   CF[Cloudflare Edge DNS and Proxy] --> TR[Traefik Ingress on Host]
   ROOT[k8s/bootstrap/root-app.yaml] --> ARGO[ArgoCD Root Application]
-  ARGO --> APPS[Applications and ApplicationSets]
+  ARGO --> APPS[Applications]
   APPS --> SEC[SOPS and age Secrets]
   APPS --> MON[Prometheus and Grafana]
   HOST[Host configured with Ansible] -.-> TR

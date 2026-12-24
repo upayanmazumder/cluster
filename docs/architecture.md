@@ -56,7 +56,7 @@ table, and [`ports.md`](ports.md) for the network surface.
         ├─ platform: Traefik config (TLSStore default = Origin CA wildcard),
         │           KEDA, image-updater, priority-classes, storage (local-retain SC),
         │           monitoring (Prometheus, Grafana, Loki, Promtail, KSM, node-exporter)
-        └─ apps: cas-api, adhigrahan-radar, gitorgasm, mochi, and other active apps
+        └─ apps: adhigrahan-radar, gitorgasm, mochi, and other active apps
 External: Cloudflare Access (ArgoCD, Grafana)
 ```
 
