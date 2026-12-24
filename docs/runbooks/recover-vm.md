@@ -90,7 +90,7 @@ ansible-playbook site.yml -e k3s_install_missing=true \
 
 Run it from `ansible/`, so that Ansible loads `ansible.cfg` and the SOPS vars plugin. `data_volume`
 mounts `/srv/data`. The `backup` role deploys the scripts and units. It does not start or enable any
-timer. Enable the eight timers after you confirm the host. The host values (`k3s_node_ip`,
+timer. Enable the eight timers in step 9, after you confirm the host. The host values (`k3s_node_ip`,
 `k3s_node_external_ip` and the volume device) are derived. Pass
 `-e data_volume_vps_linux_device=<terraform output -raw vps_data_linux_device>` so the replacement
 host mounts the right volume. The node **must** be named `vps` (step 4).
@@ -141,10 +141,11 @@ The old claim that `quay.io/minio/minio` returns 401, and that Upayan's mirror w
 is historical. The mirror `ghcr.io/upayanmazumder/mirror/minio` exists, and no current workload uses
 it.
 
-**7. Restore what the volume does not hold from R2.** Class C holds the raw trees `vcap-dev`,
-Adhigrahan Radar, `meghmitra-postgres`, both bitvault PVCs, rankstack Mongo, both kirro PVCs, and
-Grafana. It also holds the retired `vcap-v1` Postgres tree, the `vcap-v1` application data, and the
-`vcap-v1` final dump. Use the newest matching snapshot:
+**7. Restore what the volume does not hold from R2.** Class C holds every class C target in
+[`../../ansible/files/backup-targets.yaml`](../../ansible/files/backup-targets.yaml). That includes
+the raw trees of the retired workloads (with the `vcap-v1` final dump), the logical dumps of the live
+class C Postgres databases, the SeaweedFS trees, Adhigrahan Radar, and Grafana. Use the newest
+matching snapshot:
 
 ```bash
 ssh vps 'set -a; . /etc/vps-backup/env; . /etc/vps-backup/r2.env; set +a; \
@@ -165,7 +166,19 @@ retired-data runbook: [`restore-postgres.md`](restore-postgres.md). For rankstac
 start Postgres or Mongo on the retained tree.
 
 **9. Enable backups and confirm they work.** The `backup` role does not enable timers. On the new
-host:
+host, enable all eight. This is the command in the
+[backup role README](../../ansible/roles/backup/README.md#enable-the-timers):
+
+```bash
+ssh vps 'systemctl enable --now \
+  vps-backup-classA.timer vps-backup-classC.timer \
+  vps-etcd-snapshot.timer vps-backup-offsite.timer \
+  vps-backup-prune.timer vps-restic-check.timer \
+  vps-restore-test.timer vps-restore-test-c.timer'
+```
+
+Do not omit `vps-backup-prune.timer`. Without it the local repository grows without bound. Then
+check the timers and run a first backup:
 
 ```bash
 ssh vps 'systemctl list-timers "vps-*" --no-pager'
@@ -206,7 +219,8 @@ Treat every RTO figure as a target.
 
 The monthly drills do run. The class-A drill restores the class-A snapshot and imports the logical
 dumps. It compares row counts. It also validates every registered raw `file` tree. The
-class-C drill restores the class-C snapshot, validates every raw tree, and checks the Mongo tree.
+class-C drill restores the class-C snapshot, imports each class C Postgres dump, validates every
+raw tree, and checks the Mongo tree.
 Both drills fail when a registered path is missing. On 2026-10-23, class A passed in 60.68 s and
 class C passed in 17.05 s. These times cover data restore and validation only. They do not cover
 VM provisioning, Ansible, etcd restore, or service cutover.

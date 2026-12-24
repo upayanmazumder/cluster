@@ -1,6 +1,6 @@
 # ICAR-CRIDA contingency-plan corpus (the meghmitra ingest job)
 
-**Status: the application that this job served is being replaced, and the job manifest is deleted.** This
+**Status: Adhigrahan Radar replaced the application that this job served, and the job manifest is deleted.** This
 runbook exists because the job held knowledge that took real debugging to get. The manifest that held it
 (`k8s/apps/meghmitra/jobs/ingest-corpus-job.yaml`, a ConfigMap-embedded `download_dacp.py`) is gone from the
 working tree as of 2026-09-29 (CLEAN-001). The full script is in git history (`git log --follow --

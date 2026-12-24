@@ -14,7 +14,7 @@ facts were checked on 2026-10-23 with `ssh` and `kubectl` read commands.
 | Volume `vps-data` | 106969476, Terraform-managed, 20 GB | Attached as `/dev/sdb` and mounted at `/srv/data`. Delete protection on. The static `hostPath` PVs use this volume. |
 | Legacy volume 106574315 (staging) and 106574316 (dev) | two 10 GB hcloud CSI volumes | No PV references them. The data moved to `/srv/data`. Teardown is pending. |
 | Legacy volume 106353532 | **does not exist** | No PV references it. The former `smart-home-system-api` Hetzner CSI volume is gone. Two local-path PVCs for that app remain bound in `default` and `smart-home-system-api`. The Deployment is scaled to zero. The loss is deliberate, and Upayan confirmed it. See [`storage.md`](storage.md). |
-| Firewall `vps` | 11692068 | Attached 2026-09-28. The repository declares tcp/22, tcp/80, tcp/443, tcp/6443, udp/41641, and icmp. TCP 80 and 443 use Cloudflare ranges while `cloudflare_only_ingress` is true. Terraform applied the removal of TCP 15434 on 2026-10-27. No database port is open. Live rules can lag until Terraform applies `firewall.tf`. See [`networking.md`](networking.md). |
+| Firewall `vps` | 11692068 | Attached 2026-09-28. The repository declares tcp/80, tcp/443, udp/41641, and icmp. TCP 80 and 443 use Cloudflare ranges while `cloudflare_only_ingress` is true. A tcp/22 rule exists only while `emergency_ssh_cidr` is set for break-glass access. Terraform applied the removal of TCP 15434 on 2026-10-27. No database port is open. Live rules can lag until Terraform applies `firewall.tf`. See [`networking.md`](networking.md). |
 | R2 buckets | `vps-backups`, `vps-tfstate` | Offsite restic snapshots and Terraform state. Location WEUR. No versioning. |
 | Networks, load balancers, floating IPs, snapshots | none | The Kubernetes API uses a host port. |
 | SSH keys (Hetzner project) | `vps-root`, and Upayan's personal key (its name is an address, so it is held privately) | |
@@ -24,7 +24,7 @@ facts were checked on 2026-10-23 with `ssh` and `kubectl` read commands.
 | Field | Value |
 |---|---|
 | Version | `v1.34.4+k3s1` |
-| Topology | single server, embedded etcd (`cluster-init` is left over from an earlier 2-node setup. The second node was removed. See the stale-reference cleanup below.)
+| Topology | single server, embedded etcd (`cluster-init` is left over from an earlier 2-node setup. The second node was removed.)
 | Flags | `--tls-san vps.upayan.dev`, `--node-ip=138.201.157.147`, `--node-external-ip=100.96.250.81`, `--flannel-iface=tailscale0` |
 | Node name | `vps` |
 | Bootstrap | `k8s/bootstrap/root-app.yaml`, applied once by hand. See `k8s/bootstrap/README.md` |

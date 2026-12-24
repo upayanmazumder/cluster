@@ -6,8 +6,8 @@ This page summarizes both. It also tracks which parts of the target are already 
 ## Historical state (2026-09-27, before S2 — superseded)
 
 > **This block records what the cluster looked like when the review was written.** Do not use it as
-> the current state. For the current state, read the "What's now live" section at the end of
-> this page, and also [`storage.md`](storage.md), [`backups.md`](backups.md) and [`certificates.md`](certificates.md).
+> the current state. For the current state, read the "What's now live" section later on this
+> page, and also [`storage.md`](storage.md), [`backups.md`](backups.md) and [`certificates.md`](certificates.md).
 
 ```
 Cloudflare (DNS + proxy, every *.upayan.dev record orange-clouded; codechefvit.com zone separate)
@@ -41,7 +41,7 @@ table, and [`ports.md`](ports.md) for the network surface.
                                    │ 80/443 from CF IP ranges only
 ┌──────────────── Hetzner Cloud Firewall "vps" (Terraform) ─────────────────┐
 │ in: tcp 80,443 ← Cloudflare ranges | udp 41641 ← any (Tailscale) | icmp   │
-│ tcp 22 ← any (N5 restricts) | tcp 6443 ← any (N5 restricts)             │
+│ tcp 22 ← one break-glass CIDR, only while `emergency_ssh_cidr` is set     │
 └───────────────────────────────────────────────────────────────────────────┘
   vps (cx33) — Ubuntu 24.04 — Ansible-managed
    ├─ /            root disk: OS, k3s, images, Prometheus/Loki TSDB, logs, caches
@@ -64,8 +64,8 @@ External: Cloudflare Access (ArgoCD, Grafana)
 wildcard, SOPS-encrypted in git), keel, and the per-namespace `*-tls` Secrets. **Removed with the
 2026-10-23 retirement**: the v2 Traefik Postgres entrypoints and routes, and the retired
 workloads. **Still planned** for removal: the hcloud CSI driver (and its in-cluster Hetzner token), unmanaged
-NodePorts, duplicate and retired orphan apps, legacy TLS scripts, and the dead `docker/` stack
-(archived). **Added**: nothing new in the cluster except ksops and helm-secrets inside the existing
+NodePorts, and legacy TLS scripts. The orphan apps and the dead `docker/` stack are already
+retired or archived (see "What's now live" below). **Added**: nothing new in the cluster except ksops and helm-secrets inside the existing
 repo-server pod. The host has restic and the backup scripts.
 
 ### What's already true after S0
@@ -138,8 +138,6 @@ the architecture review (private, not published).
 
 - credential rotation and the git-history rewrite (S5)
 - re-issuing the serving Origin certificate and revoking the old one (S7)
-- the Hetzner firewall's final rules
-- Cloudflare Access in front of ArgoCD/Grafana
 - the external-VM restore drill (S12)
 
 ## Hardening posture (S11, 2026-09-28)

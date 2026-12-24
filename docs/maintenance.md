@@ -24,11 +24,11 @@ the Kubernetes objects.
 |---|---|---|---|
 | Provider | Terraform (`cluster/terraform/`) | hcloud server (imported, `prevent_destroy`), primary IPs, firewall, `vps-data` volume, server backup flag, SSH keys; Cloudflare DNS records (zero-diff import only), zone SSL/HTTPS settings, R2 buckets, Access apps/policies | anything inside the VM or Kubernetes |
 | First boot (new VMs only) | cloud-init (rendered by Terraform) | admin user + SSH key + python3 + tailnet join | ongoing config |
-| Host | Ansible (`ansible/`) | packages, sshd, unattended-upgrades, journald/atop limits, volume mount, Tailscale, k3s install/config, kubelet GC thresholds, restic + backup timer, healthchecks ping | Kubernetes objects |
+| Host | Ansible (`ansible/`) | packages, sshd, unattended-upgrades, journald/atop limits, volume mount, Tailscale, k3s install/config, kubelet GC thresholds, restic + backup timers | Kubernetes objects |
 | Runtime | k3s | control plane, CoreDNS, bundled Traefik chart, local-path provisioner, ServiceLB | — |
 | Kubernetes | ArgoCD (`k8s/`) | every Kubernetes object except the bootstrap set below | host, provider |
 | Bootstrap (manual, documented) | `kubectl` once | ArgoCD install, `argocd/sops-age` Secret, root Application | — |
-| App repos | their owners | chart templates and digest pins for hello-kitty | secrets (values with secrets stay in this repo, encrypted) |
+| App repos | their owners | chart templates of multi-source apps, and the `upayan-api` manifests and digest pins | secrets (values with secrets stay in this repo, encrypted) |
 
 **Hard rule**: two layers never own the same resource. Before you add something, check which
 layer already owns the state next to it. Then choose where it goes.

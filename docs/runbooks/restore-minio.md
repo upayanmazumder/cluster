@@ -126,8 +126,8 @@ kubectl -n default delete pod minio-check
 
 ## Image note
 
-The old `quay.io/minio/minio` image is not available upstream. That claim is historical. Upayan
-published `ghcr.io/upayanmazumder/mirror/minio`. No current workload uses it. Do not recreate the
+Older pages said that the `quay.io/minio/minio` image was not available upstream and that a mirror
+was the only copy. That claim is historical. Upayan published `ghcr.io/upayanmazumder/mirror/minio`. No current workload uses it. Do not recreate the
 retired Deployments.
 
 An image tarball remains in the restic `etcd` snapshot at `/var/backups/images/*.tar`. Import it only
