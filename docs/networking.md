@@ -115,7 +115,8 @@ The wildcard DNS record sends every name under `upayan.dev` to `vps`, unless the
 The rule does not cover these cases:
 
 - An app that has a route but no running pod. Traefik answers `503`.
-- A name with two levels, such as `a.b.upayan.dev`. The edge certificate does not cover it.
+- A name with two levels, such as `a.b.upayan.dev`. The edge certificate does not cover it. CI rejects such
+  names with `scripts/check-hosts.py`.
 
 To test the rule, run `curl -sI -H 'Accept: text/html' https://<unused name>.upayan.dev/`.
 
