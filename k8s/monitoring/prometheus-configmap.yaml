@@ -99,7 +99,7 @@ data:
           - targets:
               - "argocd-metrics.argocd.svc.cluster.local:8082"
               - "argocd-server-metrics.argocd.svc.cluster.local:8083"
-              - "argocd-repo-server.argocd.svc.cluster.local:8084"
+              - "argocd-repo-server-metrics.argocd.svc.cluster.local:8084"
 
       - job_name: "kubernetes-cadvisor"
         scheme: https

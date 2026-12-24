@@ -121,6 +121,9 @@ server:
   # (No `certificate:` block: it existed only to have cert-manager issue a
   # Certificate for this host. The ingress above takes the default certificate.)
 repoServer:
+  # Creates the Service `argocd-repo-server-metrics` (8084), which Prometheus scrapes.
+  metrics:
+    enabled: true
   resources:
     requests:
       cpu: 50m
