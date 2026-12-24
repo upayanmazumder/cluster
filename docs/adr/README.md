@@ -26,7 +26,7 @@ the reasoning that was once good enough stays visible.
 |---|---|---|
 | [0001](0001-gitops-argocd.md) | GitOps with ArgoCD (app-of-apps), and three AppProjects as the trust boundary | Accepted |
 | [0002](0002-sops-age-ksops.md) | SOPS + age, decrypted by ksops in ArgoCD's repo-server | Accepted |
-| [0003](0003-tenant-model.md) | Tenant model: the cluster repo registers tenants, tenant repos own their config | Accepted (contingent on the tenant team's agreement) |
+| [0003](0003-tenant-model.md) | Tenant model: the cluster repo registers tenants, tenant repos own their config | Accepted, amended by 0011 |
 | [0004](0004-origin-ca-tlsstore.md) | One Cloudflare Origin CA certificate via a Traefik `TLSStore` (no cert-manager) | Accepted |
 | [0005](0005-static-pv-srv-data.md) | Authoritative data on `/srv/data` via static retained PVs | Accepted, partially implemented |
 | [0006](0006-host-restic-backups.md) | Backups run from the host with restic, not inside the cluster | Accepted, partially implemented (no R2 leg; the workstation mirror runs on a daily timer) |
@@ -34,6 +34,7 @@ the reasoning that was once good enough stays visible.
 | [0008](0008-traefik-k3s-bundled.md) | Keep k3s's bundled Traefik, configured via one `HelmChartConfig` | Accepted |
 | [0009](0009-vcap-postgres-public-ports.md) | The VCAP Postgres instances stay publicly reachable, on moved non-default ports | Accepted, partially implemented |
 | [0010](0010-gitorgasm-image-signatures.md) | Verify gitorgasm publication attestations with a namespace-scoped Sigstore controller | Accepted (enforce/Fail configured after verified warn rollout) |
+| [0011](0011-tenant-onboarding-contract.md) | Tenant onboarding contract: cluster-agnostic tenant repos, two projects per tenant | Accepted |
 
 ## Adding one
 

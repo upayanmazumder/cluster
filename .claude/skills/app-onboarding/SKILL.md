@@ -5,6 +5,8 @@ description: Step-by-step guide for adding a new application to the cluster, wit
 
 # Adding a new application
 
+This skill covers owner apps in this repo. Tenant apps follow [`docs/onboarding/README.md`](../../../docs/onboarding/README.md) and [`docs/runbooks/onboard-tenant.md`](../../../docs/runbooks/onboard-tenant.md). Every app needs an `applicationRefs` entry in `k8s/platform/argocd-image-updater/image-updater.yaml`. Noodle never updates an app that is not listed there.
+
 Apps are **not** auto-discovered: the `apps` ApplicationSet uses a list generator, so a new
 folder does nothing until you add a list element for it (step 6) and its namespace to the
 `apps` AppProject (step 7).

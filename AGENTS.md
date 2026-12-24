@@ -33,6 +33,9 @@ Workloads use two deployment patterns:
 1. **Kustomize in this repository**: Manifests live directly in `k8s/apps/<app>/`.
 2. **Multi-source Helm charts**: The chart lives in an external repository. This repository holds only a values overlay.
 
+Third-party tenants onboard through `docs/onboarding/README.md`.
+Each tenant has two AppProjects: `<app>-base` (this repository only, Namespace and PV) and `<app>` (tenant source, no cluster-scoped kinds).
+
 ## Hard Rules
 
 1. **Do not use `kubectl apply/create/delete/patch/edit` for persistent cluster state.**
