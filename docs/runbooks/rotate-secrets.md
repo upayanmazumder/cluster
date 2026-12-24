@@ -149,7 +149,7 @@ each call. Test the credential against the service.
 
 Live database workloads run. Each `engine: postgres` target in
 [`../../ansible/files/backup-targets.yaml`](../../ansible/files/backup-targets.yaml) is one of them.
-This runbook has no password procedure for them yet.
+To change their passwords, follow [`rotate-postgres-passwords.md`](rotate-postgres-passwords.md).
 
 The retained datasets have Secrets but no workload. Keep these Secrets for recovery:
 
