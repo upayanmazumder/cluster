@@ -60,3 +60,17 @@ spec:
     # krikbuzz: digest of `main` (Cheetos-gif GHCR), helmvalues write-back to this repo.
     - namePattern: krikbuzz
       useAnnotations: true
+    # The single-image apps of the `cluster-apps` ApplicationSet: digest of `latest`, git write-back.
+    # Add an entry here for every new element in k8s/argocd/applicationsets/apps.yaml.
+    - namePattern: cas-api
+      useAnnotations: true
+    - namePattern: dj-html-nodejs-web
+      useAnnotations: true
+    - namePattern: learning-docker
+      useAnnotations: true
+    - namePattern: learning-qwik
+      useAnnotations: true
+    - namePattern: learning-react
+      useAnnotations: true
+    - namePattern: smart-home-system-api
+      useAnnotations: true

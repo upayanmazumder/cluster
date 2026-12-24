@@ -745,7 +745,7 @@ groups:
       datasourceUid: prometheus
       model:
         editorMode: code
-        expr: max by (name) (argocd_app_info{sync_status="OutOfSync"}) == 1
+        expr: max by (name) (argocd_app_info{sync_status="OutOfSync",name!="seaweedfs-it"}) == 1
         instant: true
         range: false
         intervalMs: 1000

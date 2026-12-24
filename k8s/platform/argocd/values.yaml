@@ -77,14 +77,21 @@ redis:
 # (the heaviest component; does all git diff/sync work) could consume the
 # whole node. Pin to observed usage + headroom.
 controller:
+  # Creates the Service `argocd-application-controller-metrics` (8082), which Prometheus scrapes.
+  metrics:
+    enabled: true
   resources:
     requests:
       cpu: 100m
       memory: 256Mi
     limits:
       cpu: 500m
-      memory: 512Mi
+      # 512Mi was too low: OOMKilled on 2026-12-23, with a peak of 502Mi.
+      memory: 768Mi
 server:
+  # Creates the Service `argocd-server-metrics` (8083), which Prometheus scrapes.
+  metrics:
+    enabled: true
   resources:
     requests:
       cpu: 25m
