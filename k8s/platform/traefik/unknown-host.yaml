@@ -1,0 +1,43 @@
+# The last rule for *.upayan.dev. The wildcard DNS record sends every name to this server, so a name
+# with a typo or a removed app reached Traefik's plain "404 page not found". A browser now gets the
+# page site/src/pages/unavailable.astro instead.
+#
+# - `priority: 1` is the lowest priority, so every other route wins. An app with an Ingress for its
+#   host is never affected, except for paths that its own Ingress does not cover.
+# - Only GET and HEAD requests that accept text/html match. API clients, webhooks and uptime checks
+#   still get the 404. A redirect would look like a success to them.
+# - The redirect is temporary (302), because the name can get an app later.
+# - Only the subdomain goes into the new address. The path and the query can hold private values.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: unknown-host-page
+  namespace: kube-system
+spec:
+  redirectRegex:
+    regex: "^https?://([a-z0-9-]+)\\.upayan\\.dev(:[0-9]+)?(/.*)?$"
+    replacement: "https://cluster.upayan.dev/unavailable.html?name=${1}"
+    permanent: false
+---
+# The service is never used. See the note in redirects.yaml.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: unknown-host-page
+  namespace: kube-system
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: >-
+        HostRegexp(`^[a-z0-9-]+\.upayan\.dev$`)
+        && (Method(`GET`) || Method(`HEAD`))
+        && HeaderRegexp(`Accept`, `text/html`)
+      kind: Rule
+      priority: 1
+      middlewares:
+        - name: unknown-host-page
+      services:
+        - name: traefik
+          port: 443
+  tls: {}

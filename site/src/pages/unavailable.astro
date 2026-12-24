@@ -1,0 +1,36 @@
+---
+// Traefik sends a browser here from a name under upayan.dev that has no app.
+// The rule is in k8s/platform/traefik/unknown-host.yaml. It adds ?name=<subdomain>.
+import Button from "../components/Button.astro";
+import Noodle from "../components/Noodle.astro";
+import Base from "../layouts/Base.astro";
+import { SITE } from "../lib/site";
+
+const title = "There is no app at this address";
+const report = `mailto:${SITE.contact}?subject=${encodeURIComponent("An upayan.dev address does not work")}`;
+---
+
+<Base title={title} description="This name under upayan.dev has no app. Check the spelling, or go to upayan.dev." noindex>
+<main id="main" class="home">
+<section class="lost on-color">
+  <Noodle pose="confused" alt="Noodle is confused" />
+  <div>
+    <h1>{title}</h1>
+    <p><span id="asked" hidden>You opened <strong></strong>. </span>The name may have a typo, or the app is no longer online.</p>
+    <p>If you think this is a mistake, report it. Your email app opens, and the message goes to Upayan.</p>
+    <p class="actions"><Button href={report} label="Report a mistake" kind="light" /> <Button href="https://upayan.dev" label="Go to upayan.dev" kind="text" /></p>
+  </div>
+</section>
+</main>
+</Base>
+
+<script is:inline>
+  const name = new URLSearchParams(location.search).get("name");
+  if (/^[a-z0-9-]{1,63}$/.test(name ?? "")) {
+    const asked = document.getElementById("asked");
+    asked.querySelector("strong").textContent = `${name}.upayan.dev`;
+    asked.hidden = false;
+    const report = document.querySelector('.lost a[href^="mailto:"]');
+    report.href = report.href.replace(/subject=.*/, `subject=${encodeURIComponent(`${name}.upayan.dev does not work`)}`);
+  }
+</script>
