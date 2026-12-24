@@ -161,11 +161,6 @@ recoverable content. Do not delete the PVC or the PV. The binding records the co
 and a future restoration may write data to the path. No backup target exists for it because there
 is no data to read.
 
-### `smart-home-system-api` leftover
-
-Upayan removed this app on 2026-12-24. The PVC `default/smart-home-system-pvc` (1Gi, `local-path`)
-is a leftover from before the app had its own namespace. Do not delete it without his approval.
-
 ## Historical notes
 
 - On 2026-09-28, `vcap-staging`, `vcap-dev`, and `meghmitra` Postgres moved to static PVs on
