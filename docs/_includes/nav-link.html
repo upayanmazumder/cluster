@@ -1,2 +1,0 @@
-{%- comment -%} One navigation link that knows if it is the open page. Input: href (site path), label. {%- endcomment -%}
-<a href="{{ include.href | relative_url }}"{% if include.href == page.url %} aria-current="page"{% endif %}>{{ include.label }}</a>

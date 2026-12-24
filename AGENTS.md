@@ -92,6 +92,7 @@ Each tenant has two AppProjects: `<app>-base` (this repository only, Namespace a
 | `ansible/` | Host configuration playbooks for k3s, Tailscale, and backups |
 | `terraform/` | Cloudflare and Hetzner infrastructure managed with `scripts/tf.sh` |
 | `docs/` | Architecture, runbooks, and disaster recovery procedures |
+| `site/` | Astro project that publishes `docs/` at `cluster.upayan.dev`. See `site/README.md` |
 | `changelog/` | Append-only changelog entries split by month |
 | `scripts/` | Local verification scripts for CI parity |
 | `.claude/skills/` | Operational playbooks and separate workstation guidance |
@@ -105,6 +106,7 @@ Use operational skills located in `.claude/skills/`:
 |---|---|
 | `app-onboarding` | Instructions and templates to add a new application |
 | `argocd-ops` | Command reference for ArgoCD sync, refresh, and diff |
+| `astro-best-practices` | Defaults for work on the docs site in `site/` |
 | `changelog` | Standards and format for changelog entries |
 | `cluster-state` | Live topology, application inventory, and project map |
 | `cluster-validation` | Local validation scripts and pre-commit checks |

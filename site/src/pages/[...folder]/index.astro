@@ -1,0 +1,12 @@
+---
+// The README of each folder in docs/, for example /adr/.
+import DocPage from "../../layouts/Doc.astro";
+import { getDocs } from "../../lib/docs";
+
+export async function getStaticPaths() {
+  const docs = (await getDocs()).filter((doc) => doc.href.endsWith("/"));
+  return docs.map((doc) => ({ params: { folder: doc.href.slice(1, -1) }, props: { doc } }));
+}
+---
+
+<DocPage doc={Astro.props.doc} />

@@ -1,0 +1,13 @@
+---
+// A whole number that you type, such as a port or a user ID.
+import type { FieldOf } from "../../data/builder";
+import Options from "./Options.astro";
+
+interface Props {
+  field: FieldOf<"number">;
+}
+const { field } = Astro.props;
+---
+
+<input class="input input-number" type="number" inputmode="numeric" min="0" step="1" name={field.name} value={field.value} />
+{field.suggest && <Options values={field.suggest} />}

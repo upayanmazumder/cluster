@@ -1,0 +1,17 @@
+---
+import { SITE } from "../lib/site";
+
+interface Props {
+  /** Path in docs/ of the Markdown file of this page */
+  file?: string;
+}
+const { file } = Astro.props;
+---
+
+<footer class="foot on-color">
+  <p>
+    <a href="/README.html">Documentation index</a>
+    <a href={`${SITE.repo}/tree/main/changelog`}>Changelog</a>
+    {file && <a href={`${SITE.repo}/edit/main/docs/${file}`}>Edit this page</a>}
+  </p>
+</footer>

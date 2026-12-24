@@ -163,7 +163,7 @@ projects' whitelists bypassable. The remaining step is mechanical rather than a 
 `k8s/bootstrap/root-app.yaml` is not reconciled by ArgoCD, so the live `root` moves only when it is
 re-applied by hand, and `AppProject/default` can be locked down only after that.
 
-**Network policies** are covered in [`networking.md`](networking.md#networkpolicy-posture-s11--implemented-2026-09-28).
+**Network policies** are covered in [`networking.md`](networking.md#networkpolicy-posture).
 **Upgrade/pinning policy** is in [`upgrade-policy.md`](upgrade-policy.md).
 
 ### Gitorgasm publication-attestation admission (2026-11-05)

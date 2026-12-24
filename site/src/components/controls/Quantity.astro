@@ -1,0 +1,27 @@
+---
+// An amount with a unit, such as 256Mi. The hidden input holds the joined value.
+import type { FieldOf } from "../../data/builder";
+import Steps from "./Steps.astro";
+
+interface Props {
+  field: FieldOf<"quantity">;
+}
+const { field } = Astro.props;
+---
+
+<div class="quantity">
+  <Steps>
+    <input class="input input-number" type="number" inputmode="decimal" min="0" step="any" />
+  </Steps>
+  <div class="choice" role="radiogroup" aria-label="Unit">
+    {
+      field.units.map((unit) => (
+        <label>
+          <input type="radio" value={unit.unit} data-step={unit.step} data-size={unit.size} />
+          <span>{unit.label}</span>
+        </label>
+      ))
+    }
+  </div>
+</div>
+<input type="hidden" name={field.name} value={field.value} />

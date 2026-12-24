@@ -1,7 +1,0 @@
-{%- comment -%} Text with a fixed start or end. The hidden input holds the full value. Input: f.prefix, f.suffix. {%- endcomment -%}
-<div class="affix input">
-  {%- if include.f.prefix %}<span>{{ include.f.prefix }}</span>{% endif -%}
-  <input type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="{{ include.f.placeholder }}"{% if include.f.required %} required{% endif %}>
-  {%- if include.f.suffix %}<span>{{ include.f.suffix }}</span>{% endif -%}
-</div>
-<input type="hidden" name="{{ include.f.name }}" value="" data-prefix="{{ include.f.prefix }}" data-suffix="{{ include.f.suffix }}">

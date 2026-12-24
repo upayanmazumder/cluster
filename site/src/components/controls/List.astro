@@ -1,0 +1,14 @@
+---
+// A list of short values.
+import type { FieldOf } from "../../data/builder";
+import Entries from "./Entries.astro";
+
+interface Props {
+  field: FieldOf<"list">;
+}
+const { field } = Astro.props;
+---
+
+<Entries name={field.name} item={field.item}>
+  <input class="input" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder={field.placeholder} />
+</Entries>

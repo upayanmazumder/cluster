@@ -1,0 +1,13 @@
+---
+// Free text with common values to pick from.
+import type { FieldOf } from "../../data/builder";
+import Options from "./Options.astro";
+
+interface Props {
+  field: FieldOf<"suggest">;
+}
+const { field } = Astro.props;
+---
+
+<input class="input" type="text" name={field.name} autocomplete="off" value={field.value ?? ""} />
+<Options values={field.suggest} />

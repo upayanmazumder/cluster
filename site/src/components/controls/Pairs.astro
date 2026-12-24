@@ -1,0 +1,16 @@
+---
+// A list of KEY=value settings.
+import type { FieldOf } from "../../data/builder";
+import Entries from "./Entries.astro";
+
+interface Props {
+  field: FieldOf<"pairs">;
+}
+const { field } = Astro.props;
+---
+
+<Entries name={field.name} item={field.item} pairs>
+  <input class="input" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="KEY" data-part="name" />
+  <span aria-hidden="true">=</span>
+  <input class="input" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="value" data-part="value" />
+</Entries>

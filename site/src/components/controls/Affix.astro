@@ -1,0 +1,16 @@
+---
+// Text with a fixed start or end. The hidden input holds the full value.
+import type { FieldOf } from "../../data/builder";
+
+interface Props {
+  field: FieldOf<"affix">;
+}
+const { field } = Astro.props;
+---
+
+<div class="affix input">
+  {field.prefix && <span>{field.prefix}</span>}
+  <input type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder={field.placeholder} required={field.required} />
+  {field.suffix && <span>{field.suffix}</span>}
+</div>
+<input type="hidden" name={field.name} value="" data-prefix={field.prefix ?? ""} data-suffix={field.suffix ?? ""} />

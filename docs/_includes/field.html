@@ -1,7 +1,0 @@
-{%- comment -%} One form field: label, hint and control. Input: field (an entry of _data/builder.yml). controls.js connects the label and hint to the control. {%- endcomment -%}
-{%- assign f = include.field -%}
-<div class="field{% if f.control == 'textarea' or f.control == 'pairs' %} field-wide{% endif %}" data-control="{{ f.control }}"{% if f.show %} data-show="{{ f.show }}"{% endif %}>
-  <label class="field-label">{{ f.label | escape }}</label>
-  <small class="field-hint">{% if f.hint %}{{ f.hint | escape }} {% endif %}<code>{{ f.name }}</code></small>
-  {% include control-{{ f.control }}.html f=f %}
-</div>

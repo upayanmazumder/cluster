@@ -1,0 +1,8 @@
+---
+// Common values to pick from, for a text or number input.
+interface Props {
+  values: string[];
+}
+---
+
+<datalist>{Astro.props.values.map((value) => <option value={value} />)}</datalist>

@@ -1,7 +1,0 @@
-{%- comment -%} A list of KEY=value settings. The hidden input holds one KEY=value on each line. Input: f.item. {%- endcomment -%}
-<div class="entries entries-pairs" data-item="{{ include.f.item }}">
-  <ul></ul>
-  <button type="button" class="button button-quiet" data-add-entry>Add {{ include.f.item }}</button>
-  <template><li><input class="input" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="KEY" data-part="name"><span aria-hidden="true">=</span><input class="input" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="value" data-part="value"><button type="button" class="button button-quiet" data-remove-entry>Remove</button></li></template>
-</div>
-<input type="hidden" name="{{ include.f.name }}" value="">

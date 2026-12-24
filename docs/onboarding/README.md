@@ -6,7 +6,7 @@ You do most of the work yourself. Your agent prepares your project and opens one
 
 The contract behind this guide is [ADR 0011](../adr/0011-tenant-onboarding-contract.md). Upayan's steps are in the [onboarding runbook](../runbooks/onboard-tenant.md).
 
-To start now, open the [prompt builder](builder.html) or read the [agent prompt](agent-prompt.md).
+To start now, open the [prompt builder](https://cluster.upayan.dev/onboarding/builder.html) or read the [agent prompt](agent-prompt.md).
 
 ## 1. What you get
 
@@ -65,7 +65,7 @@ Nothing ever writes to your repo.
 
 ## 5. Options
 
-Each table below matches one section of the intake block in the [agent prompt](agent-prompt.md). The [prompt builder](builder.html) uses the same fields.
+Each table below matches one section of the intake block in the [agent prompt](agent-prompt.md). The [prompt builder](https://cluster.upayan.dev/onboarding/builder.html) uses the same fields.
 
 ### Shapes
 
@@ -512,7 +512,7 @@ A ping returns 400 by design. Check that the first `package` delivery returns 20
 
 ## 13. Build your prompt
 
-- Open the [prompt builder](builder.html). Its address is `https://cluster.upayan.dev/onboarding/builder.html`.
+- Open the [prompt builder](https://cluster.upayan.dev/onboarding/builder.html). Its address is `https://cluster.upayan.dev/onboarding/builder.html`.
 - Or copy the [agent prompt](agent-prompt.md) and fill in the intake by hand.
 
 ## 14. References
