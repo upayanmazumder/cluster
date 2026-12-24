@@ -39,7 +39,7 @@ import Base from "../layouts/Base.astro";
   </fieldset>
   <div class="stage" aria-live="polite">
     <div class="panel" id="panel-1"><Noodle pose="sleepy" alt="Noodle is asleep" /><p>Your CI builds the image and publishes it to GHCR, the GitHub image registry. After this, you wait.</p></div>
-    <div class="panel" id="panel-2"><Noodle pose="checking" alt="Noodle looks at a laptop" /><p>Noodle is the bot that watches your image. A GitHub webhook tells it at once. Without the webhook, it looks every 2 minutes.</p></div>
+    <div class="panel" id="panel-2"><Noodle pose="checking" alt="Noodle looks at a laptop" /><p>Noodle is the bot that watches your image. A GitHub webhook tells it about a new image at once. Without the webhook, it looks every 2 minutes.</p></div>
     <div class="panel" id="panel-3"><Noodle pose="happy" alt="Noodle smiles" /><div><p>In most setups, Noodle commits the exact image version to the cluster repo. It never writes to your repo.</p><p class="proof">A real one: <a href="https://github.com/upayanmazumder/cluster/commit/d728abb"><code>build: automatic update of krikbuzz</code></a></p></div></div>
     <div class="panel" id="panel-4"><Noodle pose="syncing" alt="Noodle moves blocks" /><p>Argo CD compares the server with the repo and applies the difference. This takes 3 minutes or less.</p></div>
     <div class="panel" id="panel-5"><Noodle pose="all-good" alt="Noodle winks beside a green check mark" /><p>Kubernetes replaces your pods. The new version answers at your address.</p></div>
@@ -52,8 +52,8 @@ import Base from "../layouts/Base.astro";
   <ol>
     <li><strong>Describe your app.</strong> The prompt builder asks for your repo, image, address, storage and secret names. Never enter a secret value.</li>
     <li><strong>Give the prompt to your coding agent.</strong> It prepares your project and opens a pull request in your own repo.</li>
-    <li><strong>Merge it in your repo.</strong> The agent then opens a second pull request here, to add your app to the cluster.</li>
-    <li><strong>Upayan takes over.</strong> He reviews and merges it, then prepares storage and backups on the server.</li>
+    <li><strong>Merge it in your repo.</strong> The agent then opens a second pull request in the cluster repo, to add your app to the cluster.</li>
+    <li><strong>Upayan does the rest.</strong> He reviews and merges it, then prepares storage and backups on the server.</li>
   </ol>
   <p class="actions"><Button href="/onboarding/builder.html" label="Build your setup prompt" /></p>
 </section>
@@ -67,7 +67,7 @@ import Base from "../layouts/Base.astro";
       <li>Automatic updates from your public GHCR image</li>
       <li>Storage that stays, with backups if you ask for them</li>
       <li>Your own database, in your own chart</li>
-      <li>Scale to zero, with a slow first request</li>
+      <li>Scale to zero: the app stops when idle, and the next request is slow</li>
     </ul>
   </div>
   <div>
@@ -110,14 +110,14 @@ import Base from "../layouts/Base.astro";
   <Noodle pose="something-wrong" alt="Noodle is worried, below a warning sign" />
   <div>
     <h2 id="halt-title">Stop before you delete</h2>
-    <p>This server holds real data. You cannot undo the deletion of a volume, a backup snapshot, a secret, or the server and its IP address. Read the backup page first, and ask <Contact />.</p>
+    <p>This server holds real data. If you delete a volume, a backup snapshot, a secret, or the server and its IP address, you cannot get it back. Read the backup page first, and ask <Contact />.</p>
     <p class="actions"><Button href="/README.html#never-delete-casually" label="Read what not to delete" kind="light" /> <Button href="/disaster-recovery.html" label="Recover from a disaster" kind="text" /></p>
   </div>
 </section>
 
 <section class="lists" id="reference" aria-labelledby="reference-title">
   <h2 id="reference-title">Look something up</h2>
-  <p>How the server is set up. For the reasons behind it, read the <a href="/adr/">decision records</a>.</p>
+  <p>These pages explain how the server is set up. The <a href="/adr/">decision records</a> explain why.</p>
   <ul>
     <PageList group="reference" />
   </ul>

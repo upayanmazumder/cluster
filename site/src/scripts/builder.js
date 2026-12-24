@@ -189,7 +189,7 @@ function validate() {
   });
   var mode = val("secrets.mode");
   if (mode === "tenant-held" && !/^age1[0-9a-z]{58}$/.test(val("secrets.tenant_age_recipient"))) {
-    fail("Your age public key: it starts with age1 and has 62 characters.", field("secrets.tenant_age_recipient"));
+    fail("Your age public key: use a key that starts with age1 and has 62 characters.", field("secrets.tenant_age_recipient"));
   }
   if (mode !== "none" && lines("secrets.keys").length === 0) {
     fail("Secret keys: enter at least one key name.", field("secrets.keys"));
@@ -389,7 +389,7 @@ function generate() {
   var url = templateUrl();
   return fetch(url, { cache: "no-store" }).then(function (res) {
     if (!res.ok) {
-      fetchError("The template fetch failed with HTTP " + res.status + ".", url);
+      fetchError("The prompt template did not load. The server answered with HTTP " + res.status + ".", url);
       return false;
     }
     return res.text().then(function (text) {
@@ -397,7 +397,7 @@ function generate() {
       var b = prompt === null ? -1 : prompt.indexOf(BEGIN);
       var e = prompt === null ? -1 : prompt.indexOf(END);
       if (b === -1 || e === -1 || e < b) {
-        fetchError("The template has no prompt block with intake markers.", url);
+        fetchError("The template has no prompt block with the intake begin and end lines.", url);
         return false;
       }
       output.value = prompt.slice(0, b) + emitIntake() + prompt.slice(e + END.length);
@@ -408,7 +408,7 @@ function generate() {
       return true;
     });
   }).catch(function (err) {
-    fetchError("The template fetch failed: " + err.message + ".", url);
+    fetchError("The prompt template did not load: " + err.message + ".", url);
     return false;
   });
 }
