@@ -76,7 +76,7 @@ under [`runbooks/`](runbooks/). Confirm with the owner before a destructive acti
 | [`runbooks/onboard-tenant.md`](runbooks/onboard-tenant.md) | Owner steps for a tenant onboarding PR |
 | [`onboarding/README.md`](onboarding/README.md) | Tenant onboarding guide and options |
 | [`onboarding/agent-prompt.md`](onboarding/agent-prompt.md) | Agent prompt with the intake block |
-| [`onboarding/builder.html`](onboarding/builder.html) | Prompt builder |
+| [`onboarding/builder.html`](https://cluster.upayan.dev/onboarding/builder.html) | Prompt builder |
 
 ## Related
 

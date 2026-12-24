@@ -1,2 +1,0 @@
-{%- comment -%} A link that looks like a button. Input: href (site path), label, style (primary, light or text). {%- endcomment -%}
-<a class="button button-{{ include.style | default: 'primary' }}" href="{{ include.href | relative_url }}">{{ include.label }}</a>

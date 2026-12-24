@@ -1,7 +1,0 @@
-{%- comment -%} One choice from a short list. The hidden input holds the value. Input: f.options, f.stack (long labels, one on each line). {%- endcomment -%}
-<div class="choice{% if include.f.stack %} choice-stack{% endif %}">
-  {%- for option in include.f.options %}
-  <label><input type="radio" value="{{ option.value }}"{% if forloop.first %} checked{% endif %}><span>{{ option.label | escape }}</span></label>
-  {%- endfor %}
-</div>
-<input type="hidden" name="{{ include.f.name }}" value="{{ include.f.options.first.value }}">

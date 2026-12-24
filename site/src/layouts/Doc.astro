@@ -1,0 +1,31 @@
+---
+// A documentation page: page list, Markdown text and table of contents.
+import { render } from "astro:content";
+import Pages from "../components/Pages.astro";
+import type { Doc } from "../lib/docs";
+import Base from "./Base.astro";
+
+interface Props {
+  doc: Doc;
+}
+const { doc } = Astro.props;
+const { Content, headings } = await render(doc.entry);
+const sections = headings.filter((heading) => heading.depth === 2);
+---
+
+<Base title={doc.title} description={doc.description} file={doc.file}>
+  <div class="frame">
+    <nav class="pages side" aria-label="All pages"><Pages /></nav>
+    {
+      sections.length > 2 && (
+        <details class="toc" id="toc">
+          <summary>On this page</summary>
+          <ul>{sections.map((section) => <li><a href={`#${section.slug}`}>{section.text}</a></li>)}</ul>
+        </details>
+      )
+    }
+    <main id="main" class="prose"><Content /></main>
+  </div>
+</Base>
+
+<script src="../scripts/docs.js"></script>

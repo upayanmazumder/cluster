@@ -12,7 +12,7 @@ break-glass) gets a `changelog/` entry; and — specific to this architecture pr
 marked ⚠️ in the architecture review (private, not published) §17 runs without explicit confirmation
 first.
 
-## Ownership model {#ownership-model}
+## Ownership model
 
 One owner per layer — Ansible for the host (this repo's `ansible/`), Terraform for the provider
 layer (in the `cluster` checkout, `cluster/terraform/`), k3s for the runtime, ArgoCD for the

@@ -1,0 +1,21 @@
+---
+import Footer from "../components/Footer.astro";
+import Head, { type Props as HeadProps } from "../components/Head.astro";
+import Header from "../components/Header.astro";
+import "../styles/site.css";
+
+interface Props extends HeadProps {
+  file?: string;
+}
+const { title, description, file } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head><Head title={title} description={description} /></head>
+  <body>
+    <Header />
+    <slot />
+    <Footer file={file} />
+  </body>
+</html>

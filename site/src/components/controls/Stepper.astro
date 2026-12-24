@@ -1,0 +1,14 @@
+---
+// A small whole number with minus and plus buttons.
+import type { FieldOf } from "../../data/builder";
+import Steps from "./Steps.astro";
+
+interface Props {
+  field: FieldOf<"stepper">;
+}
+const { field } = Astro.props;
+---
+
+<Steps>
+  <input class="input input-number" type="number" inputmode="numeric" min="0" step="1" name={field.name} value={field.value} />
+</Steps>

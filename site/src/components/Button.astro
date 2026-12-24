@@ -1,0 +1,11 @@
+---
+// A link that looks like a button.
+interface Props {
+  href: string;
+  label: string;
+  kind?: "primary" | "light" | "text";
+}
+const { href, label, kind = "primary" } = Astro.props;
+---
+
+<a class={`button button-${kind}`} href={href}>{label}</a>

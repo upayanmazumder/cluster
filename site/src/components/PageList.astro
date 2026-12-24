@@ -1,0 +1,12 @@
+---
+// Links to every page of one group. The files in docs/ give the list.
+import { getDocs, type Group } from "../lib/docs";
+import NavLink from "./NavLink.astro";
+
+interface Props {
+  group: Group;
+}
+const docs = (await getDocs()).filter((doc) => doc.group === Astro.props.group && !doc.file.endsWith("README.md"));
+---
+
+{docs.map((doc) => <li><NavLink href={doc.href} label={doc.label} /></li>)}

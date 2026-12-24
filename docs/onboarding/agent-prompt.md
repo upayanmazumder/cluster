@@ -4,7 +4,7 @@ This file holds the prompt that puts your app on the cluster. Give it to a codin
 
 You can fill the intake in three ways:
 
-1. Open the [prompt builder](builder.html). Fill in the form. Copy or download the result.
+1. Open the [prompt builder](https://cluster.upayan.dev/onboarding/builder.html). Fill in the form. Copy or download the result.
 2. Copy the block below. Fill in the intake section by hand.
 3. Copy the block below as it is. The agent reads your project and fills in the intake. It asks you for the fields that it cannot find.
 

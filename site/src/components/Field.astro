@@ -1,0 +1,37 @@
+---
+// One form field: label, hint and control. scripts/controls.js connects the label and hint to the control.
+import type { Field } from "../data/builder";
+import Affix from "./controls/Affix.astro";
+import Choice from "./controls/Choice.astro";
+import List from "./controls/List.astro";
+import Number from "./controls/Number.astro";
+import Pairs from "./controls/Pairs.astro";
+import Quantity from "./controls/Quantity.astro";
+import Stepper from "./controls/Stepper.astro";
+import Suggest from "./controls/Suggest.astro";
+import Switch from "./controls/Switch.astro";
+import Text from "./controls/Text.astro";
+import Textarea from "./controls/Textarea.astro";
+
+interface Props {
+  field: Field;
+}
+const { field } = Astro.props;
+const wide = field.control === "textarea" || field.control === "pairs";
+---
+
+<div class:list={["field", wide && "field-wide"]} data-control={field.control} data-show={field.show}>
+  <label class="field-label">{field.label}</label>
+  <small class="field-hint">{field.hint && `${field.hint} `}<code>{field.name}</code></small>
+  {field.control === "text" && <Text field={field} />}
+  {field.control === "textarea" && <Textarea field={field} />}
+  {field.control === "suggest" && <Suggest field={field} />}
+  {field.control === "number" && <Number field={field} />}
+  {field.control === "stepper" && <Stepper field={field} />}
+  {field.control === "quantity" && <Quantity field={field} />}
+  {field.control === "switch" && <Switch field={field} />}
+  {field.control === "choice" && <Choice field={field} />}
+  {field.control === "affix" && <Affix field={field} />}
+  {field.control === "list" && <List field={field} />}
+  {field.control === "pairs" && <Pairs field={field} />}
+</div>

@@ -1,0 +1,11 @@
+---
+// An on or off setting.
+import type { FieldOf } from "../../data/builder";
+
+interface Props {
+  field: FieldOf<"switch">;
+}
+const { field } = Astro.props;
+---
+
+<input class="switch" type="checkbox" role="switch" name={field.name} checked={field.on} />

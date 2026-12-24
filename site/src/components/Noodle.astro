@@ -1,0 +1,16 @@
+---
+// One Noodle pose. Leave out `alt` when a label is beside the image.
+import type { ImageMetadata } from "astro";
+import { Image } from "astro:assets";
+
+interface Props {
+  pose: string;
+  alt?: string;
+}
+const { pose, alt = "" } = Astro.props;
+const poses = import.meta.glob<ImageMetadata>("../../../docs/assets/noodle/*.png", { eager: true, import: "default" });
+const src = poses[`../../../docs/assets/noodle/${pose}.png`];
+if (!src) throw new Error(`No Noodle pose "${pose}" in docs/assets/noodle.`);
+---
+
+<Image src={src} alt={alt} width={232} height={232} />

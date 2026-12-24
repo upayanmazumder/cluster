@@ -1,0 +1,23 @@
+---
+import { Image } from "astro:assets";
+import noodle from "../../../docs/assets/noodle/noodle-pfp.png";
+import { SITE } from "../lib/site";
+import NavLink from "./NavLink.astro";
+import Pages from "./Pages.astro";
+---
+
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar on-color">
+  <a class="brand" rel="home" href="/"><Image src={noodle} alt="" width={40} height={40} densities={[1, 2]} loading="eager" />cluster</a>
+  <nav class="bar-links" aria-label="Main">
+    <NavLink href="/onboarding/" label="Host your app" />
+    <NavLink href="/#runbooks" label="Runbooks" />
+    <NavLink href="/#reference" label="Reference" />
+    <NavLink href="/adr/" label="Decisions" />
+    <a href={SITE.repo}>GitHub</a>
+  </nav>
+  <details class="bar-menu">
+    <summary>Menu</summary>
+    <nav class="pages" aria-label="All pages"><Pages /></nav>
+  </details>
+</header>

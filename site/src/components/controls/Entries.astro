@@ -1,0 +1,17 @@
+---
+// A list that you can add entries to. The slot is the input of one entry. The hidden input holds one
+// entry on each line.
+interface Props {
+  name: string;
+  item: string;
+  pairs?: boolean;
+}
+const { name, item, pairs } = Astro.props;
+---
+
+<div class:list={["entries", pairs && "entries-pairs"]} data-item={item}>
+  <ul></ul>
+  <button type="button" class="button button-quiet" data-add-entry>Add {item}</button>
+  <template><li><slot /><button type="button" class="button button-quiet" data-remove-entry>Remove</button></li></template>
+</div>
+<input type="hidden" name={name} value="" />

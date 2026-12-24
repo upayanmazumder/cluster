@@ -40,3 +40,8 @@ id_ed25519*
 
 # Ansible's local collection/cache directory (never committed)
 .ansible/
+
+# Docs site (site/)
+site/node_modules/
+site/dist/
+site/.astro/

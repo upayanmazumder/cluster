@@ -1,0 +1,21 @@
+---
+// One choice from a short list. The hidden input holds the value.
+import type { FieldOf } from "../../data/builder";
+
+interface Props {
+  field: FieldOf<"choice">;
+}
+const { field } = Astro.props;
+---
+
+<div class:list={["choice", field.stack && "choice-stack"]}>
+  {
+    field.options.map((option, i) => (
+      <label>
+        <input type="radio" value={option.value} checked={i === 0} />
+        <span>{option.label}</span>
+      </label>
+    ))
+  }
+</div>
+<input type="hidden" name={field.name} value={field.options[0]?.value} />

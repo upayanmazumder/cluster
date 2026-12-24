@@ -1,0 +1,11 @@
+---
+// Free text.
+import type { FieldOf } from "../../data/builder";
+
+interface Props {
+  field: FieldOf<"text">;
+}
+const { field } = Astro.props;
+---
+
+<input class="input" type="text" name={field.name} autocomplete="off" value={field.value ?? ""} required={field.required} />

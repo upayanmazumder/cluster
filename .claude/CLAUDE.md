@@ -74,6 +74,7 @@ k8s/
   monitoring/                   Prometheus, Grafana, Loki, Promtail
 ansible/                        Host configuration playbooks
 docs/                           Architecture and operations documentation
+site/                           Astro project that publishes docs/ at cluster.upayan.dev
 scripts/                        Validation and maintenance scripts
 terraform/                      Hetzner and Cloudflare infrastructure
 ```
@@ -101,4 +102,5 @@ terraform/                      Hetzner and Cloudflare infrastructure
 - `.claude/skills/argocd-ops/SKILL.md`: ArgoCD command reference.
 - `.claude/skills/secrets-tls/SKILL.md`: secrets policy and TLS configuration.
 - `.claude/skills/changelog/SKILL.md`: changelog format requirements.
+- `.claude/skills/astro-best-practices/SKILL.md`: defaults for the docs site in `site/`.
 - `docs/README.md`: primary operational documentation index.

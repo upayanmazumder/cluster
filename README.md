@@ -45,6 +45,7 @@ k8s/
   monitoring/      Prometheus, Grafana, and Loki manifests
 ansible/           Host configuration playbooks
 docs/              Operational documentation and runbooks
+site/              Astro project for the docs site, cluster.upayan.dev
 scripts/           Validation and operational scripts
 terraform/         Hetzner and Cloudflare resources
 .claude/           Agent specifications and operational skills
