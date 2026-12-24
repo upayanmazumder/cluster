@@ -15,11 +15,10 @@
         "name": "node",
         "label": "Node",
         "type": "custom",
-        "query": "vps : vps|,serenade : serenade",
+        "query": "vps : vps|",
         "current": {"text": "vps", "value": "vps|", "selected": true},
         "options": [
-          {"text": "vps", "value": "vps|", "selected": true},
-          {"text": "serenade", "value": "serenade", "selected": false}
+          {"text": "vps", "value": "vps|", "selected": true}
         ],
         "multi": false,
         "includeAll": false,

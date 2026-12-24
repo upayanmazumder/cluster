@@ -12,7 +12,7 @@ them. The sizes in the table below were measured on 2026-10-23.
 | Loki | Deployment, 1 replica | `loki-pvc`, 3.4 GB live | 168-hour retention through the compactor |
 | Promtail | DaemonSet | none | Ships pod logs to Loki |
 | kube-state-metrics | Deployment | none | Cluster object metrics |
-| node-exporter | DaemonSet | host textfile collector | No `hostNetwork`, not public. Runs on both nodes. Prometheus scrapes each pod and labels it with `node` |
+| node-exporter | DaemonSet | host textfile collector | No `hostNetwork`, not public. Prometheus scrapes each pod and labels it with `node` |
 
 The Grafana admin init container `reset-admin-password` runs
 `grafana cli ... admin reset-admin-password --password-from-stdin` on every start.
@@ -75,7 +75,7 @@ The webhook URL is in `k8s/monitoring/secrets.sops.yaml`.
 
 | Area | Rules |
 |---|---|
-| Node | memory above 85%, CPU above 85%, root filesystem above 80%, inodes above 80%, NotReady. Each alert names its node. The laptop `serenade` fires NotReady and target-down when it is offline |
+| Node | memory above 85%, CPU above 85%, root filesystem above 80%, inodes above 80%, NotReady. Each alert names its node |
 | Pods | CrashLoopBackOff, OOMKilled, image pull failure |
 | Storage | PVC above 85% full |
 | TLS | certificate expiring within 60 days |

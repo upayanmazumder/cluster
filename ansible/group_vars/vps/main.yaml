@@ -42,10 +42,6 @@ k3s_install_missing: false
 # control plane on a single node is a brief total outage, and the role snapshots etcd first. Left
 # false so that a config sync never restarts anything by surprise.
 k3s_allow_restart: false
-# Flannel repair (roles/k3s, 2026-12-24): restarts k3s when tailscale0 is up and flannel.1 is
-# missing, at most once per 30 min and 3 times per 24 h, after an etcd snapshot. The owner chose the
-# automatic repair. The role refuses to enable it while flannel.1 is already missing.
-k3s_flannel_repair_enabled: true
 
 # backup role — restic repository
 # INTERIM (2026-09-28): a local repository on the root disk, deliberately on a *different* device

@@ -61,7 +61,7 @@ Each tenant has two AppProjects: `<app>-base` (this repository only, Namespace a
 
 - **Naming**: Use the same name for the application folder, namespace, and ArgoCD application.
 - **Namespaces**: Reference `../../components/namespace-baseline` in `kustomization.yaml` for namespace and PSA labels.
-- **Node affinity**: Pin all Deployments to the `vps` node. The agent node `serenade` is a laptop with the taint `upayan.dev/node-class=laptop:NoSchedule`. Only node-exporter runs there.
+- **Node affinity**: The cluster has one node. Pin all Deployments to the `vps` node.
 - **Ingress TLS**: Omit the `tls:` block from Ingress manifests.
   Traefik terminates TLS using the Cloudflare Origin CA default certificate.
   Add the entrypoint annotation:
