@@ -981,7 +981,7 @@ groups:
       datasourceUid: prometheus
       model:
         editorMode: code
-        expr: kube_node_status_condition{condition="Ready",status="true"} == 0
+        expr: kube_node_status_condition{condition="Ready",status="true"} == bool 0
         instant: true
         range: false
         intervalMs: 1000
@@ -1039,7 +1039,7 @@ groups:
       datasourceUid: prometheus
       model:
         editorMode: code
-        expr: up == 0
+        expr: up == bool 0
         instant: true
         range: false
         intervalMs: 1000
@@ -1466,7 +1466,7 @@ groups:
       datasourceUid: prometheus
       model:
         editorMode: code
-        expr: sum(rate(loki_distributor_bytes_received_total[15m])) == 0
+        expr: sum(rate(loki_distributor_bytes_received_total[15m])) == bool 0
         instant: true
         range: false
         intervalMs: 1000
