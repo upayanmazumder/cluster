@@ -107,6 +107,10 @@ jobs:
       - name: Port registry check
         run: python3 scripts/check-ports.py
 
+      # The edge certificate covers one level under upayan.dev, so a.b.upayan.dev can never load.
+      - name: Hostnames have one level under upayan.dev
+        run: python3 scripts/check-hosts.py /tmp/all-manifests.yaml /tmp/helm-manifests.yaml
+
       # CI-002 (partial, 2026-09-28): ArgoCD resolves an Application's `path` at sync time, so a typo
       # or a directory deleted without its Application/ApplicationSet element shows up as a comparison
       # error on the cluster instead of a failure in review. This also catches the reverse — an app

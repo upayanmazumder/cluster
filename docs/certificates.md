@@ -102,8 +102,8 @@ monitoring.
 ## Two-level hostnames
 
 Cloudflare Universal SSL covers one wildcard level. A host such as `x.y.upayan.dev` fails at the
-Cloudflare edge, before traffic reaches the origin. Use single-level, hyphenated hostnames. The
-retired vcap hosts followed that rule.
+Cloudflare edge, before traffic reaches the origin. Use single-level, hyphenated hostnames.
+`scripts/check-hosts.py` runs in CI and rejects a deeper name.
 
 ## Historical notes
 

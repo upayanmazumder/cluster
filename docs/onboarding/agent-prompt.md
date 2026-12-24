@@ -162,6 +162,7 @@ Run these checks and expect each one to pass:
 - `bash scripts/check-secrets.sh`
 - `bash scripts/render-all.sh /tmp/all.yaml`
 - `python3 scripts/check-ports.py`
+- `python3 scripts/check-hosts.py /tmp/all.yaml`
 - `yamllint -c .yamllint <changed yaml>`
 For the Helm shapes, also run `helm template <release> <chart> -n <app> -f k8s/apps/<app>/values/<app>.yaml -f k8s/apps/<app>/values/images.yaml | kubeconform -strict -summary`.
 Do not run `scripts/helm-template-all.sh`. It needs a private repo.
