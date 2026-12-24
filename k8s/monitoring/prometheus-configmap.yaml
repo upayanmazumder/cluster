@@ -49,9 +49,26 @@ data:
         static_configs:
           - targets: ["kube-state-metrics.monitoring.svc.cluster.local:8080"]
 
+      # One target per node-exporter pod. The Service name would resolve to every pod, so with two
+      # nodes the scrape would land on a random node. Each series gets a `node` label, and
+      # `instance` is the node name. Series stored before 2026-12-24 have no `node` label. They came
+      # from vps, which was the only node. Dashboards match them with `node=~"vps|"`.
       - job_name: "node-exporter"
-        static_configs:
-          - targets: ["node-exporter.monitoring.svc.cluster.local:9100"]
+        kubernetes_sd_configs:
+          - role: pod
+            namespaces:
+              names: [monitoring]
+        relabel_configs:
+          - source_labels: [__meta_kubernetes_pod_label_app, __meta_kubernetes_pod_container_port_number]
+            action: keep
+            regex: node-exporter;9100
+          - source_labels: [__meta_kubernetes_pod_phase]
+            action: keep
+            regex: Running
+          - source_labels: [__meta_kubernetes_pod_node_name]
+            target_label: node
+          - source_labels: [__meta_kubernetes_pod_node_name]
+            target_label: instance
 
       - job_name: "kubernetes-pods"
         kubernetes_sd_configs:

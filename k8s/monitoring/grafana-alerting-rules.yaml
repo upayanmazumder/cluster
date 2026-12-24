@@ -315,7 +315,7 @@ groups:
       datasourceUid: prometheus
       model:
         editorMode: code
-        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) > 0.85
+        expr: max by (node) (1 - (node_memory_MemAvailable_bytes{job="node-exporter"} / node_memory_MemTotal_bytes{job="node-exporter"})) > 0.85
         instant: true
         range: false
         intervalMs: 1000
@@ -361,7 +361,7 @@ groups:
     labels:
       severity: critical
     annotations:
-      summary: Node memory usage is above 85% for 5+ minutes. {{ $values.B }}
+      summary: 'Node {{ $labels.node }} memory usage is above 85% for 5+ minutes. {{ $values.B }}'
   - uid: node-cpu-high
     title: Node CPU usage above 85%
     condition: C
@@ -373,7 +373,7 @@ groups:
       datasourceUid: prometheus
       model:
         editorMode: code
-        expr: (1 - avg(rate(node_cpu_seconds_total{mode="idle"}[5m]))) > 0.85
+        expr: (1 - avg by (node) (rate(node_cpu_seconds_total{job="node-exporter",mode="idle"}[5m]))) > 0.85
         instant: true
         range: false
         intervalMs: 1000
@@ -419,7 +419,7 @@ groups:
     labels:
       severity: critical
     annotations:
-      summary: Node CPU usage is above 85% for 5+ minutes.
+      summary: 'Node {{ $labels.node }} CPU usage is above 85% for 5+ minutes.'
   - uid: pod-crashloopbackoff
     title: Pod in CrashLoopBackOff
     condition: C
@@ -863,7 +863,7 @@ groups:
       datasourceUid: prometheus
       model:
         editorMode: code
-        expr: (1 - (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}))
+        expr: max by (node) (1 - (node_filesystem_avail_bytes{job="node-exporter",mountpoint="/"} / node_filesystem_size_bytes{job="node-exporter",mountpoint="/"}))
           > 0.80
         instant: true
         range: false
@@ -910,7 +910,7 @@ groups:
     labels:
       severity: critical
     annotations:
-      summary: Root filesystem (/) is above 80% full for 10+ minutes.
+      summary: 'Root filesystem (/) on node {{ $labels.node }} is above 80% full for 10+ minutes.'
   - uid: inodes-root-high
     title: Root filesystem inodes above 80% used
     condition: C
@@ -922,7 +922,7 @@ groups:
       datasourceUid: prometheus
       model:
         editorMode: code
-        expr: (1 - (node_filesystem_files_free{mountpoint="/"} / node_filesystem_files{mountpoint="/"}))
+        expr: max by (node) (1 - (node_filesystem_files_free{job="node-exporter",mountpoint="/"} / node_filesystem_files{job="node-exporter",mountpoint="/"}))
           > 0.80
         instant: true
         range: false
@@ -969,7 +969,7 @@ groups:
     labels:
       severity: critical
     annotations:
-      summary: Root filesystem (/) inode usage is above 80% for 10+ minutes.
+      summary: 'Root filesystem (/) inode usage on node {{ $labels.node }} is above 80% for 10+ minutes.'
   - uid: node-not-ready
     title: Node NotReady
     condition: C

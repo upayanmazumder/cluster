@@ -1,0 +1,18 @@
+# Managed by ansible/roles/k3s. See /usr/local/sbin/k3s-flannel-repair for the rules.
+[Unit]
+Description=Restart {{ k3s_flannel_repair_unit }} when the flannel VXLAN device is missing (rate limited)
+After=network-online.target tailscaled.service {{ k3s_flannel_repair_unit }}.service
+# No Wants= or Requires= on k3s or tailscaled. This unit must never start, stop or bind to either.
+
+[Service]
+Type=oneshot
+Environment=K3S_UNIT={{ k3s_flannel_repair_unit }}
+Environment=FLANNEL_IFACE={{ k3s_flannel_iface }}
+Environment=START_GRACE_SEC={{ k3s_flannel_repair_start_grace_sec }}
+Environment=SETTLE_SEC={{ k3s_flannel_repair_settle_sec }}
+Environment=MIN_INTERVAL_SEC={{ k3s_flannel_repair_min_interval_sec }}
+Environment=MAX_PER_DAY={{ k3s_flannel_repair_max_per_day }}
+Environment=ETCD_SNAPSHOT={{ k3s_flannel_repair_etcd_snapshot | bool | lower }}
+StateDirectory=k3s-flannel-repair
+ExecStart=/usr/local/sbin/k3s-flannel-repair
+TimeoutStartSec=20min
