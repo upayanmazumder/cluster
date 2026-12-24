@@ -38,3 +38,30 @@ kubectl get applications -n argocd -o wide   # compare against the pre-cutover s
 Rollback: restore `/etc/systemd/system/k3s.service.d/tailscale.conf`, remove
 `/etc/rancher/k3s/config.yaml`, `systemctl daemon-reload && systemctl restart k3s`; if that doesn't
 recover, restore the etcd snapshot from step 1 per `../../docs/runbooks/recover-k3s.md`.
+
+## Flannel repair
+
+`flannel.1` uses `tailscale0` as its lower device.
+A tailscaled restart deletes `tailscale0`, and the kernel deletes `flannel.1` with it.
+Flannel does not create the device again until k3s restarts.
+On vps this lasted from 2026-12-14 to the planned restart before the `serenade` join.
+
+With `k3s_flannel_repair_enabled: true`, the role installs:
+
+- `/usr/local/sbin/k3s-flannel-repair` (from `files/`), with the rules in its header.
+- `k3s-flannel-repair.service` (oneshot) and `k3s-flannel-repair.timer` (15 min after boot, then every 5 min).
+- `tailscaled.service.d/50-k3s-flannel-repair.conf`, which queues the check on every tailscaled start.
+
+The script restarts k3s only when all of these are true:
+
+- k3s is active and became active more than 5 min ago.
+- `tailscale0` is up with an IPv4 address.
+- `flannel.1` is still missing 30 s later.
+- The last repair restart was more than 30 min ago, and fewer than 3 ran in 24 h.
+- The etcd snapshot `pre-flannel-repair` succeeded.
+
+Nothing binds k3s to tailscaled. A tailscaled stop never stops k3s.
+The role refuses to enable the timer while `flannel.1` is missing, unless
+`k3s_flannel_repair_allow_first_restart=true`.
+Read the actions with `journalctl -u k3s-flannel-repair`.
+Turn it off with `k3s_flannel_repair_enabled: false` and a role run.

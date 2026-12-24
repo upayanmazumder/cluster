@@ -14,3 +14,15 @@
 # byte-identical to the live one.
 k3s_node_ip: "{{ ansible_default_ipv4.address }}"
 k3s_node_external_ip: "{{ k3s_tailscale_ip.stdout_lines[0] if (k3s_tailscale_ip.stdout_lines | default([]) | length) > 0 else '' }}"
+
+# Flannel repair (tasks/main.yml, files/k3s-flannel-repair.sh). Off by default. group_vars turns
+# it on for vps.
+k3s_flannel_repair_enabled: false
+# Only for a planned first run: lets the timer restart k3s when flannel.1 is already missing.
+k3s_flannel_repair_allow_first_restart: false
+k3s_flannel_repair_unit: k3s
+k3s_flannel_repair_etcd_snapshot: true
+k3s_flannel_repair_start_grace_sec: 300
+k3s_flannel_repair_settle_sec: 30
+k3s_flannel_repair_min_interval_sec: 1800
+k3s_flannel_repair_max_per_day: 3

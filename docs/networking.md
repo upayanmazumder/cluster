@@ -44,18 +44,21 @@ OpenSSH still requires the existing SSH key. Tailscale SSH remains disabled.
 No exit node, subnet route, host firewall, or Kubernetes forwarding rule changed.
 The provider refreshed the Cloudflare source list from 68 to 69 ranges without removing existing ranges.
 
-The tailnet contains PC `sonder`, phone `Solace`, VPS `vps`, and four offline devices.
+The tailnet contains PC `sonder`, laptop `serenade`, phone `Solace`, VPS `vps`, and four offline devices.
 The approved policy is stored in [`../ansible/files/tailscale-policy.hujson`](../ansible/files/tailscale-policy.hujson).
 Apply this file through the Tailscale console JSON editor. Ansible does not upload it.
-The console validates 15 tests before saving.
+The console validates 19 tests before saving.
 
 | Source | VPS access |
 |---|---|
 | PC `sonder` | TCP 22 and 6443 |
 | Phone `Solace` | TCP 22 |
+| Laptop `serenade` | TCP 6443 and UDP 8472 (k3s agent and flannel VXLAN) |
 | Other devices | Denied |
 
-The VPS cannot initiate connections to other tailnet devices.
+The VPS can start connections only to `serenade`, on UDP 8472 (VXLAN) and TCP 10250 (kubelet).
+It cannot start connections to other tailnet devices.
+The `serenade` rules were applied on 2026-12-24.
 Response traffic for permitted administrative connections remains allowed.
 Other tailnet devices retain their existing connectivity, including subnet `10.42.1.0/24`.
 New subnet routes require a separate policy review.

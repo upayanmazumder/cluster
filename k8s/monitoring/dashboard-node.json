@@ -8,6 +8,25 @@
   "refresh": "30s",
   "time": {"from": "now-1h", "to": "now"},
   "graphTooltip": 1,
+  "description": "One node at a time. The vps value is the regex vps| so that series stored before 2026-12-24 without a node label stay visible.",
+  "templating": {
+    "list": [
+      {
+        "name": "node",
+        "label": "Node",
+        "type": "custom",
+        "query": "vps : vps|,serenade : serenade",
+        "current": {"text": "vps", "value": "vps|", "selected": true},
+        "options": [
+          {"text": "vps", "value": "vps|", "selected": true},
+          {"text": "serenade", "value": "serenade", "selected": false}
+        ],
+        "multi": false,
+        "includeAll": false,
+        "hide": 0
+      }
+    ]
+  },
   "panels": [
     {
       "type": "stat",
@@ -36,7 +55,7 @@
       "targets": [
         {
           "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "expr": "100 - (avg(irate(node_cpu_seconds_total{mode=\"idle\",job=\"node-exporter\"}[5m])) * 100)",
+          "expr": "100 - (avg(irate(node_cpu_seconds_total{mode=\"idle\",job=\"node-exporter\",node=~\"${node:raw}\"}[5m])) * 100)",
           "refId": "A"
         }
       ]
@@ -68,7 +87,7 @@
       "targets": [
         {
           "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "expr": "(1 - (node_memory_MemAvailable_bytes{job=\"node-exporter\"} / node_memory_MemTotal_bytes{job=\"node-exporter\"})) * 100",
+          "expr": "max((1 - (node_memory_MemAvailable_bytes{job=\"node-exporter\",node=~\"${node:raw}\"} / node_memory_MemTotal_bytes{job=\"node-exporter\",node=~\"${node:raw}\"})) * 100)",
           "refId": "A"
         }
       ]
@@ -100,7 +119,7 @@
       "targets": [
         {
           "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "expr": "(1 - min(node_filesystem_avail_bytes{job=\"node-exporter\",fstype=\"ext4\"}) / min(node_filesystem_size_bytes{job=\"node-exporter\",fstype=\"ext4\"})) * 100",
+          "expr": "(1 - min(node_filesystem_avail_bytes{job=\"node-exporter\",fstype=\"ext4\",node=~\"${node:raw}\"}) / min(node_filesystem_size_bytes{job=\"node-exporter\",fstype=\"ext4\",node=~\"${node:raw}\"})) * 100",
           "refId": "A"
         }
       ]
@@ -124,7 +143,7 @@
       "targets": [
         {
           "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "expr": "time() - node_boot_time_seconds{job=\"node-exporter\"}",
+          "expr": "max(time() - node_boot_time_seconds{job=\"node-exporter\",node=~\"${node:raw}\"})",
           "refId": "A"
         }
       ]
@@ -146,7 +165,7 @@
       "targets": [
         {
           "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "expr": "(irate(node_cpu_seconds_total{job=\"node-exporter\",mode!=\"idle\"}[5m])) * 100",
+          "expr": "sum without (node, instance) (irate(node_cpu_seconds_total{job=\"node-exporter\",mode!=\"idle\",node=~\"${node:raw}\"}[5m])) * 100",
           "legendFormat": "{{mode}}",
           "refId": "A"
         }
@@ -169,13 +188,13 @@
       "targets": [
         {
           "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "expr": "node_memory_MemTotal_bytes{job=\"node-exporter\"}",
+          "expr": "max without (node, instance) (node_memory_MemTotal_bytes{job=\"node-exporter\",node=~\"${node:raw}\"})",
           "legendFormat": "total",
           "refId": "A"
         },
         {
           "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "expr": "node_memory_MemAvailable_bytes{job=\"node-exporter\"}",
+          "expr": "max without (node, instance) (node_memory_MemAvailable_bytes{job=\"node-exporter\",node=~\"${node:raw}\"})",
           "legendFormat": "available",
           "refId": "B"
         }
@@ -198,13 +217,13 @@
       "targets": [
         {
           "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "expr": "irate(node_network_receive_bytes_total{job=\"node-exporter\",device!=\"lo\"}[5m])",
+          "expr": "sum without (node, instance) (irate(node_network_receive_bytes_total{job=\"node-exporter\",device!=\"lo\",node=~\"${node:raw}\"}[5m]))",
           "legendFormat": "rx {{device}}",
           "refId": "A"
         },
         {
           "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "expr": "irate(node_network_transmit_bytes_total{job=\"node-exporter\",device!=\"lo\"}[5m])",
+          "expr": "sum without (node, instance) (irate(node_network_transmit_bytes_total{job=\"node-exporter\",device!=\"lo\",node=~\"${node:raw}\"}[5m]))",
           "legendFormat": "tx {{device}}",
           "refId": "B"
         }
@@ -227,19 +246,19 @@
       "targets": [
         {
           "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "expr": "node_load1{job=\"node-exporter\"}",
+          "expr": "max without (node, instance) (node_load1{job=\"node-exporter\",node=~\"${node:raw}\"})",
           "legendFormat": "1m",
           "refId": "A"
         },
         {
           "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "expr": "node_load5{job=\"node-exporter\"}",
+          "expr": "max without (node, instance) (node_load5{job=\"node-exporter\",node=~\"${node:raw}\"})",
           "legendFormat": "5m",
           "refId": "B"
         },
         {
           "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "expr": "node_load15{job=\"node-exporter\"}",
+          "expr": "max without (node, instance) (node_load15{job=\"node-exporter\",node=~\"${node:raw}\"})",
           "legendFormat": "15m",
           "refId": "C"
         }

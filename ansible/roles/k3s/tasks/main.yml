@@ -3,9 +3,10 @@
 # `systemctl cat k3s` on 2026-09-27: /etc/systemd/system/k3s.service.d/tailscale.conf sets
 # `--tls-san vps.upayan.dev --node-ip=138.201.157.147 --node-external-ip=100.96.250.81
 # --flannel-iface=tailscale0`) into k3s's supported config-file mechanism instead of a systemd
-# drop-in. This role NEVER restarts k3s automatically and NEVER runs the k3s installer if the
-# pinned version is already present — applying the new config is a separate, explicitly confirmed
-# step (see README.md in this role).
+# drop-in. A role run NEVER restarts k3s and NEVER runs the k3s installer if the pinned version is
+# already present — applying the new config is a separate, explicitly confirmed step (see README.md
+# in this role). The flannel repair timer at the end of this file can restart k3s later, under the
+# rules in files/k3s-flannel-repair.sh.
 #
 # P4-02 (2026-09-29): two render paths, because a FRESH host and a running one need opposite
 # things.
@@ -247,3 +248,84 @@
       delay: 5
       changed_when: false
       check_mode: false # a read-only probe; it must run for real even under --check
+
+# Flannel repair (2026-12-24). flannel.1 sits on tailscale0, so a tailscaled restart deletes it and
+# flannel cannot create it again until k3s restarts. The script in files/ restarts k3s only when the
+# unit is active and settled, tailscale0 is up and flannel.1 is really missing, with a rate limit and
+# (on a server) an etcd snapshot first. tailscaled stopping never touches k3s: there is no PartOf=,
+# BindsTo= or Requires= anywhere. Deploying this does not restart k3s or tailscaled.
+- name: Read the flannel VXLAN device before the repair timer is enabled
+  ansible.builtin.command: ip link show dev flannel.1
+  register: k3s_flannel_device
+  changed_when: false
+  failed_when: false
+  check_mode: false # read-only probe
+  when: k3s_flannel_repair_enabled | bool
+
+# The timer would restart k3s within minutes if flannel.1 is missing now. That first restart must
+# be a planned step (snapshot, watch, verify), not a side effect of this role.
+- name: Refuse to enable the repair while flannel.1 is already missing
+  ansible.builtin.assert:
+    that:
+      - k3s_flannel_device.rc == 0 or (k3s_flannel_repair_allow_first_restart | bool)
+    fail_msg: >-
+      flannel.1 is missing on this host now, so the repair timer would restart k3s soon after it
+      is enabled. Restart k3s by hand first (etcd snapshot, then `systemctl restart k3s`, then check
+      `ip -d link show flannel.1`), or set k3s_flannel_repair_allow_first_restart=true to let the
+      timer do it.
+  when: k3s_flannel_repair_enabled | bool
+
+- name: Deploy the flannel repair script
+  ansible.builtin.copy:
+    src: k3s-flannel-repair.sh
+    dest: /usr/local/sbin/k3s-flannel-repair
+    mode: "0755"
+  when: k3s_flannel_repair_enabled | bool
+
+- name: Deploy the flannel repair service and timer
+  ansible.builtin.template:
+    src: "k3s-flannel-repair.{{ item }}.j2"
+    dest: "/etc/systemd/system/k3s-flannel-repair.{{ item }}"
+    mode: "0644"
+  loop: [service, timer]
+  when: k3s_flannel_repair_enabled | bool
+
+- name: Ensure the tailscaled drop-in directory exists
+  ansible.builtin.file:
+    path: /etc/systemd/system/tailscaled.service.d
+    state: directory
+    mode: "0755"
+  when: k3s_flannel_repair_enabled | bool
+
+# Takes effect on the next tailscaled start. This role never restarts tailscaled for it.
+- name: Hook the flannel check into every tailscaled start
+  ansible.builtin.copy:
+    src: tailscaled-k3s-flannel-repair.conf
+    dest: /etc/systemd/system/tailscaled.service.d/50-k3s-flannel-repair.conf
+    mode: "0644"
+  when: k3s_flannel_repair_enabled | bool
+
+- name: Remove the tailscaled hook when the repair is disabled
+  ansible.builtin.file:
+    path: /etc/systemd/system/tailscaled.service.d/50-k3s-flannel-repair.conf
+    state: absent
+  when: not (k3s_flannel_repair_enabled | bool)
+
+- name: Reload systemd for the flannel repair units
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+
+- name: Enable and start the flannel repair timer
+  ansible.builtin.systemd_service:
+    name: k3s-flannel-repair.timer
+    enabled: true
+    state: started
+  when: k3s_flannel_repair_enabled | bool
+
+- name: Stop and disable the flannel repair timer when the repair is disabled
+  ansible.builtin.systemd_service:
+    name: k3s-flannel-repair.timer
+    enabled: false
+    state: stopped
+  failed_when: false # the timer does not exist on a host that never had the repair
+  when: not (k3s_flannel_repair_enabled | bool)
