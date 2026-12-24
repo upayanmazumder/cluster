@@ -493,7 +493,7 @@ button:disabled { opacity: .55; cursor: not-allowed; }
     return errors;
   }
 
-  function showErrors(errors) {
+  function showErrors(errors, keepFocus) {
     alertBox.textContent = "";
     form.querySelectorAll("[aria-invalid]").forEach(function (el) { el.removeAttribute("aria-invalid"); });
     if (errors.length === 0) { return; }
@@ -516,7 +516,12 @@ button:disabled { opacity: .55; cursor: not-allowed; }
     });
     alertBox.appendChild(p);
     alertBox.appendChild(ul);
-    alertBox.focus();
+    if (!keepFocus) { alertBox.focus(); }
+  }
+
+  // Removed rows and hidden fields must not keep an error link.
+  function refreshErrors() {
+    if (alertBox.querySelector("li")) { showErrors(validate(), true); }
   }
 
   // YAML emitter for the fixed intake structure only.
@@ -730,13 +735,15 @@ button:disabled { opacity: .55; cursor: not-allowed; }
     if (ev.target.hasAttribute("data-remove")) {
       ev.target.closest(".row").remove();
       updateBudget();
+      refreshErrors();
     }
   });
 
   form.addEventListener("input", updateBudget);
-  form.addEventListener("change", function () {
+  form.addEventListener("change", function (ev) {
     applyVisibility();
     updateBudget();
+    if (ev.target.name === "source.shape" || ev.target.name === "secrets.mode") { refreshErrors(); }
   });
 
   addRow("images");

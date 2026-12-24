@@ -37,11 +37,17 @@
     box.className = "scroll";
     table.replaceWith(box);
     box.appendChild(table);
-    if (box.scrollWidth > box.clientWidth) {
-      box.tabIndex = 0;
-      box.setAttribute("role", "region");
-      box.setAttribute("aria-label", "Table, scrolls sideways");
-    }
+    new ResizeObserver(function () {
+      if (box.scrollWidth > box.clientWidth) {
+        box.tabIndex = 0;
+        box.setAttribute("role", "region");
+        box.setAttribute("aria-label", "Table, scrolls sideways");
+      } else {
+        box.removeAttribute("tabindex");
+        box.removeAttribute("role");
+        box.removeAttribute("aria-label");
+      }
+    }).observe(box);
   });
 
   main.querySelectorAll("pre").forEach(function (pre) {
