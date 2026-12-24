@@ -9,8 +9,8 @@ description: Live cluster topology, full application inventory, ArgoCD project m
 
 | Item | Value |
 |---|---|
-| Cluster | k3s (single-node) |
-| Node | `vps` |
+| Cluster | k3s, one server and one agent |
+| Node | `vps` (server, all workloads), `serenade` (agent laptop, taint `upayan.dev/node-class=laptop:NoSchedule`, node-exporter only) |
 | Provider | Hetzner DE |
 | External IP | `138.201.157.147` |
 | Ingress | k3s built-in Traefik HelmChart (`kube-system/traefik`) — this repo does NOT deploy a separate Traefik; `traefik-config` app only patches it (postgres passthrough ports) via `HelmChartConfig` |
