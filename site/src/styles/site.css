@@ -133,6 +133,8 @@ code, pre { font-family: var(--mono); font-size: .875em; }
 .button-primary:hover { background: var(--cap-deep); }
 .button-light { background: #fff; color: var(--cap-deep); }
 .button-light:hover { background: var(--dough); }
+.button-outline { min-height: 3rem; padding: .6rem 1.35rem; font-size: 1.0625rem; border-color: rgba(255, 255, 255, .75); background: transparent; color: #fff; }
+.button-outline:hover { background: rgba(255, 255, 255, .14); border-color: #fff; }
 .button-text { padding-inline: 0; font-size: 1.0625rem; color: var(--link); text-decoration: underline; }
 .on-color .button-text { color: #fff; }
 .button-quiet { border-color: var(--field-line); background: var(--bg); color: var(--fg); }
@@ -312,6 +314,8 @@ textarea.input { min-height: 5.5rem; resize: vertical; }
 .home .lost { display: grid; grid-template-columns: 232px minmax(0, 1fr); align-items: center; gap: 1.5rem clamp(1.5rem, 5vw, 5rem); min-height: calc(100svh - 10rem); background: var(--cap); }
 .lost h1 { margin: 0; font-size: clamp(2.125rem, 5vw, 4.5rem); line-height: 1.05; }
 .lost p { max-width: 48ch; margin: 1.1rem 0 0; font-size: 1.1875rem; line-height: 1.45; overflow-wrap: anywhere; }
+.lost p.lost-note { margin-top: .9rem; font-size: 1rem; color: #edf1ff; }
+.lost p.lost-meta { margin-top: .6rem; font-size: .9375rem; color: #e2e8ff; }
 .lost p.actions { max-width: none; margin-top: 1.75rem; }
 .home .lost-page { --link: #2445b8; background: var(--dough); color: #161b2e; }
 
