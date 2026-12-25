@@ -3,7 +3,7 @@
 // The rule is in k8s/platform/traefik/unknown-host.yaml. It adds ?name=<subdomain>.
 import Button from "../components/Button.astro";
 import Noodle from "../components/Noodle.astro";
-import { retiredSites } from "../data/retired";
+import { RETIRED_NOTE, retiredSites } from "../data/retired";
 import Base from "../layouts/Base.astro";
 import { SITE } from "../lib/site";
 
@@ -31,6 +31,7 @@ for (const [subdomain, entry] of Object.entries(retiredSites)) {
 const title = "There is nothing at this address";
 const report = `mailto:${SITE.contact}?subject=${encodeURIComponent("An upayan.dev address does not work")}`;
 const siteTitle = SITE.title;
+const sponsorsUrl = SITE.sponsors;
 ---
 
 <Base title={title} description="This address under upayan.dev has no page. Check the spelling, or go to upayan.dev." noindex>
@@ -41,6 +42,7 @@ const siteTitle = SITE.title;
   <div>
     <h1 id="lost-title">{title}</h1>
     <p id="lost-body"><span id="asked" hidden>You opened <strong></strong>. </span>The address may have a typo, or the app is no longer online.</p>
+    <p id="lost-note" class="lost-note" hidden>{RETIRED_NOTE}</p>
     <p id="lost-meta" class="lost-meta" hidden></p>
     <p id="lost-actions" class="actions"><Button href={report} label="Report a mistake" kind="light" /> <Button href="https://upayan.dev" label="Go to upayan.dev" kind="text" /></p>
   </div>
@@ -48,7 +50,7 @@ const siteTitle = SITE.title;
 </main>
 </Base>
 
-<script is:inline define:vars={{ retired: retiredSites, siteTitle }}>
+<script is:inline define:vars={{ retired: retiredSites, siteTitle, sponsorsUrl }}>
   const raw = new URLSearchParams(location.search).get("name");
   const name = raw ? raw.toLowerCase() : "";
   if (/^[a-z0-9-]{1,63}$/.test(name)) {
@@ -60,6 +62,7 @@ const siteTitle = SITE.title;
       document.getElementById("pose-retired").hidden = false;
       document.getElementById("lost-title").textContent = heading;
       document.getElementById("lost-body").textContent = `${entry.project}: ${entry.reason}`;
+      document.getElementById("lost-note").hidden = false;
       if (entry.retiredOn) {
         const meta = document.getElementById("lost-meta");
         meta.textContent = `Taken down on ${entry.retiredOn}.`;
@@ -67,13 +70,19 @@ const siteTitle = SITE.title;
       }
       const actions = document.getElementById("lost-actions");
       actions.replaceChildren();
-      for (const link of entry.links ?? []) {
+      const links = entry.links ?? [];
+      for (const link of links) {
         const a = document.createElement("a");
         a.className = "button button-light";
         a.href = link.url;
         a.textContent = link.label;
         actions.append(a);
       }
+      const sponsor = document.createElement("a");
+      sponsor.className = links.length ? "button button-outline" : "button button-light";
+      sponsor.href = sponsorsUrl;
+      sponsor.textContent = "Sponsor on GitHub";
+      actions.append(sponsor);
       const home = document.createElement("a");
       home.className = "button button-text";
       home.href = "https://upayan.dev";
