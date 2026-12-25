@@ -3,33 +3,88 @@
 // The rule is in k8s/platform/traefik/unknown-host.yaml. It adds ?name=<subdomain>.
 import Button from "../components/Button.astro";
 import Noodle from "../components/Noodle.astro";
+import { retiredSites } from "../data/retired";
 import Base from "../layouts/Base.astro";
 import { SITE } from "../lib/site";
 
+const SUBDOMAIN = /^[a-z0-9-]{1,63}$/;
+for (const [subdomain, entry] of Object.entries(retiredSites)) {
+  if (!SUBDOMAIN.test(subdomain)) {
+    throw new Error(`Invalid retired subdomain key "${subdomain}". Use a single-level lowercase name without ".upayan.dev".`);
+  }
+  for (const link of entry.links ?? []) {
+    if (!link.label.trim()) {
+      throw new Error(`Empty link label for retired subdomain "${subdomain}".`);
+    }
+    let parsed: URL;
+    try {
+      parsed = new URL(link.url);
+    } catch {
+      throw new Error(`Invalid URL "${link.url}" for retired subdomain "${subdomain}".`);
+    }
+    if (parsed.protocol !== "https:") {
+      throw new Error(`Link URL "${link.url}" for retired subdomain "${subdomain}" must use https://.`);
+    }
+  }
+}
+
 const title = "There is nothing at this address";
 const report = `mailto:${SITE.contact}?subject=${encodeURIComponent("An upayan.dev address does not work")}`;
+const siteTitle = SITE.title;
 ---
 
 <Base title={title} description="This address under upayan.dev has no page. Check the spelling, or go to upayan.dev." noindex>
 <main id="main" class="home">
 <section class="lost on-color">
-  <Noodle pose="confused" alt="Noodle is confused" />
+  <div id="pose-confused"><Noodle pose="confused" alt="Noodle is confused" /></div>
+  <div id="pose-retired" hidden><Noodle pose="back-to-sleep" alt="Noodle is asleep after finishing work" /></div>
   <div>
-    <h1>{title}</h1>
-    <p><span id="asked" hidden>You opened <strong></strong>. </span>The address may have a typo, or the app is no longer online.</p>
-    <p class="actions"><Button href={report} label="Report a mistake" kind="light" /> <Button href="https://upayan.dev" label="Go to upayan.dev" kind="text" /></p>
+    <h1 id="lost-title">{title}</h1>
+    <p id="lost-body"><span id="asked" hidden>You opened <strong></strong>. </span>The address may have a typo, or the app is no longer online.</p>
+    <p id="lost-meta" class="lost-meta" hidden></p>
+    <p id="lost-actions" class="actions"><Button href={report} label="Report a mistake" kind="light" /> <Button href="https://upayan.dev" label="Go to upayan.dev" kind="text" /></p>
   </div>
 </section>
 </main>
 </Base>
 
-<script is:inline>
-  const name = new URLSearchParams(location.search).get("name");
-  if (/^[a-z0-9-]{1,63}$/.test(name ?? "")) {
-    const asked = document.getElementById("asked");
-    asked.querySelector("strong").textContent = `${name}.upayan.dev`;
-    asked.hidden = false;
-    const report = document.querySelector('.lost a[href^="mailto:"]');
-    report.href = report.href.replace(/subject=.*/, `subject=${encodeURIComponent(`${name}.upayan.dev does not work`)}`);
+<script is:inline define:vars={{ retired: retiredSites, siteTitle }}>
+  const raw = new URLSearchParams(location.search).get("name");
+  const name = raw ? raw.toLowerCase() : "";
+  if (/^[a-z0-9-]{1,63}$/.test(name)) {
+    const entry = Object.hasOwn(retired, name) ? retired[name] : null;
+    if (entry) {
+      const heading = `${name}.upayan.dev is no longer online`;
+      document.title = `${heading} | ${siteTitle}`;
+      document.getElementById("pose-confused").hidden = true;
+      document.getElementById("pose-retired").hidden = false;
+      document.getElementById("lost-title").textContent = heading;
+      document.getElementById("lost-body").textContent = `${entry.project}: ${entry.reason}`;
+      if (entry.retiredOn) {
+        const meta = document.getElementById("lost-meta");
+        meta.textContent = `Taken down on ${entry.retiredOn}.`;
+        meta.hidden = false;
+      }
+      const actions = document.getElementById("lost-actions");
+      actions.replaceChildren();
+      for (const link of entry.links ?? []) {
+        const a = document.createElement("a");
+        a.className = "button button-light";
+        a.href = link.url;
+        a.textContent = link.label;
+        actions.append(a);
+      }
+      const home = document.createElement("a");
+      home.className = "button button-text";
+      home.href = "https://upayan.dev";
+      home.textContent = "Go to upayan.dev";
+      actions.append(home);
+    } else {
+      const asked = document.getElementById("asked");
+      asked.querySelector("strong").textContent = `${name}.upayan.dev`;
+      asked.hidden = false;
+      const report = document.querySelector('.lost a[href^="mailto:"]');
+      report.href = report.href.replace(/subject=.*/, `subject=${encodeURIComponent(`${name}.upayan.dev does not work`)}`);
+    }
   }
 </script>

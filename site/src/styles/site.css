@@ -312,6 +312,7 @@ textarea.input { min-height: 5.5rem; resize: vertical; }
 .home .lost { display: grid; grid-template-columns: 232px minmax(0, 1fr); align-items: center; gap: 1.5rem clamp(1.5rem, 5vw, 5rem); min-height: calc(100svh - 10rem); background: var(--cap); }
 .lost h1 { margin: 0; font-size: clamp(2.125rem, 5vw, 4.5rem); line-height: 1.05; }
 .lost p { max-width: 48ch; margin: 1.1rem 0 0; font-size: 1.1875rem; line-height: 1.45; overflow-wrap: anywhere; }
+.lost p.lost-meta { margin-top: .6rem; font-size: .9375rem; color: #e2e8ff; }
 .lost p.actions { max-width: none; margin-top: 1.75rem; }
 .home .lost-page { --link: #2445b8; background: var(--dough); color: #161b2e; }
 

@@ -28,6 +28,7 @@ The `overrides` in `package.json` replace old packages below `svgo` that have se
 | `src/components/` | One component for each shared part. The form controls are in `controls/` |
 | `src/data/pages.ts` | The search and link-preview text of each Markdown file |
 | `src/data/builder.ts` | The fields of the prompt builder |
+| `src/data/retired.ts` | Retired `*.upayan.dev` subdomains, takedown reasons and reference links for `unavailable.astro` |
 | `src/lib/` | Page addresses, link changes and the page list |
 | `src/scripts/` | The browser code of the documentation pages and the prompt builder |
 | `src/styles/site.css` | All styles. The colors and sizes are variables at the top |
@@ -37,4 +38,5 @@ The `overrides` in `package.json` replace old packages below `svgo` that have se
 - **Add a documentation page.** Add the Markdown file in `docs/`. Then add its description to `src/data/pages.ts`. The build stops if the description is missing. The page lists update by themselves.
 - **Change a field of the prompt builder.** Edit `src/data/builder.ts` and the intake block in [`../docs/onboarding/agent-prompt.md`](../docs/onboarding/agent-prompt.md) together. The order of the fields in the prompt is in `src/scripts/builder.js`.
 - **Link between Markdown files.** Use normal relative links. The build changes them to site addresses. A link to a file outside `docs/` opens on GitHub.
+- **Mark a retired subdomain.** Add an entry to `src/data/retired.ts` keyed by the single-level subdomain (without `.upayan.dev`), with a `project`, `reason`, optional `retiredOn` date and optional `links`. The build checks that every key is a valid subdomain and every link uses `https://`.
 - **Move or rename a page.** Its address changes with the file name. GitHub Pages has no redirects, so old links stop working.
