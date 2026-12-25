@@ -3,4 +3,4 @@
 server:
   image:
     repository: ghcr.io/cheetos-gif/krikbuzz-server
-    tag: main@sha256:5b1ec3356982a3361461e2889f80dec381b1272c7e430c763039a22e40444b73
+    tag: main@sha256:7c15cd5e6dc0d7182ca2baa1063d5148d13f0626b0273e87baa8bd75290a1432
