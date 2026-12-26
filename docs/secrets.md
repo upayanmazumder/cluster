@@ -21,13 +21,18 @@ The old v2 Secret directories `k8s/apps/vcap/secrets/` do not exist. Do not add 
 
 ## Encryption
 
-`.sops.yaml` at the repository root defines two age recipients. Either key decrypts.
+`.sops.yaml` at the repository root defines two age recipients. For owner files, either key decrypts.
 
 1. `age-ops`: Upayan's workstation key. Keep an offline copy in Upayan's password manager.
 2. `age-cluster`: installed as the `argocd/sops-age` Secret. ArgoCD repo-server uses it at runtime.
 
-Losing both keys loses every git-held Secret. etcd snapshots of live Secret objects are the last
-resort. See [`backups.md`](backups.md).
+Losing both keys loses every owner-encrypted git-held Secret. etcd snapshots of live Secret objects are
+the last resort. See [`backups.md`](backups.md).
+
+Tenant-held files are the exception. Each has its own rule in `.sops.yaml` and two recipients: the
+tenant's key and `age-cluster`. Upayan's key is not a recipient. Today this is
+`k8s/apps/krikbuzz/secrets.sops.yaml`, held by Cheetos-gif. See [ADR 0012](adr/0012-tenant-held-secrets-exclude-owner-key.md).
+If the tenant loses her key, the cluster key can still re-key the file.
 
 Rules:
 
@@ -58,8 +63,9 @@ Two apps keep their encrypted Secrets outside this repository. `upayanmazumder/g
 repo-server decrypts them with the same key. ArgoCD reads those repositories with
 `creds-github-upayanmazumder`.
 
-CI does not decrypt. `scripts/check-secrets.sh` only checks `sops:` and `age:` metadata. Test the
-plaintext build locally before a commit.
+CI does not decrypt. `scripts/check-secrets.sh` checks `sops:` and `age:` metadata, ciphertext, and that
+the recipients match `.sops.yaml`. Test the plaintext build locally before a commit. You cannot decrypt
+a tenant-held file with the owner key.
 
 ## Bootstrap order
 
@@ -98,12 +104,13 @@ The old `argocd-repo-vps` Secret does not exist. Do not add it. The cluster repo
 | `grafana-dev-credentials` | same file | retained dev viewer |
 | `grafana-staging-credentials` | same file | retained staging viewer |
 | `grafana-kirro-credentials` | same file | retained kirro viewer |
+| `krikbuzz-secrets` | `k8s/apps/krikbuzz/secrets.sops.yaml` (tenant-held) | krikbuzz; maintained by Cheetos-gif |
 | App Secrets | `k8s/apps/<app>/secrets.sops.yaml` | that application |
 | `restic_password` | `ansible/group_vars/vps/secrets.sops.yaml` | restic backup repository |
 | `admin_ssh_public_key` | same file | host access |
 | R2 backup keys | never | `/etc/vps-backup/r2.env`, mode 0600 |
 | Terraform secrets | never | external `secrets.enc.env`, read by `scripts/tf.sh` |
-| age private keys | never | Upayan and `argocd/sops-age` |
+| age private keys | never | Upayan, `argocd/sops-age`, and each tenant-held tenant |
 
 The vcap v1 repositories under `upayanmazumder-DevLabs` are private and are not changed. No ArgoCD
 Application reads them since 2026-10-27. ArgoCD reads other DevLabs repositories through

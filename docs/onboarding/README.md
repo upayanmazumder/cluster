@@ -45,7 +45,7 @@ Nothing ever writes to your repo.
 | Generic defaults and `example.com` placeholders | The workload Application `<app>` | Private repo and image credentials |
 | | The cluster values and the digest pins | Cloudflare Access |
 | | The encrypted secrets | The GHCR webhook secret |
-| | The changelog entry | Decrypting secrets |
+| | The changelog entry | Decrypting owner-encrypted secrets |
 | | | Merging |
 
 ## 4. Hard rules
@@ -154,10 +154,10 @@ One row per volume. Leave the list empty for no storage.
 
 | Field | Choices | Default | Effect | Needs Upayan |
 |---|---|---|---|---|
-| `mode` | `none`, `owner-encrypted`, `tenant-held` | `none` | `owner-encrypted`: you send the values privately and Upayan encrypts them. `tenant-held`: you encrypt them yourself with an extra age recipient | Yes, for `owner-encrypted` |
+| `mode` | `none`, `owner-encrypted`, `tenant-held` | `none` | `owner-encrypted`: you send the values privately and Upayan encrypts them. `tenant-held`: you encrypt them yourself with your own age key. Upayan's key cannot read them | Yes, for `owner-encrypted` |
 | `secret_name` | Secret name | empty, which means `<app>-secrets` | The Secret that your source references through `existingSecret` | No |
 | `keys` | key names | `[]` | The keys of that Secret. Never put values here | No |
-| `tenant_age_recipient` | `age1...` public key | empty | `tenant-held` only. Lets you encrypt and decrypt this one file | Yes, he reviews the `.sops.yaml` rule |
+| `tenant_age_recipient` | `age1...` public key | empty | `tenant-held` only. Your key and the cluster key are the only recipients of this one file | Yes, he reviews the `.sops.yaml` rule |
 
 ### `config`
 
@@ -455,10 +455,19 @@ Insert a rule in `.sops.yaml` **above** the generic rule `k8s/.*secrets\.sops\.y
   - path_regex: k8s/apps/<app>/secrets\.sops\.ya?ml$
     encrypted_regex: ^(data|stringData)$
     age: >-
-      age1c5wsguw34gmnnllle8qzcjvjkl22e88em3a0lseqs0l9lscmr5pqsg6gyn,
       age13yvwrz6cvg8cwq78m6jvy9mndjdyuv0k3kh0du72v28puqcuafms8p28gr,
       <tenant_age_recipient>
 ```
+
+Do not add Upayan's key. CI fails when the recipients of a file differ from its rule.
+
+**Your age key.** Generate a key once with this command:
+
+```bash
+mkdir -p ~/.config/sops/age && age-keygen -pq=false >> ~/.config/sops/age/keys.txt && chmod 600 ~/.config/sops/age/keys.txt
+```
+
+The flag `-pq=false` makes a classic X25519 key. Its public key starts with `age1` and has 62 characters. If your age version rejects `-pq=false`, remove the flag. That version already makes this key type. On macOS, the default path is `~/Library/Application Support/sops/age/keys.txt`. You can also set `SOPS_AGE_KEY_FILE`. Print the public key with `age-keygen -y <key file>`. Keep a copy of the key file in a password manager. If Upayan generated the key for you, save the file he sent at that path.
 
 Encrypt with no plaintext in the repo:
 
@@ -508,9 +517,50 @@ A ping returns 400 by design. Check that the first `package` delivery returns 20
 - New images deploy automatically.
 - Chart or manifest changes in your repo deploy on the next Argo CD poll.
 - A values change is a cluster PR on `k8s/apps/<app>/values/<app>.yaml`.
-- To rotate a tenant-held secret, open a cluster PR. To rotate an owner-encrypted secret, send the new values to Upayan. In both cases, he restarts the workload, because a Secret change does not restart the pods.
+- To change a tenant-held secret, follow "Update your tenant-held secrets" below. To rotate an owner-encrypted secret, send the new values to Upayan. In both cases, he restarts the workload, because a Secret change does not restart the pods.
 - Never rename chart value keys or resource names that the cluster values or the PV `claimRef` use.
 - To remove your app from the cluster, ask [Upayan](mailto:mail@upayan.dev). He keeps the Namespace and the PV data.
+
+### Update your tenant-held secrets
+
+1. Sync your fork:
+
+   ```bash
+   gh repo sync <github>/cluster --source upayanmazumder/cluster
+   ```
+
+2. Create the branch `secrets/<app>-<topic>` from `main`.
+3. Edit the file. SOPS needs your key at the default path or in `SOPS_AGE_KEY_FILE`:
+
+   ```bash
+   sops edit k8s/apps/<app>/secrets.sops.yaml
+   ```
+
+   SOPS keeps the recipients. Never run `sops updatekeys` or `sops --encrypt` with other recipients on this file.
+4. A new key also needs the matching `existingSecret` key value in your chart or in `k8s/apps/<app>/values/<app>.yaml`. Removing a key that the workload reads breaks the pod start.
+5. Check the key names only, never the values, and run the secrets check. Expect it to pass:
+
+   ```bash
+   sops -d k8s/apps/<app>/secrets.sops.yaml | yq '.stringData | keys'
+   bash scripts/check-secrets.sh
+   ```
+
+6. Add a changelog entry with the Actor `tenant (<github>)` in the same commit.
+7. Open the PR:
+
+   ```bash
+   gh pr create --repo upayanmazumder/cluster --head <github>:secrets/<app>-<topic> \
+     --title "chore(<app>): updated the <app> secrets"
+   ```
+
+   The body lists the changed key names (never values), the checks you ran, and whether a restart is needed.
+8. Two checks fail on fork PRs by design. Upayan re-pushes, merges and restarts the workload.
+
+If you lose your key, tell Upayan. He re-encrypts the file to your new public key. If your key leaks, tell Upayan at once and send him a new public key. He replaces the leaked key in the rule and in the file first. Then you rotate every value in the file. New values alone do not help, because the leaked key can still decrypt them.
+
+### Keep the secrets in your own repo (later)
+
+The cluster reads only `k8s/apps/<app>/secrets.sops.yaml` in this repo. You may keep your own copy in your repo, encrypted to your key only. The cluster does not read that copy. To move the source of the Secret into your repo, you need three things. Your repo's `.sops.yaml` must name the cluster key. A base Application must read your repo. A new ADR must allow it, because ADR 0011 forbids cluster age recipients in tenant repos. Ask Upayan first.
 
 ## 13. Build your prompt
 
