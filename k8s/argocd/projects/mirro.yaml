@@ -7,24 +7,17 @@ metadata:
     argocd.argoproj.io/sync-options: Delete=false,Prune=false
     argocd.argoproj.io/sync-wave: '-2'
 spec:
-  description: Mirro Helm workloads and cluster-owned encrypted secrets and retained
-    storage.
+  description: Mirro Helm workloads only. No cluster-scoped kinds and no Secret. The
+    cluster-owned base lives in project mirro-base.
   sourceRepos:
   - https://github.com/upayanmazumder/mirro
-  - https://github.com/upayanmazumder/cluster
   destinations:
   - server: https://kubernetes.default.svc
     namespace: mirro
-  clusterResourceWhitelist:
-  - group: ''
-    kind: Namespace
-  - group: ''
-    kind: PersistentVolume
+  clusterResourceWhitelist: []
   namespaceResourceWhitelist:
   - group: ''
     kind: ConfigMap
-  - group: ''
-    kind: Secret
   - group: ''
     kind: Service
   - group: ''
