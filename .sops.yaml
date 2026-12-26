@@ -1,6 +1,6 @@
 # SOPS encryption rules for this repo. See docs/secrets.md for the full design.
 #
-# Two age recipients — either key can decrypt:
+# Two age recipients for owner files — either key can decrypt:
 #   1. age-ops     — owner's workstation key: the offline age key, plus an offline copy in the
 #                    owner's password manager. Its location is deliberately not written here —
 #                    this repo is published, and sops finds the key by default anyway. NEVER committed.
@@ -8,7 +8,11 @@
 #                    repo-server (ksops/helm-secrets) can decrypt in-cluster
 #                    without needing a human present. NEVER committed.
 #
-# Losing both private keys means losing every git-held secret (etcd snapshots of
+# Tenant-held files (ADR 0012) have their own rule above the generic rule. They are encrypted to the
+# tenant's key and age-cluster only. age-ops is not a recipient. `scripts/check-secrets.sh` checks
+# that every file uses the recipients of its rule.
+#
+# Losing both private keys means losing every owner-held secret (etcd snapshots of
 # the live Secret objects remain a last resort — see docs/backups.md).
 keys:
   - &age_recipients >-
@@ -16,6 +20,13 @@ keys:
     age13yvwrz6cvg8cwq78m6jvy9mndjdyuv0k3kh0du72v28puqcuafms8p28gr
 
 creation_rules:
+  # Tenant-held (ADR 0012): Cheetos-gif maintains this file with her own age key.
+  # The owner key is not a recipient. The cluster key stays, so Argo CD can decrypt.
+  - path_regex: k8s/apps/krikbuzz/secrets\.sops\.ya?ml$
+    encrypted_regex: ^(data|stringData)$
+    age: >-
+      age13yvwrz6cvg8cwq78m6jvy9mndjdyuv0k3kh0du72v28puqcuafms8p28gr,
+      age1uauuqsn3nh6qktfpsw4gy089wgyvwk8d6z06g0ldacd6gpr26fgqtn3rnk
   # Kubernetes Secret manifests consumed by ksops: only data/stringData values are
   # encrypted, so kind/apiVersion/metadata stay readable/diffable in git.
   - path_regex: k8s/.*secrets\.sops\.ya?ml$

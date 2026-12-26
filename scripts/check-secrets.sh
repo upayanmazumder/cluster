@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Two structural checks over the secrets in this repo. Neither decrypts
-# anything and neither needs an age/SOPS key -- CI never holds a decrypt key.
+# Four structural checks over the secrets in this repo. None decrypts
+# anything and none needs an age/SOPS key -- CI never holds a decrypt key.
 #
 # 1. Any file named `secrets.sops.yaml`/`.yml` must have SOPS' `sops:` metadata
 #    block with `age:` recipients. Plaintext YAML never has this, so this
@@ -11,6 +11,12 @@
 #    the guard that stops a new plaintext one from being committed alongside
 #    it. A `Secret` with an empty `data:`/`stringData:` (a template such as
 #    `k8s/hetzner-csi/`, whose values are commented out) is allowed.
+#
+# 3. Every value under the encrypted keys of a SOPS file is ciphertext (`ENC[…]`).
+#
+# 4. The age recipients of every `*secrets.sops.y*ml` file equal the recipients of its first
+#    matching `.sops.yaml` creation rule. This keeps a tenant-held file (ADR 0012) free of the
+#    owner key and keeps owner files on the owner key plus the cluster key.
 set -euo pipefail
 
 fail=0
@@ -114,6 +120,52 @@ if bad:
           "`sops -e` was not run or the encrypted_regex does not cover it")
     sys.exit(1)
 print(f"OK: all {len(files)} SOPS file(s) carry ciphertext at every encrypted leaf")
+PY
+
+# 4. The age recipients of each SOPS file must equal the recipients of the first `.sops.yaml`
+#    creation rule that matches its path (SOPS uses the first match). A file encrypted to other
+#    recipients than its rule, such as a tenant-held file that still lists the owner key, fails.
+python3 - <<'PY' || fail=1
+import pathlib, re, sys, yaml
+
+rules = yaml.safe_load(pathlib.Path(".sops.yaml").read_text())["creation_rules"]
+
+
+def expected(path):
+    for r in rules:
+        if re.search(r["path_regex"], path):
+            return {k.strip() for k in str(r.get("age", "")).split(",") if k.strip()}
+    return None
+
+
+files = sorted(
+    p
+    for root in ("k8s", "ansible", "terraform")
+    if pathlib.Path(root).is_dir()
+    for p in pathlib.Path(root).rglob("*secrets.sops.y*ml")
+)
+bad = False
+for f in files:
+    want = expected(str(f))
+    if want is None:
+        print(f"FAIL: {f}: no .sops.yaml creation rule matches this path")
+        bad = True
+        continue
+    try:
+        docs = list(yaml.safe_load_all(f.read_text()))
+    except Exception:
+        continue  # check 3 reports YAML parse errors
+    for n, d in enumerate(docs, 1):
+        if not isinstance(d, dict) or "sops" not in d:
+            continue  # check 1 reports missing metadata
+        have = {a.get("recipient") for a in (d["sops"].get("age") or [])}
+        if have != want:
+            print(f"FAIL: {f} (document {n}): missing {sorted(want - have)}, extra {sorted(have - want)}")
+            bad = True
+if bad:
+    print("FAIL: re-encrypt with `sops updatekeys <file>` so its recipients match .sops.yaml")
+    sys.exit(1)
+print(f"OK: all {len(files)} SOPS file(s) use the recipients of their .sops.yaml rule")
 PY
 
 if [ "$fail" -eq 0 ]; then

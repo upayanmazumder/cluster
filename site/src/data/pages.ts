@@ -104,6 +104,10 @@ export const pages: Record<string, { description: string; title?: string }> = {
     description:
       "The agreement for hosted apps: what is in your repository, what is in the cluster repository, and who does what.",
   },
+  "adr/0012-tenant-held-secrets-exclude-owner-key.md": {
+    description:
+      "Why a tenant-held secret file is encrypted to the tenant key and the cluster key, and not to Upayan's key.",
+  },
   "runbooks/add-port.md": {
     description: "Steps to open a new public port on the cluster: registry, firewall, Traefik and checks.",
   },

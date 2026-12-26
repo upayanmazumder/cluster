@@ -1,6 +1,6 @@
 # 0011. Tenant onboarding contract: tenant repos stay cluster-agnostic, the cluster repo owns registration, values, pins and secrets
 
-- **Status:** Accepted
+- **Status:** Accepted. Amended by [0012](0012-tenant-held-secrets-exclude-owner-key.md).
 - **Date:** 2026-12-24
 
 ## Context

@@ -1,6 +1,6 @@
 # 0002. SOPS + age, decrypted by ksops in ArgoCD's repo-server
 
-- **Status:** Accepted
+- **Status:** Accepted. Amended by [0012](0012-tenant-held-secrets-exclude-owner-key.md).
 - **Date:** 2026-09-28
 
 ## Context

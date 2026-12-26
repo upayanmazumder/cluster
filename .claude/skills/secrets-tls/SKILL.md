@@ -28,7 +28,9 @@ pods after a credential edit. After changing such a Secret, run `kubectl rollout
 
 Keys: `.sops.yaml` at the repo root names two age recipients (`age-ops`, the owner's workstation key
 at the offline age key's default location; and `age-cluster`, installed as the `argocd/sops-age` Secret and
-mounted into the repo-server at `/.config/sops/age`). Either can decrypt.
+mounted into the repo-server at `/.config/sops/age`). Either can decrypt owner files.
+Tenant-held files (ADR 0012, today only `k8s/apps/krikbuzz/secrets.sops.yaml`) use the tenant's key and
+`age-cluster` only. Your key cannot edit them.
 
 ### Bootstrap credentials (they cannot bootstrap themselves)
 

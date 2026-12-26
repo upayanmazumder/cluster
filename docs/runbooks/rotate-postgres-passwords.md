@@ -21,7 +21,7 @@ Do not rotate their Secrets. See [`rotate-secrets.md`](rotate-secrets.md#databas
 | Namespace | Where Postgres is defined | Where the password is in git | Backup class |
 |---|---|---|---|
 | `memory-book-backend` | [`k8s/apps/memory-book-backend/postgres.yaml`](../../k8s/apps/memory-book-backend/postgres.yaml) | [`k8s/apps/memory-book-backend/secrets.sops.yaml`](../../k8s/apps/memory-book-backend/secrets.sops.yaml) | C |
-| `krikbuzz` | Chart `deploy/helm/krikbuzz` in `Cheetos-gif/krikbuzz`, values in [`k8s/apps/krikbuzz/values/krikbuzz.yaml`](../../k8s/apps/krikbuzz/values/krikbuzz.yaml) | [`k8s/apps/krikbuzz/secrets.sops.yaml`](../../k8s/apps/krikbuzz/secrets.sops.yaml) | C |
+| `krikbuzz` | Chart `deploy/helm/krikbuzz` in `Cheetos-gif/krikbuzz`, values in [`k8s/apps/krikbuzz/values/krikbuzz.yaml`](../../k8s/apps/krikbuzz/values/krikbuzz.yaml) | [`k8s/apps/krikbuzz/secrets.sops.yaml`](../../k8s/apps/krikbuzz/secrets.sops.yaml). Tenant-held. Cheetos-gif runs the `sops edit` step in her fork PR. Upayan runs the other steps. | C |
 | `mirro` | Chart `deploy/helm/mirro` in `upayanmazumder/mirro` | [`k8s/apps/mirro/secrets.sops.yaml`](../../k8s/apps/mirro/secrets.sops.yaml) | C |
 | `recruitment-2026-dev` | Chart `infra/helm/recruitment-2026` in `upayanmazumder-DevLabs/recruitment-2026`, branch `dev` | [`k8s/apps/recruitment-2026-dev/secrets.sops.yaml`](../../k8s/apps/recruitment-2026-dev/secrets.sops.yaml) | C |
 | `gitorgasm` | `deploy/argocd` in `upayanmazumder/gitorgasm` | Not in this repository. `deploy/argocd/secrets.sops.yaml` in `upayanmazumder/gitorgasm`. See [`../secrets.md`](../secrets.md). | A |
@@ -138,6 +138,7 @@ openssl rand -hex 32 | tr -d '\n' > "$NEWPW_FILE"     # 64 characters from 0-9 a
 ```
 
 Keep the old password for the way back. These commands read the file in git and print nothing.
+For krikbuzz, the owner key cannot decrypt the file. Cheetos-gif runs these commands and sends you the old password privately. Save it in `$OLDPW_FILE`. Send her the new password from `$NEWPW_FILE` privately.
 
 ```bash
 # With a password key:
@@ -228,6 +229,11 @@ YQ_EXPR="$URL_EXPR" SOPS_EDITOR="$WORK/set-password" sops edit "$SECRET_FILE"
 ```
 
 `URL_EXPR` replaces the text between the `:` after the role and the `@` before the host.
+
+For krikbuzz, Cheetos-gif does all of step 4 in her clone and opens the fork PR. She sets the variables
+from "Before you start" and `WORK`, and saves the new password that you sent in `$NEWPW_FILE`. She also
+runs the `sops decrypt` and `kustomize build` checks below, because the owner key cannot decrypt the
+file. Do this before step 3, so that the PR is ready to merge. Upayan runs the other steps.
 
 Do not use `sops set` for this. It changes only the first YAML document, and the URL of
 `memory-book-backend` is in the second document.

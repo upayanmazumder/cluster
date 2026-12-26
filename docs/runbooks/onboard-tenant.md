@@ -29,7 +29,12 @@ The commit authorship stays. A squash merge keeps the history linear.
 ## 3. Secrets
 
 - **Owner-encrypted:** on `onboard/<app>`, run `sops k8s/apps/<app>/secrets.sops.yaml`. Enter the values that the tenant sent privately. Never paste them into GitHub.
-- **Tenant-held:** check that the new `.sops.yaml` rule sits above the generic rule. Run `grep -c 'recipient:' k8s/apps/<app>/secrets.sops.yaml` and expect 3. Check that both of Upayan's recipients are present. Run `sops -d k8s/apps/<app>/secrets.sops.yaml | yq '.stringData | keys'` and confirm that the keys match the intake.
+- **Tenant-held:** check that the new `.sops.yaml` rule sits above the generic rule. It names exactly the cluster key and `tenant_age_recipient`.
+  - Run `grep -c 'recipient:' k8s/apps/<app>/secrets.sops.yaml` and expect 2 per document.
+  - Run `bash scripts/check-secrets.sh` and expect it to pass.
+  - `age-ops` cannot decrypt the file, by design.
+  - After the base Application syncs, run `kubectl -n <app> get secret <secret_name> -o json | jq -r '.data | keys[]'`. Compare the keys with the intake.
+  - If the tenant asks you to generate the key, run `age-keygen -pq=false -o <path>` to a path outside every repo. Send the file privately, then run `shred -u <path>`.
 
 ## 4. Security review checklist
 
@@ -95,3 +100,27 @@ Add a Cloudflare Access application in `terraform/access.tf`. Copy an existing a
 ## 12. Offboard
 
 Remove the Applications, the two projects and the `applicationRefs` entry in one PR. Keep the Namespace, the PV and the data in `/srv/data`. See "Never delete casually" in [`../README.md`](../README.md).
+
+## 13. Tenant secret update PR
+
+A tenant changes a tenant-held file in a fork PR from the branch `secrets/<app>-<topic>`.
+
+1. Re-push the branch as in section 2, with the branch name `secrets/<app>-<topic>`.
+2. Check that the `kustomize-and-schema` check passes. Its step "SOPS-encrypted secrets have valid sops+age metadata" runs `scripts/check-secrets.sh`.
+3. Check that the diff touches only `k8s/apps/<app>/secrets.sops.yaml`, the changelog and, if needed, the app values.
+4. Squash-merge the PR.
+5. Wait for `<app>-secrets` to sync.
+6. Restart the workload and log the restart. For krikbuzz, run:
+
+   ```bash
+   kubectl rollout restart deploy/krikbuzz-server -n krikbuzz
+   ```
+
+If the tenant loses her key, get the cluster key from `argocd/sops-age` in a private terminal. Write it to a file outside every repo. Name her new public key in the `.sops.yaml` rule. Then re-key the file and remove the key copy:
+
+```bash
+SOPS_AGE_KEY_FILE=<that file> sops updatekeys -y k8s/apps/<app>/secrets.sops.yaml
+shred -u <that file>
+```
+
+If the tenant's key leaked, do the same steps. Before the `shred` command, also run `SOPS_AGE_KEY_FILE=<that file> sops rotate -i k8s/apps/<app>/secrets.sops.yaml`. It replaces the data key, which the leaked key can read from old revisions. Merge this change first. Then the tenant rotates every value in a new PR.
