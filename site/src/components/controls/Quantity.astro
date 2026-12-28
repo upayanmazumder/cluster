@@ -1,6 +1,7 @@
 ---
 // An amount with a unit, such as 256Mi. The hidden input holds the joined value.
 import type { FieldOf } from "../../data/builder";
+import Option from "../ui/Option.astro";
 import Steps from "./Steps.astro";
 
 interface Props {
@@ -9,14 +10,14 @@ interface Props {
 const { field } = Astro.props;
 ---
 
-<div class="quantity flex gap-2">
-  <div class="min-w-0 flex-1"><Steps>
+<div class="quantity grid gap-2">
+  <Steps>
     <input class="input join-item min-w-0 flex-1 text-center tabular-nums" type="number" inputmode="decimal" min="0" step="any" />
-  </Steps></div>
-  <div class="choice join" role="radiogroup" aria-label="Unit">
+  </Steps>
+  <div class="choice flex content-start items-start gap-2" role="radiogroup" aria-label="Unit">
     {
       field.units.map((unit) => (
-        <input type="radio" class="btn join-item" aria-label={unit.label} value={unit.unit} data-step={unit.step} data-size={unit.size} />
+        <Option label={unit.label} value={unit.unit} data-step={unit.step} data-size={unit.size} />
       ))
     }
   </div>
