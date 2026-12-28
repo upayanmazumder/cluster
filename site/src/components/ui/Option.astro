@@ -1,21 +1,41 @@
 ---
-// One option of a radio group: a bordered card with a radio circle. The group is a .choice element.
+// One option of a radio group. The group is a .choice element.
+// "card": a bordered row with a radio circle, for longer labels.
+// "segment": one part of a segmented control, for two or three short labels. The radio is visually hidden.
 interface Props {
   label: string;
   value: string;
   checked?: boolean;
+  variant?: "card" | "segment";
   class?: string;
   [attr: string]: unknown;
 }
-const { label, value, checked, class: className, ...rest } = Astro.props;
+const { label, value, checked, variant = "card", class: className, ...rest } = Astro.props;
+const focus = "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary";
 ---
 
-<label
-  class:list={[
-    "flex min-h-11 cursor-pointer items-center gap-2.5 rounded-field border border-base-300 bg-base-100 px-3 py-2 font-medium transition-colors hover:border-primary/60 has-checked:border-primary has-checked:bg-primary/10 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary",
-    className,
-  ]}
->
-  <input type="radio" class="radio radio-primary radio-sm focus-visible:outline-none" value={value} checked={checked} {...rest} />
-  <span class="leading-snug">{label}</span>
-</label>
+{
+  variant === "segment" ? (
+    <label
+      class:list={[
+        "flex min-h-9 flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-[calc(var(--radius-field)-0.125rem)] px-3 text-sm font-medium text-base-content/70 transition-colors hover:text-base-content has-checked:bg-base-100 has-checked:text-primary has-checked:shadow-sm has-checked:ring-1 has-checked:ring-base-300",
+        focus,
+        className,
+      ]}
+    >
+      <input type="radio" class="sr-only" value={value} checked={checked} {...rest} />
+      {label}
+    </label>
+  ) : (
+    <label
+      class:list={[
+        "flex min-h-11 cursor-pointer items-center gap-3 rounded-field border border-base-300 bg-base-100 px-3.5 py-2.5 font-medium transition-colors hover:border-primary/50 hover:bg-base-200/60 has-checked:border-primary has-checked:bg-primary/8 has-checked:ring-1 has-checked:ring-primary",
+        focus,
+        className,
+      ]}
+    >
+      <input type="radio" class="radio radio-primary radio-sm focus-visible:outline-none" value={value} checked={checked} {...rest} />
+      <span class="leading-snug">{label}</span>
+    </label>
+  )
+}

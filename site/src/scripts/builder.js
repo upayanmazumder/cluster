@@ -10,6 +10,8 @@ var budgetBox = document.getElementById("budget");
 var output = document.getElementById("output");
 var copyButton = document.getElementById("copy");
 var downloadButton = document.getElementById("download");
+var progress = document.getElementById("progress");
+var navLinks = document.querySelectorAll(".builder-nav-link");
 
 // Field order and types of each section, in the order of the template intake block.
 var IMAGE_FIELDS = [
@@ -46,9 +48,41 @@ function addRow(kind) {
   var node = tpl.content.firstElementChild.cloneNode(true);
   document.getElementById(kind + "-rows").appendChild(node);
   controls.connect(node);
+  renumber(kind);
   applyVisibility();
   updateBudget();
+  updateProgress();
   return node;
+}
+
+// Each row gets a number in its title and in the name of its Remove button.
+function renumber(kind) {
+  document.querySelectorAll("#" + kind + "-rows .row").forEach(function (row, i) {
+    var title = row.querySelector(".row-title");
+    if (!title.dataset.title) { title.dataset.title = title.textContent; }
+    var name = title.dataset.title + " " + (i + 1);
+    title.textContent = name;
+    row.querySelector("[data-remove]").setAttribute("aria-label", "Remove " + name.toLowerCase());
+  });
+}
+
+// The required fields that are still empty. validate() checks the form of every value.
+function missingCount() {
+  var n = 0;
+  var s = shape();
+  if (val("tenant.github") === "") { n++; }
+  if (val("app.name") === "") { n++; }
+  if ((s === "helm-git" || s === "kustomize-git") && val("source.repo") === "") { n++; }
+  document.querySelectorAll("#images-rows [name='images.repository']").forEach(function (el) {
+    if (el.value.trim() === "") { n++; }
+  });
+  return n;
+}
+
+function updateProgress() {
+  var n = missingCount();
+  progress.textContent = n === 0 ? "The required fields are complete." :
+    n === 1 ? "1 required field is empty." : n + " required fields are empty.";
 }
 
 function rowValues(kind, fields) {
@@ -205,6 +239,17 @@ function validate() {
 function showErrors(errors, keepFocus) {
   alertBox.textContent = "";
   form.querySelectorAll("[aria-invalid]").forEach(function (el) { el.removeAttribute("aria-invalid"); });
+  var bad = {};
+  errors.forEach(function (e) { bad[e.el.closest("fieldset").id] = true; });
+  navLinks.forEach(function (link) {
+    if (bad[link.hash.slice(1)]) {
+      link.setAttribute("data-invalid", "");
+      link.title = "This section has a field to fix";
+    } else {
+      link.removeAttribute("data-invalid");
+      link.removeAttribute("title");
+    }
+  });
   if (errors.length === 0) { return; }
   var p = document.createElement("strong");
   p.textContent = "Fix these fields, then build the prompt again.";
@@ -401,10 +446,9 @@ function generate() {
         return false;
       }
       output.value = prompt.slice(0, b) + emitIntake() + prompt.slice(e + END.length);
-      copyButton.disabled = false;
-      downloadButton.disabled = false;
+      document.getElementById("output-file").textContent = fileName();
       document.getElementById("result").hidden = false;
-      output.scrollIntoView({ block: "center" });
+      document.getElementById("result").scrollIntoView({ block: "start" });
       return true;
     });
   }).catch(function (err) {
@@ -415,13 +459,18 @@ function generate() {
 
 document.getElementById("generate").addEventListener("click", generate);
 
+function fileName() {
+  return "onboard-" + (val("app.name") || "app") + "-prompt.md";
+}
+
 copyButton.addEventListener("click", function () {
+  var text = copyButton.querySelector("span");
   navigator.clipboard.writeText(output.value).then(function () {
-    copyButton.textContent = "Copied";
+    text.textContent = "Copied";
   }, function () {
-    copyButton.textContent = "Copy failed";
+    text.textContent = "Copy failed";
   }).then(function () {
-    setTimeout(function () { copyButton.textContent = "Copy"; }, 2000);
+    setTimeout(function () { text.textContent = "Copy"; }, 2000);
   });
 });
 
@@ -429,7 +478,7 @@ downloadButton.addEventListener("click", function () {
   var blob = new Blob([output.value], { type: "text/markdown" });
   var a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = "onboard-" + (val("app.name") || "app") + "-prompt.md";
+  a.download = fileName();
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -441,23 +490,49 @@ document.querySelectorAll("[data-add]").forEach(function (btn) {
 });
 
 form.addEventListener("click", function (ev) {
-  if (ev.target.hasAttribute("data-remove")) {
-    ev.target.closest(".row").remove();
-    updateBudget();
-    refreshErrors();
-  }
+  var remove = ev.target.closest("[data-remove]");
+  if (!remove) { return; }
+  var row = remove.closest(".row");
+  var kind = row.dataset.row;
+  var next = row.nextElementSibling || row.previousElementSibling;
+  row.remove();
+  renumber(kind);
+  updateBudget();
+  updateProgress();
+  refreshErrors();
+  // The focus must not stay on the removed button.
+  (next ? next.querySelector("[data-remove]") : form.querySelector("[data-add='" + kind + "']")).focus();
 });
 
-form.addEventListener("input", updateBudget);
+form.addEventListener("input", function () {
+  updateBudget();
+  updateProgress();
+});
 form.addEventListener("change", function (ev) {
   var control = ev.target.closest("[data-control]");
   var name = control ? control.querySelector("[name]:not([type=radio])").name : "";
   applyVisibility();
   updateBudget();
+  updateProgress();
   if (name === "source.shape" || name === "secrets.mode") { refreshErrors(); }
 });
+
+// The section list marks the section at the top of the window.
+if ("IntersectionObserver" in window) {
+  var spy = new IntersectionObserver(function (seen) {
+    seen.forEach(function (entry) {
+      if (!entry.isIntersecting) { return; }
+      navLinks.forEach(function (link) {
+        if (link.hash === "#" + entry.target.id) { link.setAttribute("aria-current", "location"); }
+        else { link.removeAttribute("aria-current"); }
+      });
+    });
+  }, { rootMargin: "-90px 0px -65% 0px" });
+  form.querySelectorAll("fieldset.panel").forEach(function (section) { spy.observe(section); });
+}
 
 controls.connect(form);
 addRow("images");
 applyVisibility();
 updateBudget();
+updateProgress();

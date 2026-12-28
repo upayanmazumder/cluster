@@ -1,9 +1,9 @@
 ---
-import { Plus } from "@lucide/astro";
-import Button from "../../components/ui/Button.astro";
+import { Copy, Download, Plus, Trash2 } from "@lucide/astro";
 import Callout from "../../components/ui/Callout.astro";
 import Contact from "../../components/Contact.astro";
 import Field from "../../components/Field.astro";
+import { buttonClass } from "../../components/ui/button";
 import { sections } from "../../data/builder";
 import Base from "../../layouts/Base.astro";
 
@@ -14,49 +14,81 @@ const title = "Build your setup prompt";
   title={title}
   description="Fill in one form about your app and get a prompt. Your coding agent uses it to prepare your project and open the pull request."
 >
-<main id="main" class="mx-auto max-w-5xl pb-20 pt-10 page-x">
-<h1 class="text-4xl font-semibold tracking-tight sm:text-5xl">{title}</h1>
-<p class="mb-10 mt-4 max-w-[62ch] text-lg text-base-content/80">Describe your app here, then give the prompt to your coding agent. Enter at least your GitHub username, the app name and the image. Also enter the Git repository if you choose "Helm chart in my Git repository" or "Plain manifests or Kustomize". You can leave the rest as it is. The agent looks for missing values in your project and asks you for the others. The <a href="./">guide</a> explains every field. If you are stuck, ask <Contact />.</p>
+<main id="main" class="bg-base-200 pb-24 pt-10 page-x sm:pt-14">
+<div class="builder mx-auto max-w-6xl">
+<div class="builder-intro">
+  <h1 class="text-4xl font-semibold tracking-tight sm:text-5xl">{title}</h1>
+  <p class="mt-4 max-w-[60ch] text-lg text-base-content/80">Describe your app in this form. The builder makes a prompt for your coding agent, and the agent prepares your project and opens the pull request.</p>
+  <p class="mt-3 max-w-[60ch] text-base-content/70">Fill in the required fields. The agent finds the other values in your project or asks you. The <a class="link link-primary" href="./">guide</a> explains every field. If you are stuck, ask <Contact />.</p>
+</div>
 
-<form id="intake" novalidate>
+<nav class="builder-nav" aria-label="Form sections">
+  <ol class="grid gap-0.5 text-[0.9375rem]">
+    {
+      sections.map(({ id, legend }) => (
+        <li><a class="builder-nav-link" href={`#${id}`}>{legend}</a></li>
+      ))
+    }
+  </ol>
+</nav>
+
+<div class="builder-main min-w-0">
+<form id="intake" class="grid gap-6" novalidate>
 {
-  sections.map(({ legend, fields, rows }) => (
-    <fieldset class="mb-10 min-w-0">
-      <legend class="mb-4 text-2xl font-semibold tracking-tight">{legend}</legend>
-      {rows && (
-        <>
-          <div id={`${rows.kind}-rows`} class="rows" />
-          <button type="button" class="btn btn-outline btn-sm mb-6" data-add={rows.kind}><Plus class="size-4" aria-hidden="true" />{rows.add}</button>
-        </>
-      )}
-      {fields && <div class="fields">{fields.map((field) => <Field field={field} />)}</div>}
+  sections.map(({ id, legend, intro, fields, rows }) => (
+    <fieldset id={id} class="panel min-w-0 scroll-mt-24 rounded-box border border-base-300 bg-base-100">
+      <legend class="float-left w-full px-5 pt-5 sm:px-7 sm:pt-6"><h2 class="text-xl font-semibold tracking-tight">{legend}</h2></legend>
+      <p class="clear-both border-b border-base-300 px-5 pb-5 pt-1 text-base-content/70 sm:px-7">{intro}</p>
+      <div class="px-5 pt-6 sm:px-7">
+        {rows && (
+          <div class="mb-6">
+            <div id={`${rows.kind}-rows`} class="rows grid gap-4" />
+            <button type="button" class="add-row mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-field border border-dashed border-base-300 font-medium text-primary transition-colors hover:border-primary hover:bg-primary/5" data-add={rows.kind}><Plus class="size-4" aria-hidden="true" />{rows.add}</button>
+          </div>
+        )}
+        {fields && <div class="fields">{fields.map((field) => <Field field={field} />)}</div>}
+        {!fields && <div class="pb-1" />}
+      </div>
     </fieldset>
   ))
 }
 </form>
 
-<Callout id="alert" tone="error" role="alert" tabindex={-1} />
-<Callout id="budget" tone="warning" role="status" />
+<div class="mt-6 grid gap-4">
+  <Callout id="alert" tone="error" role="alert" tabindex={-1} />
+  <Callout id="budget" tone="warning" role="status" />
+</div>
 <template id="contact"><Contact /></template>
 
-<div class="flex flex-wrap items-center gap-3">
-  <Button id="generate" label="Build the prompt" size="lg" />
-  <Button id="copy" label="Copy" kind="outline" size="lg" disabled />
-  <Button id="download" label="Download" kind="outline" size="lg" disabled />
+<div class="action-bar sticky bottom-0 z-20 mt-6 flex items-center justify-between gap-4 rounded-box border border-base-300 bg-base-100/95 px-4 py-3 shadow-lg backdrop-blur sm:px-7 sm:py-4">
+  <p id="progress" class="text-sm text-base-content/80 sm:text-base"></p>
+  <button type="button" id="generate" class={`${buttonClass("primary")} shrink-0 sm:btn-lg`}>Build the prompt</button>
 </div>
 
-<div class="result" id="result" hidden>
-  <label class="field-label mb-2 block font-semibold" for="output">Your prompt</label>
-  <textarea class="textarea min-h-96 w-full bg-base-200 font-mono text-sm" id="output" readonly></textarea>
+<section class="result mt-8 overflow-hidden rounded-box border border-base-300 bg-base-100" id="result" aria-labelledby="output-label" hidden>
+  <div class="flex flex-wrap items-center justify-between gap-3 border-b border-base-300 px-5 py-3 sm:px-7">
+    <div class="min-w-0">
+      <label id="output-label" class="block text-lg font-semibold" for="output">Your prompt</label>
+      <span id="output-file" class="block truncate font-mono text-sm text-base-content/60"></span>
+    </div>
+    <div class="flex gap-2">
+      <button type="button" id="copy" class={buttonClass("outline", "sm")}><Copy class="size-4" aria-hidden="true" /><span>Copy</span></button>
+      <button type="button" id="download" class={buttonClass("outline", "sm")}><Download class="size-4" aria-hidden="true" /><span>Download</span></button>
+    </div>
+  </div>
+  <textarea class="block min-h-[32rem] w-full resize-y border-0 bg-base-200 p-5 font-mono text-sm leading-relaxed focus:outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary sm:px-7" id="output" readonly spellcheck="false"></textarea>
+</section>
+</div>
 </div>
 {
   sections.map(({ rows }) => rows && (
     <template id={`tpl-${rows.kind}`}>
-      <div class="row card card-border mb-4 bg-base-200" data-row={rows.kind}>
-        <div class="card-body gap-0 p-5">
-          <div class="mb-3 flex items-center justify-between text-lg font-semibold"><span>{rows.title}</span><button type="button" class="btn btn-ghost btn-sm" data-remove>Remove</button></div>
-          <div class="fields">{rows.fields.map((field) => <Field field={field} />)}</div>
+      <div class="row rounded-box border border-base-300 bg-base-200/50" data-row={rows.kind}>
+        <div class="flex items-center justify-between gap-3 border-b border-base-300 py-2.5 pl-5 pr-3">
+          <h3 class="row-title font-semibold">{rows.title}</h3>
+          <button type="button" class="btn btn-ghost btn-sm text-base-content/70 hover:text-error" data-remove><Trash2 class="size-4" aria-hidden="true" />Remove</button>
         </div>
+        <div class="fields p-5 pb-0">{rows.fields.map((field) => <Field field={field} />)}</div>
       </div>
     </template>
   ))
