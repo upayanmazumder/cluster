@@ -34,7 +34,11 @@ export type Field = Common &
   );
 export type FieldOf<C extends Field["control"]> = Extract<Field, { control: C }>;
 export interface Section {
+  /** The anchor of the section in the page */
+  id: string;
   legend: string;
+  /** One or two short sentences under the section title */
+  intro: string;
   fields?: Field[];
   /** Fields that the user can add more than once */
   rows?: { kind: string; title: string; add: string; fields: Field[] };
@@ -51,7 +55,9 @@ const MEMORY: Unit[] = [
 
 export const sections: Section[] = [
   {
+    id: "you",
     legend: "You",
+    intro: "The GitHub account that owns the app.",
     fields: [
       {
         name: "tenant.github",
@@ -68,7 +74,9 @@ export const sections: Section[] = [
     ],
   },
   {
+    id: "app",
     legend: "Your app",
+    intro: "The name identifies the app in the cluster.",
     fields: [
       {
         name: "app.name",
@@ -86,7 +94,9 @@ export const sections: Section[] = [
     ],
   },
   {
+    id: "source",
     legend: "Where the app comes from",
+    intro: "The files that ArgoCD uses to deploy your app.",
     fields: [
       {
         name: "source.shape",
@@ -116,6 +126,7 @@ export const sections: Section[] = [
         name: "source.repo",
         label: "Git repository",
         control: "affix",
+        hint: "Required for a chart, manifests or Kustomize in Git.",
         show: "repo",
         prefix: "https://github.com/",
         placeholder: "owner/repo",
@@ -175,7 +186,9 @@ export const sections: Section[] = [
     ],
   },
   {
+    id: "images",
     legend: "Container images",
+    intro: "The images that your app runs. Noodle watches each image for new versions.",
     rows: {
       kind: "images",
       title: "Image",
@@ -266,7 +279,9 @@ export const sections: Section[] = [
     },
   },
   {
+    id: "address",
     legend: "Public address",
+    intro: "Addresses below upayan.dev that reach your app. Add none if the app has no public address.",
     rows: {
       kind: "routes",
       title: "Address",
@@ -330,7 +345,9 @@ export const sections: Section[] = [
     ],
   },
   {
+    id: "storage",
     legend: "Storage",
+    intro: "Volumes that keep data when the app restarts. Add none if the app keeps no data.",
     rows: {
       kind: "storage",
       title: "Storage",
@@ -431,7 +448,9 @@ export const sections: Section[] = [
     },
   },
   {
+    id: "secrets",
     legend: "Secrets",
+    intro: "Enter the key names only. Never enter a secret value in this form.",
     fields: [
       {
         name: "secrets.mode",
@@ -477,7 +496,9 @@ export const sections: Section[] = [
     ],
   },
   {
+    id: "settings",
     legend: "Settings",
+    intro: "Values that your app reads and that are not secret.",
     fields: [
       {
         name: "config",
@@ -489,7 +510,9 @@ export const sections: Section[] = [
     ],
   },
   {
+    id: "size",
     legend: "Size",
+    intro: "The default size reserves 100m CPU and 256Mi memory, with a maximum of 500m CPU and 512Mi memory.",
     fields: [
       {
         name: "runtime.replicas",

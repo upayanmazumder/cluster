@@ -8,4 +8,6 @@ interface Props {
 const { field } = Astro.props;
 ---
 
-<input class="toggle toggle-primary my-2" type="checkbox" role="switch" name={field.name} checked={field.on} />
+<div class="flex min-h-10 items-center">
+  <input class="toggle toggle-primary" type="checkbox" role="switch" name={field.name} checked={field.on} />
+</div>

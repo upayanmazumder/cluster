@@ -1,5 +1,6 @@
 ---
-// One choice from a short list. The hidden input holds the value.
+// One choice from a short list. The hidden input holds the value. A stacked list shows cards, a short list a
+// segmented control.
 import type { FieldOf } from "../../data/builder";
 import Option from "../ui/Option.astro";
 
@@ -7,9 +8,10 @@ interface Props {
   field: FieldOf<"choice">;
 }
 const { field } = Astro.props;
+const variant = field.stack ? "card" : "segment";
 ---
 
-<div class:list={["choice", field.stack ? "grid gap-2" : "flex flex-wrap content-start items-start gap-2"]}>
-  {field.options.map((option, i) => <Option label={option.label} value={option.value} checked={i === 0} />)}
+<div class:list={["choice", field.stack ? "grid gap-2 sm:grid-cols-2" : "segments"]}>
+  {field.options.map((option, i) => <Option label={option.label} value={option.value} checked={i === 0} variant={variant} />)}
 </div>
 <input type="hidden" name={field.name} value={field.options[0]?.value} />

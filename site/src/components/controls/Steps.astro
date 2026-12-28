@@ -1,10 +1,15 @@
 ---
 // Minus and plus buttons around a number input.
 import { Minus, Plus } from "@lucide/astro";
+
+interface Props {
+  class?: string;
+}
+const button = "btn btn-square join-item border-base-300 bg-base-200 text-base-content/80 shadow-none hover:bg-base-300";
 ---
 
-<div class="stepper join w-full">
-  <button type="button" class="btn btn-square join-item" data-step="-1"><Minus class="size-4" aria-hidden="true" /></button>
+<div class:list={["stepper join", Astro.props.class ?? "w-full"]}>
+  <button type="button" class={button} data-step="-1"><Minus class="size-4" aria-hidden="true" /></button>
   <slot />
-  <button type="button" class="btn btn-square join-item" data-step="1"><Plus class="size-4" aria-hidden="true" /></button>
+  <button type="button" class={button} data-step="1"><Plus class="size-4" aria-hidden="true" /></button>
 </div>

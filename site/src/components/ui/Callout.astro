@@ -1,5 +1,8 @@
 ---
-// A message box. scripts/builder.js writes its content.
+// A message box with an icon. The id, role and tabindex go to the body, so a script can replace the content
+// and keep the icon. The box is hidden while the body is empty.
+import { CircleAlert, Info, TriangleAlert } from "@lucide/astro";
+
 interface Props {
   tone: "info" | "warning" | "error";
   id?: string;
@@ -9,6 +12,10 @@ interface Props {
 }
 const { tone, id, role, tabindex, class: className } = Astro.props;
 const tones = { info: "alert-info", warning: "alert-warning", error: "alert-error" };
+const Icon = { info: Info, warning: TriangleAlert, error: CircleAlert }[tone];
 ---
 
-<div id={id} role={role} tabindex={tabindex} class:list={["callout alert alert-soft block empty:hidden", tones[tone], className]}><slot /></div>
+<div class:list={["callout alert alert-soft grid-cols-[auto_minmax(0,1fr)] items-start gap-3 text-start has-[.callout-body:empty]:hidden has-focus-visible:outline-2 has-focus-visible:outline-offset-2", tones[tone], className]}>
+  <Icon class="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+  <div id={id} role={role} tabindex={tabindex} class="callout-body min-w-0 focus:outline-none"><slot /></div>
+</div>

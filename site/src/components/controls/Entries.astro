@@ -12,8 +12,8 @@ const { name, item, pairs } = Astro.props;
 ---
 
 <div class:list={["entries", pairs && "entries-pairs"]} data-item={item}>
-  <ul class="mb-2 grid gap-2"></ul>
-  <button type="button" class="btn btn-ghost btn-sm" data-add-entry><Plus class="size-4" aria-hidden="true" />Add {item}</button>
-  <template><li class:list={["flex items-center gap-2", pairs && "flex-wrap sm:flex-nowrap"]}><slot /><button type="button" class="btn btn-square btn-ghost" data-remove-entry aria-label="Remove"><X class="size-4" aria-hidden="true" /></button></li></template>
+  <ul class="mb-1.5 grid gap-2"></ul>
+  <button type="button" class="btn btn-ghost btn-sm -ml-2 text-primary" data-add-entry><Plus class="size-4" aria-hidden="true" />Add {item}</button>
+  <template><li class:list={["flex items-center gap-2", pairs && "flex-wrap sm:flex-nowrap"]}><slot /><button type="button" class="btn btn-square btn-ghost btn-sm text-base-content/60 hover:text-error" data-remove-entry aria-label="Remove"><X class="size-4" aria-hidden="true" /></button></li></template>
 </div>
 <input type="hidden" name={name} value="" />
