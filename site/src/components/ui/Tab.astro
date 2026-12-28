@@ -1,0 +1,11 @@
+---
+interface Props {
+  name: string;
+  label: string;
+  checked?: boolean;
+}
+const { name, label, checked } = Astro.props;
+---
+
+<input type="radio" name={name} class="tab h-auto min-h-11 text-base sm:text-lg" aria-label={label} checked={checked} autocomplete="off" />
+<div class="tab-content pt-8"><slot /></div>

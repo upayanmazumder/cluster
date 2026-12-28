@@ -8,10 +8,10 @@ interface Props {
 const { file } = Astro.props;
 ---
 
-<footer class="foot on-color">
-  <p>
-    <a href="/README.html">Documentation index</a>
-    <a href={`${SITE.repo}/tree/main/changelog`}>Changelog</a>
-    {file && <a href={`${SITE.repo}/edit/main/docs/${file}`}>Edit this page</a>}
-  </p>
+<footer data-theme="noodle-dark" class="footer bg-crate py-8 text-base-content page-x sm:footer-horizontal">
+  <nav class="flex flex-wrap gap-x-8 gap-y-1">
+    <a class="link link-hover py-2" href="/README.html">Documentation index</a>
+    <a class="link link-hover py-2" href={`${SITE.repo}/tree/main/changelog`}>Changelog</a>
+    {file && <a class="link link-hover py-2" href={`${SITE.repo}/edit/main/docs/${file}`}>Edit this page</a>}
+  </nav>
 </footer>

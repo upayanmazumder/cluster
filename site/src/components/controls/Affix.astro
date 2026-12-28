@@ -8,9 +8,9 @@ interface Props {
 const { field } = Astro.props;
 ---
 
-<div class="affix input">
-  {field.prefix && <span>{field.prefix}</span>}
-  <input type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder={field.placeholder} required={field.required} />
-  {field.suffix && <span>{field.suffix}</span>}
+<div class="affix input w-full">
+  {field.prefix && <span class="text-base-content/60">{field.prefix}</span>}
+  <input type="text" class="min-w-16 grow" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder={field.placeholder} required={field.required} />
+  {field.suffix && <span class="text-base-content/60">{field.suffix}</span>}
 </div>
 <input type="hidden" name={field.name} value="" data-prefix={field.prefix ?? ""} data-suffix={field.suffix ?? ""} />

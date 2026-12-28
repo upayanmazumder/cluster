@@ -20,11 +20,11 @@ const sections = headings.filter((heading) => heading.depth === 2);
       sections.length > 2 && (
         <details class="toc" id="toc">
           <summary>On this page</summary>
-          <ul>{sections.map((section) => <li><a href={`#${section.slug}`}>{section.text}</a></li>)}</ul>
+          <ul class="mt-2">{sections.map((section) => <li><a href={`#${section.slug}`}>{section.text}</a></li>)}</ul>
         </details>
       )
     }
-    <main id="main" class="prose"><Content /></main>
+    <main id="main" class="prose max-w-none prose-headings:tracking-tight prose-h1:text-4xl prose-h1:font-semibold sm:prose-h1:text-5xl prose-h2:font-semibold prose-a:text-primary prose-code:font-normal prose-code:before:content-none prose-code:after:content-none prose-code:rounded prose-code:bg-base-200 prose-code:px-1.5 prose-code:py-0.5 prose-pre:bg-transparent prose-pre:p-4 prose-blockquote:not-italic prose-blockquote:font-normal prose-blockquote:rounded-box prose-blockquote:border-l-4 prose-blockquote:border-primary prose-blockquote:bg-base-200 prose-blockquote:px-5 prose-blockquote:py-1 prose-img:rounded-box"><Content /></main>
   </div>
 </Base>
 

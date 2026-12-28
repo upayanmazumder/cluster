@@ -9,5 +9,5 @@ interface Props {
 const { field } = Astro.props;
 ---
 
-<input class="input" type="text" name={field.name} autocomplete="off" value={field.value ?? ""} />
+<input class="input w-full" type="text" name={field.name} autocomplete="off" value={field.value ?? ""} />
 <Options values={field.suggest} />

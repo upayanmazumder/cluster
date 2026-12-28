@@ -1,23 +1,26 @@
 ---
 import { Image } from "astro:assets";
+import { Menu } from "@lucide/astro";
 import noodle from "../../../docs/assets/noodle/noodle-pfp.png";
 import { SITE } from "../lib/site";
 import NavLink from "./NavLink.astro";
 import Pages from "./Pages.astro";
+
+const link = "btn btn-ghost font-medium text-white hover:bg-white/15 aria-[current=page]:bg-white/15";
 ---
 
-<a class="skip" href="#main">Skip to content</a>
-<header class="bar on-color">
-  <a class="brand" rel="home" href="/"><Image src={noodle} alt="" width={40} height={40} densities={[1, 2]} loading="eager" />cluster</a>
-  <nav class="bar-links" aria-label="Main">
-    <NavLink href="/onboarding/" label="Host your app" />
-    <NavLink href="/#runbooks" label="Runbooks" />
-    <NavLink href="/#reference" label="Reference" />
-    <NavLink href="/adr/" label="Decisions" />
-    <a href={SITE.repo}>GitHub</a>
+<a class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50 btn btn-sm" href="#main">Skip to content</a>
+<header class="navbar sticky top-0 z-40 min-h-16 gap-4 bg-cap text-white page-x">
+  <a class="flex flex-1 items-center gap-2.5 text-lg font-semibold no-underline" rel="home" href="/"><Image src={noodle} alt="" width={40} height={40} densities={[1, 2]} loading="eager" />cluster</a>
+  <nav class="hidden items-center gap-1 md:flex" aria-label="Main">
+    <NavLink class={link} href="/onboarding/" label="Host your app" />
+    <NavLink class={link} href="/#runbooks" label="Runbooks" />
+    <NavLink class={link} href="/#reference" label="Reference" />
+    <NavLink class={link} href="/adr/" label="Decisions" />
+    <a class={link} href={SITE.repo}>GitHub</a>
   </nav>
-  <details class="bar-menu">
-    <summary>Menu</summary>
-    <nav class="pages" aria-label="All pages"><Pages /></nav>
+  <details class="dropdown dropdown-end md:hidden">
+    <summary class="btn btn-ghost text-white"><Menu class="size-5" aria-hidden="true" />Menu</summary>
+    <nav class="dropdown-content mt-2 max-h-[calc(100svh-5rem)] w-[min(22rem,calc(100vw-2rem))] overflow-y-auto rounded-box bg-base-100 p-3 text-base-content shadow-xl" aria-label="All pages"><Pages /></nav>
   </details>
 </header>

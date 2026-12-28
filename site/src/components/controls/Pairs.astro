@@ -10,7 +10,7 @@ const { field } = Astro.props;
 ---
 
 <Entries name={field.name} item={field.item} pairs>
-  <input class="input" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="KEY" data-part="name" />
-  <span aria-hidden="true">=</span>
-  <input class="input" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="value" data-part="value" />
+  <input class="input min-w-0 flex-1 basis-24" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="KEY" data-part="name" />
+  <span class="text-base-content/60" aria-hidden="true">=</span>
+  <input class="input min-w-0 flex-1 basis-24" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="value" data-part="value" />
 </Entries>

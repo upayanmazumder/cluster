@@ -13,7 +13,7 @@ const { title, description, noindex, file } = Astro.props;
 <!doctype html>
 <html lang="en">
   <head><Head title={title} description={description} noindex={noindex} /></head>
-  <body>
+  <body class="min-h-screen bg-base-100 font-sans text-base-content antialiased">
     <Header />
     <slot />
     <Footer file={file} />

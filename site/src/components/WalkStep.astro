@@ -1,0 +1,15 @@
+---
+// One step of the deploy walk-through.
+import Noodle from "./Noodle.astro";
+
+interface Props {
+  pose: string;
+  alt: string;
+}
+const { pose, alt } = Astro.props;
+---
+
+<div class="grid items-center gap-6 sm:grid-cols-[232px_minmax(0,1fr)] sm:gap-x-16">
+  <Noodle pose={pose} alt={alt} />
+  <div class="text-xl leading-snug sm:text-3xl [&>p]:max-w-[32ch]"><slot /></div>
+</div>

@@ -1,6 +1,6 @@
 # Docs site
 
-This folder builds https://cluster.upayan.dev with Astro. The text of the documentation pages is the Markdown in [`../docs/`](../docs/README.md), which also reads well on GitHub.
+This folder builds https://cluster.upayan.dev with Astro. The text of the documentation pages is the Markdown in [`../docs/`](../docs/README.md), which also reads well on GitHub. The site uses Tailwind CSS 4 with daisyUI 5 and Lucide icons. It adds no browser JavaScript beyond `src/scripts/`.
 
 Read the [astro-best-practices skill](../.claude/skills/astro-best-practices/SKILL.md) before you change the site.
 
@@ -25,13 +25,14 @@ The `overrides` in `package.json` replace old packages below `svgo` that have se
 |---|---|
 | `src/pages/` | The home page, the prompt builder, the page for unused subdomains (`unavailable.astro`), the page for wrong addresses in the docs (`404.astro`), the sitemap, and the routes for the Markdown files |
 | `src/layouts/` | `Base.astro` for every page, and `Doc.astro` for the documentation pages |
-| `src/components/` | One component for each shared part. The form controls are in `controls/` |
+| `src/components/` | One component for each shared part. The reusable UI parts (button, callout, diagram, tabs, link list) are in `ui/`. The form controls are in `controls/` |
 | `src/data/pages.ts` | The search and link-preview text of each Markdown file |
 | `src/data/builder.ts` | The fields of the prompt builder |
+| `../docs/assets/diagrams/` | The SVG diagrams of the README, the docs pages and the home page. Each file has its own light and dark colors |
 | `src/data/retired.ts` | Retired `*.upayan.dev` subdomains, takedown reasons and reference links for `unavailable.astro` |
 | `src/lib/` | Page addresses, link changes and the page list |
 | `src/scripts/` | The browser code of the documentation pages and the prompt builder |
-| `src/styles/site.css` | All styles. The colors and sizes are variables at the top |
+| `src/styles/site.css` | Tailwind and daisyUI setup, the `noodle` and `noodle-dark` themes, and the layout rules that utilities do not cover |
 
 ## Common changes
 

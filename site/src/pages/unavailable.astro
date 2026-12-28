@@ -1,7 +1,8 @@
 ---
 // Traefik sends a browser here from an address under upayan.dev that no app answers.
 // The rule is in k8s/platform/traefik/unknown-host.yaml. It adds ?name=<subdomain>.
-import Button from "../components/Button.astro";
+import Button from "../components/ui/Button.astro";
+import { buttonClass } from "../components/ui/button";
 import Noodle from "../components/Noodle.astro";
 import { RETIRED_NOTE, retiredSites } from "../data/retired";
 import Base from "../layouts/Base.astro";
@@ -32,25 +33,26 @@ const title = "There is nothing at this address";
 const report = `mailto:${SITE.contact}?subject=${encodeURIComponent("An upayan.dev address does not work")}`;
 const siteTitle = SITE.title;
 const sponsorsUrl = SITE.sponsors;
+const buttons = { light: buttonClass("light", "lg"), outline: buttonClass("outline-light", "lg"), link: buttonClass("link-light", "lg") };
 ---
 
 <Base title={title} description="This address under upayan.dev has no page. Check the spelling, or go to upayan.dev." noindex>
-<main id="main" class="home">
-<section class="lost on-color">
+<main id="main">
+<section class="lost grid min-h-[calc(100svh-10rem)] items-center gap-8 bg-cap py-16 text-white page-x md:grid-cols-[232px_minmax(0,1fr)] md:gap-x-16">
   <div id="pose-confused"><Noodle pose="confused" alt="Noodle is confused" /></div>
   <div id="pose-retired" hidden><Noodle pose="back-to-sleep" alt="Noodle is asleep after finishing work" /></div>
   <div>
-    <h1 id="lost-title">{title}</h1>
-    <p id="lost-body"><span id="asked" hidden>You opened <strong></strong>. </span>The address may have a typo, or the app is no longer online.</p>
-    <p id="lost-note" class="lost-note" hidden>{RETIRED_NOTE}</p>
-    <p id="lost-meta" class="lost-meta" hidden></p>
-    <p id="lost-actions" class="actions"><Button href={report} label="Report a mistake" kind="light" /> <Button href="https://upayan.dev" label="Go to upayan.dev" kind="text" /></p>
+    <h1 id="lost-title" class="text-[clamp(2.125rem,5vw,4.5rem)] font-semibold leading-[1.05] tracking-tight">{title}</h1>
+    <p id="lost-body" class="mt-4 max-w-[48ch] text-xl"><span id="asked" hidden>You opened <strong></strong>. </span>The address may have a typo, or the app is no longer online.</p>
+    <p id="lost-note" class="mt-4 max-w-[48ch] text-base text-[#edf1ff]" hidden>{RETIRED_NOTE}</p>
+    <p id="lost-meta" class="mt-2 text-[0.9375rem] text-[#e2e8ff]" hidden></p>
+    <p id="lost-actions" class="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3"><Button href={report} label="Report a mistake" kind="light" size="lg" /><Button href="https://upayan.dev" label="Go to upayan.dev" kind="link-light" size="lg" /></p>
   </div>
 </section>
 </main>
 </Base>
 
-<script is:inline define:vars={{ retired: retiredSites, siteTitle, sponsorsUrl }}>
+<script is:inline define:vars={{ retired: retiredSites, siteTitle, sponsorsUrl, buttons }}>
   const raw = new URLSearchParams(location.search).get("name");
   const name = raw ? raw.toLowerCase() : "";
   if (/^[a-z0-9-]{1,63}$/.test(name)) {
@@ -73,18 +75,18 @@ const sponsorsUrl = SITE.sponsors;
       const links = entry.links ?? [];
       for (const link of links) {
         const a = document.createElement("a");
-        a.className = "button button-light";
+        a.className = buttons.light;
         a.href = link.url;
         a.textContent = link.label;
         actions.append(a);
       }
       const sponsor = document.createElement("a");
-      sponsor.className = links.length ? "button button-outline" : "button button-light";
+      sponsor.className = links.length ? buttons.outline : buttons.light;
       sponsor.href = sponsorsUrl;
       sponsor.textContent = "Sponsor on GitHub";
       actions.append(sponsor);
       const home = document.createElement("a");
-      home.className = "button button-text";
+      home.className = buttons.link;
       home.href = "https://upayan.dev";
       home.textContent = "Go to upayan.dev";
       actions.append(home);

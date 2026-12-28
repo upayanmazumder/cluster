@@ -24,7 +24,7 @@ const box = (className, ...children) => ({ type: "element", tagName: "div", prop
 const copyButton = () => ({
   type: "element",
   tagName: "button",
-  properties: { type: "button", className: ["button", "button-quiet", "button-small"], dataCopy: true },
+  properties: { type: "button", className: ["btn", "btn-ghost", "btn-xs", "bg-base-100/80"], dataCopy: true },
   children: [{ type: "text", value: "Copy" }],
 });
 

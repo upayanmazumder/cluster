@@ -2,20 +2,23 @@
 // The full page list, for the side column and the phone menu.
 import NavLink from "./NavLink.astro";
 import PageList from "./PageList.astro";
+
+const h2 = "px-3 pb-1 pt-4 text-sm font-semibold first:pt-0";
+const ul = "menu menu-sm w-full p-0";
 ---
 
-<h2>Host your app</h2>
-<ul>
+<h2 class={h2}>Host your app</h2>
+<ul class={ul}>
   <li><NavLink href="/onboarding/" label="Tenant guide" /></li>
   <li><NavLink href="/onboarding/builder.html" label="Prompt builder" /></li>
   <PageList group="onboarding" />
 </ul>
-<h2>Runbooks</h2>
-<ul><PageList group="runbooks" /></ul>
-<h2>Reference</h2>
-<ul><PageList group="reference" /></ul>
-<h2>Decisions</h2>
-<ul>
+<h2 class={h2}>Runbooks</h2>
+<ul class={ul}><PageList group="runbooks" /></ul>
+<h2 class={h2}>Reference</h2>
+<ul class={ul}><PageList group="reference" /></ul>
+<h2 class={h2}>Decisions</h2>
+<ul class={ul}>
   <li><NavLink href="/adr/" label="All decisions and their status" /></li>
   <PageList group="adr" />
 </ul>

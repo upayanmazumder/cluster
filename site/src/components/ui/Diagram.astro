@@ -1,0 +1,15 @@
+---
+// One SVG figure. An <img> keeps the style of the SVG out of the page.
+interface Props {
+  src: string;
+  alt: string;
+  width: number;
+  height: number;
+  class?: string;
+}
+const { src, alt, width, height, class: className } = Astro.props;
+---
+
+<figure class:list={["m-0", className]}>
+  <img src={src} alt={alt} width={width} height={height} loading="lazy" decoding="async" class="h-auto w-full max-w-[960px]" />
+</figure>

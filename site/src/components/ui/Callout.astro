@@ -1,0 +1,14 @@
+---
+// A message box. scripts/builder.js writes its content.
+interface Props {
+  tone: "info" | "warning" | "error";
+  id?: string;
+  role?: "alert" | "status";
+  tabindex?: number;
+  class?: string;
+}
+const { tone, id, role, tabindex, class: className } = Astro.props;
+const tones = { info: "alert-info", warning: "alert-warning", error: "alert-error" };
+---
+
+<div id={id} role={role} tabindex={tabindex} class:list={["callout alert alert-soft block empty:hidden", tones[tone], className]}><slot /></div>

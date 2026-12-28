@@ -1,5 +1,6 @@
 import { unified } from "@astrojs/markdown-remark";
 import { defineConfig } from "astro/config";
+import tailwindcss from "@tailwindcss/vite";
 import { rehypeDocs } from "./src/lib/rehype-docs.mjs";
 
 export default defineConfig({
@@ -12,5 +13,5 @@ export default defineConfig({
     shikiConfig: { theme: "css-variables" },
   },
   // The Markdown and the Noodle images are in ../docs.
-  vite: { server: { fs: { allow: [".."] } } },
+  vite: { plugins: [tailwindcss()], server: { fs: { allow: [".."] } } },
 });

@@ -1,0 +1,24 @@
+---
+// A link or a button. One source of the classes: ./button.ts.
+import { buttonClass, type ButtonKind, type ButtonSize } from "./button";
+
+interface Props {
+  href?: string;
+  label: string;
+  kind?: ButtonKind;
+  size?: ButtonSize;
+  type?: "button" | "submit";
+  class?: string;
+  [attr: string]: unknown;
+}
+const { href, label, kind = "primary", size = "md", type = "button", class: className, ...rest } = Astro.props;
+const classes = [buttonClass(kind, size), className];
+---
+
+{
+  href ? (
+    <a class:list={classes} href={href} {...rest}>{label}</a>
+  ) : (
+    <button type={type} class:list={classes} {...rest}>{label}</button>
+  )
+}
