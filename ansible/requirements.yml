@@ -5,14 +5,21 @@
 # with the playbook re-validated against the host, and let Renovate (CI-005) propose the bumps once it
 # exists.
 #
+# The collections come from the upstream Git repositories, not from Galaxy, so a Galaxy outage cannot
+# fail CI. Install them with `--no-deps`. The `version` is a Git tag. The collections that they list as
+# dependencies are all in this file.
+#
 # Versions below are what was installed and working on 2026-09-28 (`ansible-galaxy collection list`).
 collections:
-  - name: ansible.posix
+  - name: https://github.com/ansible-collections/ansible.posix.git
+    type: git
     version: "2.2.2"
-  - name: community.general
+  - name: https://github.com/ansible-collections/community.general.git
+    type: git
     version: "13.4.0"
   # Needed since 2026-09-28: group_vars/vps/secrets.sops.yaml supplies the restic password via the
   # collection's vars plugin (enabled in ansible.cfg). S5's SOPS/age tooling is live, so this is now
   # the supported path rather than a future one.
-  - name: community.sops
+  - name: https://github.com/ansible-collections/community.sops.git
+    type: git
     version: "2.4.0"
