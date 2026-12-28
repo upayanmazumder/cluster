@@ -291,17 +291,6 @@
     appearance: none;
     margin: 0;
   }
-  /* daisyUI draws the label of a radio button from aria-label. Long labels wrap. */
-  .choice .btn {
-    height: auto;
-    min-height: 2.75rem;
-    padding-block: 0.5rem;
-  }
-  .choice .btn::after {
-    white-space: normal;
-    text-align: start;
-  }
-
   /* Messages that scripts/builder.js writes: a strong line and a list of links */
   .callout ul {
     list-style: disc;
