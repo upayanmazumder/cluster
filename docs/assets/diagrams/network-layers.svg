@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" width="960" height="400" role="img" aria-labelledby="net-title net-desc">
+  <title id="net-title">Three network layers</title>
+  <desc id="net-desc">Layer 1, Cloudflare: proxy, Full (strict), Always HTTPS. Only ports 80 and 443 pass, from Cloudflare ranges. Layer 2, the Hetzner Cloud Firewall "vps", managed by Terraform. It allows 80 and 443 from Cloudflare, 41641/udp for Tailscale, and icmp. It drops everything else, including tcp 22 and 6443. Layer 3, the host, managed by Ansible. Tailscale is the only path to SSH on 22, the k3s API on 6443 and the kubelet on 10250.</desc>
+  <style>
+    .bg { fill: #f6f8fe; stroke: #dde3f3; }
+    .node { fill: #ffffff; stroke: #ccd4ea; }
+    .fw { fill: #e2e9fc; stroke: #2c51cf; }
+    .chip { fill: #eef2fc; stroke: #ccd4ea; }
+    .sans { font-family: "Instrument Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    .t { fill: #161b2e; font-size: 16px; font-weight: 600; }
+    .s { fill: #535b74; font-size: 14px; }
+    .chip-t { fill: #1c3594; font-size: 13px; font-weight: 600; }
+    .allow { stroke: #17633b; stroke-width: 2.4; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .drop { stroke: #8c1d13; stroke-width: 2.4; fill: none; stroke-linecap: round; }
+    .allow-t { fill: #17633b; font-weight: 600; }
+    .drop-t { fill: #8c1d13; font-weight: 600; }
+    .web { stroke: #2c51cf; stroke-width: 2; fill: none; }
+    .ops { stroke: #6f7896; stroke-width: 2; fill: none; }
+    .head-web { fill: #2c51cf; }
+    .head-ops { fill: #6f7896; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #131829; stroke: #2a3150; }
+      .node { fill: #1b2136; stroke: #333b58; }
+      .fw { fill: #1f2a52; stroke: #8fa8ff; }
+      .chip { fill: #1f2a52; stroke: #3a4466; }
+      .t { fill: #e8ebf6; }
+      .s { fill: #a4adc8; }
+      .chip-t { fill: #c9d5ff; }
+      .allow { stroke: #93d8ae; }
+      .drop { stroke: #ffb4aa; }
+      .allow-t { fill: #93d8ae; }
+      .drop-t { fill: #ffb4aa; }
+      .web { stroke: #8fa8ff; }
+      .ops { stroke: #8a93ad; }
+      .head-web { fill: #8fa8ff; }
+      .head-ops { fill: #8a93ad; }
+    }
+  </style>
+  <defs>
+    <marker id="net-web" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path class="head-web" d="M0 0 L10 5 L0 10 z"/>
+    </marker>
+    <marker id="net-ops" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path class="head-ops" d="M0 0 L10 5 L0 10 z"/>
+    </marker>
+  </defs>
+
+  <rect class="bg" x="0.5" y="0.5" width="959" height="399" rx="16"/>
+
+  <!-- Layer 1 -->
+  <rect class="node" x="24" y="24" width="912" height="72" rx="12"/>
+  <text class="sans t" x="48" y="54">Cloudflare</text>
+  <text class="sans s" x="48" y="78">Proxy, Full (strict), Always HTTPS</text>
+
+  <path class="web" d="M480 96 V134" marker-end="url(#net-web)"/>
+  <text class="sans s" x="494" y="122">80 and 443 only, from Cloudflare ranges</text>
+
+  <!-- Layer 2 -->
+  <rect class="fw" x="24" y="140" width="912" height="110" rx="12"/>
+  <text class="sans t" x="48" y="170">Hetzner Cloud Firewall "vps"</text>
+  <rect class="chip" x="784" y="154" width="128" height="32" rx="16"/>
+  <text class="sans chip-t" x="848" y="175" text-anchor="middle">Terraform</text>
+  <path class="allow" d="M48 197 l5 5 l9 -10"/>
+  <text class="sans s" x="72" y="203"><tspan class="allow-t">Allow:</tspan> 80 and 443 (Cloudflare), 41641/udp (Tailscale), icmp</text>
+  <path class="drop" d="M49 219 l10 10 M59 219 l-10 10"/>
+  <text class="sans s" x="72" y="229"><tspan class="drop-t">Drop:</tspan> everything else, including tcp 22 and 6443</text>
+
+  <path class="ops" d="M480 250 V284" marker-end="url(#net-ops)"/>
+
+  <!-- Layer 3 -->
+  <rect class="node" x="24" y="290" width="912" height="86" rx="12"/>
+  <text class="sans t" x="48" y="320">Host</text>
+  <rect class="chip" x="784" y="304" width="128" height="32" rx="16"/>
+  <text class="sans chip-t" x="848" y="325" text-anchor="middle">Ansible</text>
+  <text class="sans s" x="48" y="350">Tailscale is the only path to SSH (22), the k3s API (6443) and the kubelet (10250)</text>
+</svg>

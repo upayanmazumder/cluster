@@ -9,7 +9,7 @@ This page summarizes both. It also tracks which parts of the target are already 
 > the current state. For the current state, read the "What's now live" section later on this
 > page, and also [`storage.md`](storage.md), [`backups.md`](backups.md) and [`certificates.md`](certificates.md).
 
-```
+```text
 Cloudflare (DNS + proxy, every *.upayan.dev record orange-clouded; codechefvit.com zone separate)
    │  HTTPS (origin presents Cloudflare Origin CA cert *.upayan.dev, exp 2027-09-28)
    ▼
@@ -36,29 +36,7 @@ table, and [`ports.md`](ports.md) for the network surface.
 
 ## Target architecture (S2-S11 — see "What's now live" below for what is actually done)
 
-```
-                         Cloudflare (DNS, proxy, Full(strict), Always HTTPS, R2)
-                                   │ 80/443 from CF IP ranges only
-┌──────────────── Hetzner Cloud Firewall "vps" (Terraform) ─────────────────┐
-│ in: tcp 80,443 ← Cloudflare ranges | udp 41641 ← any (Tailscale) | icmp   │
-│ tcp 22 ← one break-glass CIDR, only while `emergency_ssh_cidr` is set     │
-└───────────────────────────────────────────────────────────────────────────┘
-  vps (cx33) — Ubuntu 24.04 — Ansible-managed
-   ├─ /            root disk: OS, k3s, images, Prometheus/Loki TSDB, logs, caches
-   ├─ /srv/data    Hetzner volume "vps-data" (20 GB, ext4, delete-protected)
-   │    └─ static hostPath PVs (retained vcap-v1, vcap-dev, vcap-staging, meghmitra; live adhigrahan-radar, gitorgasm)
-   ├─ /var/lib/rancher/k3s/storage  local-path PVs (retained vcap-v1 app data, bitvault, rankstack, kirro)
-   ├─ /var/backups/staging  dumps produced by the backup timer (root disk)
-   ├─ vps-backup-class{A,C}.timer (30 min for class A, daily for C) → restic → R2 (bucket lock rule)
-   ├─ Tailscale: the ONLY admin path (SSH, kubectl 6443). No database port is open (5432/5433 never reopen)
-   └─ k3s (single server, embedded etcd, pinned version)
-        ├─ ArgoCD (pinned chart) + repo-server with sops/ksops/helm-secrets (age key)
-        ├─ platform: Traefik config (TLSStore default = Origin CA wildcard),
-        │           KEDA, image-updater, priority-classes, storage (local-retain SC),
-        │           monitoring (Prometheus, Grafana, Loki, Promtail, KSM, node-exporter)
-        └─ apps: adhigrahan-radar, gitorgasm, mochi, and other active apps
-External: Cloudflare Access (ArgoCD, Grafana)
-```
+![Target architecture: Cloudflare, the Hetzner Cloud Firewall, the vps server with its disks, backup timers and Tailscale, and k3s with Argo CD, Traefik, the platform, monitoring and the apps](assets/diagrams/architecture.svg)
 
 **Already removed** (2026-09-28): cert-manager (Traefik's default certificate is now the Origin CA
 wildcard, SOPS-encrypted in git), keel, and the per-namespace `*-tls` Secrets. **Removed with the
