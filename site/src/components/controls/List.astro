@@ -10,5 +10,5 @@ const { field } = Astro.props;
 ---
 
 <Entries name={field.name} item={field.item}>
-  <input class="input" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder={field.placeholder} />
+  <input class="input min-w-0 flex-1" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder={field.placeholder} />
 </Entries>

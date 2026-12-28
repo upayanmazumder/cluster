@@ -1,0 +1,10 @@
+---
+// CSS-only tabs. The children are radio inputs.
+interface Props {
+  label: string;
+  class?: string;
+}
+const { label, class: className } = Astro.props;
+---
+
+<div role="radiogroup" aria-label={label} class:list={["tabs tabs-border", className]}><slot /></div>

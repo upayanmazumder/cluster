@@ -9,17 +9,14 @@ interface Props {
 const { field } = Astro.props;
 ---
 
-<div class="quantity">
-  <Steps>
-    <input class="input input-number" type="number" inputmode="decimal" min="0" step="any" />
-  </Steps>
-  <div class="choice" role="radiogroup" aria-label="Unit">
+<div class="quantity flex gap-2">
+  <div class="min-w-0 flex-1"><Steps>
+    <input class="input join-item min-w-0 flex-1 text-center tabular-nums" type="number" inputmode="decimal" min="0" step="any" />
+  </Steps></div>
+  <div class="choice join" role="radiogroup" aria-label="Unit">
     {
       field.units.map((unit) => (
-        <label>
-          <input type="radio" value={unit.unit} data-step={unit.step} data-size={unit.size} />
-          <span>{unit.label}</span>
-        </label>
+        <input type="radio" class="btn join-item" aria-label={unit.label} value={unit.unit} data-step={unit.step} data-size={unit.size} />
       ))
     }
   </div>

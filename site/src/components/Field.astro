@@ -21,8 +21,8 @@ const wide = field.control === "textarea" || field.control === "pairs";
 ---
 
 <div class:list={["field", wide && "field-wide"]} data-control={field.control} data-show={field.show}>
-  <label class="field-label">{field.label}</label>
-  <small class="field-hint">{field.hint && `${field.hint} `}<code>{field.name}</code></small>
+  <label class="field-label font-semibold leading-snug">{field.label}</label>
+  <small class="field-hint mb-2 mt-0.5 text-sm leading-snug text-base-content/70 [overflow-wrap:anywhere]">{field.hint && `${field.hint} `}<code class="font-mono text-[0.8125rem] text-base-content/60">{field.name}</code></small>
   {field.control === "text" && <Text field={field} />}
   {field.control === "textarea" && <Textarea field={field} />}
   {field.control === "suggest" && <Suggest field={field} />}

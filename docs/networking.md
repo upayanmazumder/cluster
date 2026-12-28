@@ -162,15 +162,7 @@ The policy lets only Traefik (`kube-system`) reach port 8082.
 
 Three layers, one owner each:
 
-```text
-Cloudflare (proxy, Full strict, Always HTTPS)
-   │ 80/443 only, from Cloudflare ranges
-Hetzner Cloud Firewall "vps" (Terraform-managed)
-   │ allow: 80,443 (Cloudflare) · 41641/udp (Tailscale) · icmp
-   │ drop: everything else, including tcp 22 and 6443
-Host (Ansible-managed)
-   │ Tailscale is the only path to SSH (22), k3s API (6443), kubelet (10250)
-```
+![Three network layers: Cloudflare, the Hetzner Cloud Firewall managed by Terraform, and the host managed by Ansible](assets/diagrams/network-layers.svg)
 
 Decisions:
 

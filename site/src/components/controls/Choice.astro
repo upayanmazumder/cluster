@@ -8,13 +8,10 @@ interface Props {
 const { field } = Astro.props;
 ---
 
-<div class:list={["choice", field.stack && "choice-stack"]}>
+<div class:list={["choice join", field.stack ? "join-vertical w-full" : "flex-wrap"]}>
   {
     field.options.map((option, i) => (
-      <label>
-        <input type="radio" value={option.value} checked={i === 0} />
-        <span>{option.label}</span>
-      </label>
+      <input type="radio" class:list={["btn join-item font-medium", field.stack && "justify-start"]} aria-label={option.label} value={option.value} checked={i === 0} />
     ))
   }
 </div>

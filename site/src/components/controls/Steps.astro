@@ -1,9 +1,10 @@
 ---
 // Minus and plus buttons around a number input.
+import { Minus, Plus } from "@lucide/astro";
 ---
 
-<div class="stepper">
-  <button type="button" class="button button-quiet" data-step="-1">&minus;</button>
+<div class="stepper join w-full">
+  <button type="button" class="btn btn-square join-item" data-step="-1"><Minus class="size-4" aria-hidden="true" /></button>
   <slot />
-  <button type="button" class="button button-quiet" data-step="1">+</button>
+  <button type="button" class="btn btn-square join-item" data-step="1"><Plus class="size-4" aria-hidden="true" /></button>
 </div>

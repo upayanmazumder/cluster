@@ -1,125 +1,163 @@
 ---
+import { Check, X } from "@lucide/astro";
 import { Image } from "astro:assets";
+import deployFlow from "../../../docs/assets/diagrams/deploy-flow.svg?url";
+import requestPath from "../../../docs/assets/diagrams/request-path.svg?url";
 import noodle from "../../../docs/assets/noodle/noodle-pfp.png";
-import Button from "../components/Button.astro";
 import Contact from "../components/Contact.astro";
 import Noodle from "../components/Noodle.astro";
-import PageList from "../components/PageList.astro";
+import Button from "../components/ui/Button.astro";
+import Diagram from "../components/ui/Diagram.astro";
+import LinkList from "../components/ui/LinkList.astro";
+import Tab from "../components/ui/Tab.astro";
+import Tabs from "../components/ui/Tabs.astro";
+import WalkStep from "../components/WalkStep.astro";
 import Base from "../layouts/Base.astro";
+
+const h2 = "text-3xl font-semibold leading-tight tracking-tight sm:text-5xl";
+const band = "py-16 page-x sm:py-24";
 ---
 
 <Base
   title="Host apps on the cluster"
   description="Put your app on a k3s server in Germany, at your own upayan.dev address. Build the setup prompt, read the guide, or open a runbook."
 >
-<main id="main" class="home">
-<section class="open on-color">
+<main id="main">
+<section class="open bg-cap pb-[clamp(2rem,5vh,4rem)] pt-4 text-white page-x">
   <Image class="open-noodle" src={noodle} alt="Noodle, a round dough character in a blue cap with a ship's wheel on it" width={470} height={470} loading="eager" fetchpriority="high" />
   <div class="open-words">
-    <h1>Push your image. Noodle deploys it.</h1>
-    <p>Host your app on this k3s server in Germany, at your own upayan.dev address. Your coding agent does most of the setup.</p>
-    <p class="actions"><Button href="/onboarding/builder.html" label="Build your setup prompt" kind="light" /> <Button href="/onboarding/" label="Read the guide" kind="text" /></p>
+    <h1 class="m-0 text-[clamp(2.375rem,6.6vw,7rem)] font-[560] leading-[1.03] tracking-[-0.03em]">Push your image. Noodle deploys it.</h1>
+    <p class="mt-5 max-w-[44ch] text-[clamp(1.0625rem,1.4vw,1.375rem)] leading-snug">Host your app on this k3s server in Germany, at your own upayan.dev address. Your coding agent does most of the setup.</p>
+    <p class="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3"><Button href="/onboarding/builder.html" label="Build your setup prompt" kind="light" size="lg" /><Button href="/onboarding/" label="Read the guide" kind="link-light" size="lg" /></p>
   </div>
   <ul class="open-other">
-    <li><a href="#runbooks"><Noodle pose="grumpy" />Something broke</a></li>
-    <li><a href="/architecture.html"><Noodle pose="checking" />How the cluster works</a></li>
+    <li><a class="block text-lg font-semibold text-white no-underline hover:underline" href="#runbooks"><Noodle pose="grumpy" />Something broke</a></li>
+    <li><a class="block text-lg font-semibold text-white no-underline hover:underline" href="/architecture.html"><Noodle pose="checking" />How the cluster works</a></li>
   </ul>
 </section>
 
-<section class="walk" aria-labelledby="walk-title">
-  <h2 id="walk-title">What happens after you push</h2>
-  <fieldset>
-    <legend class="sr">Choose a step</legend>
-    <label><input type="radio" name="step" id="step-1" checked /><span>You push</span></label>
-    <label><input type="radio" name="step" id="step-2" /><span>Noodle checks</span></label>
-    <label><input type="radio" name="step" id="step-3" /><span>Noodle saves the version</span></label>
-    <label><input type="radio" name="step" id="step-4" /><span>Argo CD syncs</span></label>
-    <label><input type="radio" name="step" id="step-5" /><span>Your app restarts</span></label>
-    <label><input type="radio" name="step" id="step-6" /><span>If something fails</span></label>
-  </fieldset>
-  <div class="stage" aria-live="polite">
-    <div class="panel" id="panel-1"><Noodle pose="sleepy" alt="Noodle is asleep" /><p>Your CI builds the image and publishes it to GHCR, the GitHub image registry. After this, you wait.</p></div>
-    <div class="panel" id="panel-2"><Noodle pose="checking" alt="Noodle looks at a laptop" /><p>Noodle is the bot that watches your image. A GitHub webhook tells it about a new image at once. Without the webhook, it looks every 2 minutes.</p></div>
-    <div class="panel" id="panel-3"><Noodle pose="happy" alt="Noodle smiles" /><div><p>In most setups, Noodle commits the exact image version to the cluster repo. It never writes to your repo.</p><p class="proof">A real one: <a href="https://github.com/upayanmazumder/cluster/commit/d728abb"><code>build: automatic update of krikbuzz</code></a></p></div></div>
-    <div class="panel" id="panel-4"><Noodle pose="syncing" alt="Noodle moves blocks" /><p>Argo CD compares the server with the repo and applies the difference. This takes 3 minutes or less.</p></div>
-    <div class="panel" id="panel-5"><Noodle pose="all-good" alt="Noodle winks beside a green check mark" /><p>Kubernetes replaces your pods. The new version answers at your address.</p></div>
-    <div class="panel" id="panel-6"><Noodle pose="grumpy" alt="Noodle is grumpy" /><p>Ask <Contact /> for the status and the logs. You do not get access to kubectl or to the Argo CD page.</p></div>
+<section data-theme="noodle-dark" class="bg-crate py-16 text-base-content page-x sm:py-24" aria-labelledby="walk-title">
+  <div class="mx-auto max-w-6xl">
+    <h2 id="walk-title" class={h2}>What happens after you push</h2>
+    <Diagram src={deployFlow} alt="Five steps: you push, Noodle notices the new image, Noodle commits the digest, Argo CD syncs, and your pods roll out." width={960} height={226} class="mt-8" />
+    <Tabs label="Choose a step" class="mt-10">
+      <Tab name="step" label="You push" checked>
+        <WalkStep pose="sleepy" alt="Noodle is asleep"><p>Your CI builds the image and publishes it to GHCR, the GitHub image registry. After this, you wait.</p></WalkStep>
+      </Tab>
+      <Tab name="step" label="Noodle checks">
+        <WalkStep pose="checking" alt="Noodle looks at a laptop"><p>Noodle is the bot that watches your image. A GitHub webhook tells it about a new image at once. Without the webhook, it looks every 2 minutes.</p></WalkStep>
+      </Tab>
+      <Tab name="step" label="Noodle saves the version">
+        <WalkStep pose="happy" alt="Noodle smiles">
+          <p>In most setups, Noodle commits the exact image version to the cluster repo. It never writes to your repo.</p>
+          <p class="mt-4 max-w-none text-base">A real one: <a class="link" href="https://github.com/upayanmazumder/cluster/commit/d728abb"><code>build: automatic update of krikbuzz</code></a></p>
+        </WalkStep>
+      </Tab>
+      <Tab name="step" label="Argo CD syncs">
+        <WalkStep pose="syncing" alt="Noodle moves blocks"><p>Argo CD compares the server with the repo and applies the difference. This takes 3 minutes or less.</p></WalkStep>
+      </Tab>
+      <Tab name="step" label="Your app restarts">
+        <WalkStep pose="all-good" alt="Noodle winks beside a green check mark"><p>Kubernetes replaces your pods. The new version answers at your address.</p></WalkStep>
+      </Tab>
+      <Tab name="step" label="If something fails">
+        <WalkStep pose="grumpy" alt="Noodle is grumpy"><p>Ask <Contact /> for the status and the logs. You do not get access to kubectl or to the Argo CD page.</p></WalkStep>
+      </Tab>
+    </Tabs>
   </div>
 </section>
 
-<section class="begin" aria-labelledby="begin-title">
-  <h2 id="begin-title">Start with one form</h2>
-  <ol>
-    <li><strong>Describe your app.</strong> The prompt builder asks for your repo, image, address, storage and secret names. Never enter a secret value.</li>
-    <li><strong>Give the prompt to your coding agent.</strong> It prepares your project and opens a pull request in your own repo.</li>
-    <li><strong>Merge it in your repo.</strong> The agent then opens a second pull request in the cluster repo, to add your app to the cluster.</li>
-    <li><strong>Upayan does the rest.</strong> He reviews and merges it, then prepares storage and backups on the server.</li>
-  </ol>
-  <p class="actions"><Button href="/onboarding/builder.html" label="Build your setup prompt" /></p>
-</section>
-
-<section class="fit" aria-labelledby="fit-title">
-  <h2 id="fit-title">Check that your app fits</h2>
-  <div>
-    <h3>You can have</h3>
-    <ul>
-      <li>HTTPS at one name under upayan.dev</li>
-      <li>Automatic updates from your GHCR image, which is public unless <Contact /> agrees to a private one</li>
-      <li>Storage that stays, with backups if you ask for them</li>
-      <li>Your own database, in your own chart</li>
-    </ul>
-  </div>
-  <div>
-    <h3>You cannot have</h3>
-    <ul>
-      <li>Raw TCP or UDP ports</li>
-      <li>GPUs, or images without an amd64 build</li>
-      <li>A second server to take over if this one stops</li>
-      <li>A managed database</li>
-      <li>Your own domain name</li>
-    </ul>
+<section class={band} aria-labelledby="route-title">
+  <div class="mx-auto max-w-6xl">
+    <h2 id="route-title" class={h2}>How a visit reaches your app</h2>
+    <p class="mt-4 max-w-[60ch] text-lg text-base-content/80">Every app answers at one HTTPS name under upayan.dev. Cloudflare and the firewall stop other traffic before it reaches the server.</p>
+    <Diagram src={requestPath} alt="A visitor reaches Cloudflare, then the Hetzner firewall, then Traefik, then your app's pods in your own namespace." width={960} height={214} class="mt-8" />
+    <p class="mt-4"><a class="link link-primary" href="/networking.html">Read how the network is set up</a></p>
   </div>
 </section>
 
-<section class="size" aria-labelledby="size-title">
-  <div>
-    <h2 id="size-title">The default size of one app</h2>
-    <p>This is the total for all your containers. The server is almost full, so ask <Contact /> before you plan a larger app, and give the reason.</p>
-    <p><a href="/onboarding/#6-budget">Read the budget rules</a></p>
-  </div>
-  <table class="table-large">
-    <thead><tr><td></td><th scope="col">Reserved</th><th scope="col">Maximum</th></tr></thead>
-    <tbody>
-      <tr><th scope="row">CPU</th><td>100m</td><td>500m</td></tr>
-      <tr><th scope="row">Memory</th><td>256Mi</td><td>512Mi</td></tr>
-      <tr><th scope="row">Storage</th><td colspan="2">5Gi in total</td></tr>
-    </tbody>
-  </table>
-</section>
-
-<section class="lists" id="runbooks" aria-labelledby="runbooks-title">
-  <h2 id="runbooks-title">Fix or change something</h2>
-  <p>These are the runbooks that Upayan uses. Each one gives the exact steps.</p>
-  <ul>
-    <PageList group="runbooks" />
-  </ul>
-</section>
-
-<section class="halt on-color" aria-labelledby="halt-title">
-  <Noodle pose="something-wrong" alt="Noodle is worried, below a warning sign" />
-  <div>
-    <h2 id="halt-title">Stop before you delete</h2>
-    <p>This server holds real data. If you delete a volume, a backup snapshot, a secret, or the server and its IP address, you cannot get it back. Read the backup page first, and ask <Contact />.</p>
-    <p class="actions"><Button href="/README.html#never-delete-casually" label="Read what not to delete" kind="light" /> <Button href="/disaster-recovery.html" label="Recover from a disaster" kind="text" /></p>
+<section data-theme="noodle" class="bg-dough py-16 text-crate page-x sm:py-24" aria-labelledby="begin-title">
+  <div class="mx-auto max-w-6xl">
+    <h2 id="begin-title" class={h2}>Start with one form</h2>
+    <ol role="list" class="mt-10 grid gap-8 md:grid-cols-2">
+      <li class="flex gap-4"><span aria-hidden="true" class="grid size-9 shrink-0 place-items-center rounded-full bg-cap font-semibold text-white">1</span><div><strong class="block text-xl font-semibold">Describe your app.</strong><p class="mt-1">The prompt builder asks for your repo, image, address, storage and secret names. Never enter a secret value.</p></div></li>
+      <li class="flex gap-4"><span aria-hidden="true" class="grid size-9 shrink-0 place-items-center rounded-full bg-cap font-semibold text-white">2</span><div><strong class="block text-xl font-semibold">Give the prompt to your coding agent.</strong><p class="mt-1">It prepares your project and opens a pull request in your own repo.</p></div></li>
+      <li class="flex gap-4"><span aria-hidden="true" class="grid size-9 shrink-0 place-items-center rounded-full bg-cap font-semibold text-white">3</span><div><strong class="block text-xl font-semibold">Merge it in your repo.</strong><p class="mt-1">The agent then opens a second pull request in the cluster repo, to add your app to the cluster.</p></div></li>
+      <li class="flex gap-4"><span aria-hidden="true" class="grid size-9 shrink-0 place-items-center rounded-full bg-cap font-semibold text-white">4</span><div><strong class="block text-xl font-semibold">Upayan does the rest.</strong><p class="mt-1">He reviews and merges it, then prepares storage and backups on the server.</p></div></li>
+    </ol>
+    <Button href="/onboarding/builder.html" label="Build your setup prompt" size="lg" class="mt-10" />
   </div>
 </section>
 
-<section class="lists" id="reference" aria-labelledby="reference-title">
-  <h2 id="reference-title">Look something up</h2>
-  <p>These pages explain how the server is set up. The <a href="/adr/">decision records</a> explain why.</p>
-  <ul>
-    <PageList group="reference" />
-  </ul>
+<section class={band} aria-labelledby="fit-title">
+  <div class="mx-auto grid max-w-6xl gap-10 md:grid-cols-2">
+    <h2 id="fit-title" class={`${h2} md:col-span-2`}>Check that your app fits</h2>
+    <div>
+      <h3 class="text-xl font-semibold">You can have</h3>
+      <ul class="mt-4 grid gap-3">
+        <li class="flex gap-3"><Check class="mt-1 size-5 shrink-0 text-success" aria-hidden="true" /><span>HTTPS at one name under upayan.dev</span></li>
+        <li class="flex gap-3"><Check class="mt-1 size-5 shrink-0 text-success" aria-hidden="true" /><span>Automatic updates from your GHCR image, which is public unless <Contact /> agrees to a private one</span></li>
+        <li class="flex gap-3"><Check class="mt-1 size-5 shrink-0 text-success" aria-hidden="true" /><span>Storage that stays, with backups if you ask for them</span></li>
+        <li class="flex gap-3"><Check class="mt-1 size-5 shrink-0 text-success" aria-hidden="true" /><span>Your own database, in your own chart</span></li>
+      </ul>
+    </div>
+    <div>
+      <h3 class="text-xl font-semibold">You cannot have</h3>
+      <ul class="mt-4 grid gap-3">
+        <li class="flex gap-3"><X class="mt-1 size-5 shrink-0 text-error" aria-hidden="true" /><span>Raw TCP or UDP ports</span></li>
+        <li class="flex gap-3"><X class="mt-1 size-5 shrink-0 text-error" aria-hidden="true" /><span>GPUs, or images without an amd64 build</span></li>
+        <li class="flex gap-3"><X class="mt-1 size-5 shrink-0 text-error" aria-hidden="true" /><span>A second server to take over if this one stops</span></li>
+        <li class="flex gap-3"><X class="mt-1 size-5 shrink-0 text-error" aria-hidden="true" /><span>A managed database</span></li>
+        <li class="flex gap-3"><X class="mt-1 size-5 shrink-0 text-error" aria-hidden="true" /><span>Your own domain name</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="bg-base-200 py-16 page-x sm:py-24" aria-labelledby="size-title">
+  <div class="mx-auto grid max-w-6xl items-center gap-10 md:grid-cols-[5fr_6fr]">
+    <div>
+      <h2 id="size-title" class={h2}>The default size of one app</h2>
+      <p class="mt-4 text-lg">This is the total for all your containers. The server is almost full, so ask <Contact /> before you plan a larger app, and give the reason.</p>
+      <p class="mt-4"><a class="link link-primary" href="/onboarding/#6-budget">Read the budget rules</a></p>
+    </div>
+    <div class="overflow-x-auto rounded-box border border-base-300 bg-base-100">
+      <table class="table table-lg text-[clamp(1.25rem,2.4vw,2rem)] tabular-nums">
+        <thead><tr><td></td><th scope="col" class="text-base font-medium text-base-content/70">Reserved</th><th scope="col" class="text-base font-medium text-base-content/70">Maximum</th></tr></thead>
+        <tbody>
+          <tr><th scope="row" class="font-semibold">CPU</th><td>100m</td><td>500m</td></tr>
+          <tr><th scope="row" class="font-semibold">Memory</th><td>256Mi</td><td>512Mi</td></tr>
+          <tr><th scope="row" class="font-semibold">Storage</th><td colspan="2">5Gi in total</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class={band} id="runbooks" aria-labelledby="runbooks-title">
+  <div class="mx-auto max-w-6xl">
+    <h2 id="runbooks-title" class={h2}>Fix or change something</h2>
+    <p class="mt-4 text-lg text-base-content/80">These are the runbooks that Upayan uses. Each one gives the exact steps.</p>
+    <LinkList group="runbooks" />
+  </div>
+</section>
+
+<section data-theme="noodle-dark" class="bg-crate py-16 text-base-content page-x sm:py-24" aria-labelledby="halt-title">
+  <div class="mx-auto grid max-w-6xl items-center gap-8 md:grid-cols-[232px_minmax(0,1fr)] md:gap-x-16">
+    <Noodle pose="something-wrong" alt="Noodle is worried, below a warning sign" />
+    <div>
+      <h2 id="halt-title" class={h2}>Stop before you delete</h2>
+      <p class="mt-4 max-w-[58ch] text-lg">This server holds real data. If you delete a volume, a backup snapshot, a secret, or the server and its IP address, you cannot get it back. Read the backup page first, and ask <Contact />.</p>
+      <p class="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3"><Button href="/README.html#never-delete-casually" label="Read what not to delete" kind="primary" size="lg" /><Button href="/disaster-recovery.html" label="Recover from a disaster" kind="link" size="lg" /></p>
+    </div>
+  </div>
+</section>
+
+<section class={band} id="reference" aria-labelledby="reference-title">
+  <div class="mx-auto max-w-6xl">
+    <h2 id="reference-title" class={h2}>Look something up</h2>
+    <p class="mt-4 text-lg text-base-content/80">These pages explain how the server is set up. The <a class="link link-primary" href="/adr/">decision records</a> explain why.</p>
+    <LinkList group="reference" />
+  </div>
 </section>
 </main>
 </Base>

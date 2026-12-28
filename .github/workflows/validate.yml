@@ -177,7 +177,7 @@ jobs:
       - run: |
           ansible --version | head -1
           ansible-lint --version | head -1
-      - run: ansible-galaxy collection install -r requirements.yml
+      - run: ansible-galaxy collection install --no-deps -r requirements.yml
       - run: ansible-playbook site.yml --syntax-check
       # Neither of the two checks above renders Jinja, so a template with a syntax error passes both
       # and only fails when the role runs against a host. That is how a `${#...}` array expansion

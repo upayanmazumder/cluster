@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540" role="img" aria-labelledby="overview-title overview-desc">
+  <title id="overview-title">Cluster overview</title>
+  <desc id="overview-desc">Visitors reach Cloudflare. The Hetzner Cloud Firewall lets only Cloudflare reach ports 80 and 443 on the server vps. The server runs Ubuntu 24.04, is set up by Ansible, and runs a single-node k3s. In k3s, Traefik sends traffic to the tenant apps. Argo CD pulls the k8s folder on main from GitHub and applies it to the apps. Monitoring runs Prometheus and Loki. Admins connect only over Tailscale for SSH and kubectl. The server copies restic backups to Cloudflare R2 every hour.</desc>
+  <style>
+    .bg { fill: #f6f8fe; stroke: #dde3f3; }
+    .node { fill: #ffffff; stroke: #ccd4ea; }
+    .host { fill: #fbfcff; stroke: #b9c4e4; }
+    .k3s { fill: #eef2fc; stroke: #ccd4ea; }
+    .fw { fill: #e2e9fc; stroke: #2c51cf; }
+    .yours { fill: #fce6cb; stroke: #e3c49b; }
+    .sans { font-family: "Instrument Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    .t { fill: #161b2e; font-size: 16px; font-weight: 600; }
+    .s { fill: #535b74; font-size: 13.5px; }
+    .fw-t { fill: #1c3594; font-size: 13.5px; font-weight: 600; }
+    .lab { fill: #535b74; font-size: 13px; font-weight: 600; }
+    .small { fill: #535b74; font-size: 12px; }
+    .yours-g .s { fill: #5c4a33; }
+    .yours-g .t { fill: #161b2e; }
+    .web { stroke: #2c51cf; stroke-width: 2; fill: none; }
+    .ops { stroke: #6f7896; stroke-width: 2; fill: none; }
+    .admin { stroke: #6f7896; stroke-width: 2; fill: none; stroke-dasharray: 6 5; }
+    .head-web { fill: #2c51cf; }
+    .head-ops { fill: #6f7896; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #131829; stroke: #2a3150; }
+      .node { fill: #1b2136; stroke: #333b58; }
+      .host { fill: #161c30; stroke: #3a4466; }
+      .k3s { fill: #1a2140; stroke: #333b58; }
+      .fw { fill: #1f2a52; stroke: #8fa8ff; }
+      .t { fill: #e8ebf6; }
+      .s, .lab, .small { fill: #a4adc8; }
+      .fw-t { fill: #c9d5ff; }
+      .web { stroke: #8fa8ff; }
+      .ops, .admin { stroke: #8a93ad; }
+      .head-web { fill: #8fa8ff; }
+      .head-ops { fill: #8a93ad; }
+    }
+  </style>
+  <defs>
+    <marker id="overview-web" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path class="head-web" d="M0 0 L10 5 L0 10 z"/>
+    </marker>
+    <marker id="overview-ops" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path class="head-ops" d="M0 0 L10 5 L0 10 z"/>
+    </marker>
+  </defs>
+
+  <rect class="bg" x="0.5" y="0.5" width="959" height="539" rx="16"/>
+
+  <!-- Legend -->
+  <g class="sans">
+    <path class="web" d="M24 32 H52"/>
+    <text class="small" x="60" y="36">Web traffic</text>
+    <path class="ops" d="M24 56 H52"/>
+    <text class="small" x="60" y="60">Git and backups</text>
+    <path class="admin" d="M24 80 H52"/>
+    <text class="small" x="60" y="84">Admin access</text>
+  </g>
+
+  <!-- Server and k3s regions -->
+  <rect class="host" x="200" y="216" width="560" height="300" rx="18"/>
+  <text class="sans lab" x="220" y="242">Hetzner server vps</text>
+  <text class="sans lab" x="740" y="242" text-anchor="end">Ubuntu 24.04, set up by Ansible</text>
+  <rect class="k3s" x="224" y="256" width="512" height="236" rx="14"/>
+  <text class="sans lab" x="240" y="278">k3s, single node</text>
+
+  <!-- Web traffic path, drawn under the firewall bar -->
+  <path class="web" d="M480 60 V80" marker-end="url(#overview-web)"/>
+  <path class="web" d="M480 140 V288" marker-end="url(#overview-web)"/>
+
+  <!-- Visitors -->
+  <rect class="node" x="400" y="20" width="160" height="40" rx="20"/>
+  <text class="sans t" x="480" y="45" text-anchor="middle">Visitors</text>
+
+  <!-- Cloudflare -->
+  <rect class="node" x="330" y="84" width="300" height="56" rx="12"/>
+  <text class="sans t" x="480" y="108" text-anchor="middle">Cloudflare</text>
+  <text class="sans s" x="480" y="128" text-anchor="middle">DNS, HTTPS proxy and Access</text>
+
+  <!-- Firewall -->
+  <rect class="fw" x="200" y="164" width="560" height="32" rx="8"/>
+  <text class="sans fw-t" x="480" y="185" text-anchor="middle">Hetzner Cloud Firewall: only Cloudflare reaches ports 80 and 443</text>
+
+  <!-- k3s row -->
+  <rect class="node" x="248" y="292" width="140" height="56" rx="12"/>
+  <text class="sans t" x="318" y="315" text-anchor="middle">Argo CD</text>
+  <text class="sans s" x="318" y="335" text-anchor="middle">app of apps</text>
+
+  <rect class="node" x="410" y="292" width="140" height="56" rx="12"/>
+  <text class="sans t" x="480" y="315" text-anchor="middle">Traefik</text>
+  <text class="sans s" x="480" y="335" text-anchor="middle">ingress and TLS</text>
+
+  <rect class="node" x="572" y="292" width="140" height="56" rx="12"/>
+  <text class="sans t" x="642" y="315" text-anchor="middle">Monitoring</text>
+  <text class="sans s" x="642" y="335" text-anchor="middle">Prometheus, Loki</text>
+
+  <g class="yours-g">
+    <rect class="yours" x="248" y="380" width="464" height="88" rx="12"/>
+    <text class="sans t" x="480" y="410" text-anchor="middle">Tenant apps</text>
+    <text class="sans s" x="480" y="432" text-anchor="middle">One namespace and one Argo CD Application per app</text>
+    <text class="sans s" x="480" y="452" text-anchor="middle">Images update through Argo CD Image Updater</text>
+  </g>
+
+  <path class="web" d="M480 348 V376" marker-end="url(#overview-web)"/>
+  <path class="ops" d="M318 348 V376" marker-end="url(#overview-ops)"/>
+
+  <!-- GitHub -->
+  <rect class="node" x="24" y="292" width="150" height="56" rx="12"/>
+  <text class="sans t" x="99" y="315" text-anchor="middle">GitHub</text>
+  <text class="sans s" x="99" y="335" text-anchor="middle">k8s/ on main</text>
+  <path class="ops" d="M174 320 H244" marker-end="url(#overview-ops)"/>
+  <text class="sans small" x="211" y="312" text-anchor="middle">pull</text>
+
+  <!-- Admin -->
+  <rect class="node" x="24" y="404" width="150" height="64" rx="12"/>
+  <text class="sans t" x="99" y="430" text-anchor="middle">Tailscale</text>
+  <text class="sans s" x="99" y="450" text-anchor="middle">SSH and kubectl</text>
+  <path class="admin" d="M174 436 H196" marker-end="url(#overview-ops)"/>
+
+  <!-- Backups -->
+  <rect class="node" x="786" y="404" width="150" height="64" rx="12"/>
+  <text class="sans t" x="861" y="430" text-anchor="middle">Cloudflare R2</text>
+  <text class="sans s" x="861" y="450" text-anchor="middle">hourly restic copy</text>
+  <path class="ops" d="M760 436 H782" marker-end="url(#overview-ops)"/>
+</svg>

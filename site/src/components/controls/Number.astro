@@ -9,5 +9,5 @@ interface Props {
 const { field } = Astro.props;
 ---
 
-<input class="input input-number" type="number" inputmode="numeric" min="0" step="1" name={field.name} value={field.value} />
+<input class="input w-full tabular-nums" type="number" inputmode="numeric" min="0" step="1" name={field.name} value={field.value} />
 {field.suggest && <Options values={field.suggest} />}

@@ -1,0 +1,29 @@
+---
+// The pages of one group, with their descriptions.
+import { BookOpen, Image, Rocket, Scale, Wrench } from "@lucide/astro";
+import { getDocs, type Group } from "../../lib/docs";
+
+interface Props {
+  group: Group;
+}
+const { group } = Astro.props;
+const icons = { runbooks: Wrench, reference: BookOpen, onboarding: Rocket, adr: Scale, assets: Image };
+const Icon = icons[group];
+const docs = (await getDocs()).filter((doc) => doc.group === group && !doc.file.endsWith("README.md"));
+---
+
+<ul class="mt-8 grid gap-x-10 gap-y-1 md:grid-cols-2">
+  {
+    docs.map((doc) => (
+      <li>
+        <a class="group -mx-4 flex gap-4 rounded-box p-4 no-underline hover:bg-base-200" href={doc.href}>
+          <Icon class="mt-1 size-5 shrink-0 text-primary" aria-hidden="true" />
+          <span>
+            <span class="block text-lg font-semibold text-base-content group-hover:text-primary group-hover:underline">{doc.label}</span>
+            <span class="mt-1 block text-base-content/70">{doc.description}</span>
+          </span>
+        </a>
+      </li>
+    ))
+  }
+</ul>

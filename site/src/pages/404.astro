@@ -1,6 +1,6 @@
 ---
 // GitHub Pages shows this page for every address of the site that does not exist.
-import Button from "../components/Button.astro";
+import Button from "../components/ui/Button.astro";
 import Noodle from "../components/Noodle.astro";
 import Base from "../layouts/Base.astro";
 import { getDocs } from "../lib/docs";
@@ -10,13 +10,13 @@ const docs = (await getDocs()).map(({ href, label }) => ({ href, label }));
 ---
 
 <Base title={title} description="The docs have no page at this address. Open the documentation index to find the right one." noindex>
-<main id="main" class="home">
-<section class="lost lost-page">
+<main id="main">
+<section class="lost grid min-h-[calc(100svh-10rem)] items-center gap-8 bg-dough py-16 text-crate page-x md:grid-cols-[232px_minmax(0,1fr)] md:gap-x-16" data-theme="noodle">
   <Noodle pose="checking" alt="Noodle searches on a laptop" />
   <div>
-    <h1>{title}</h1>
-    <p id="near" hidden>Did you mean <a></a>?</p>
-    <p class="actions"><Button href="/README.html" label="See all pages" /> <Button href="/" label="Go to the home page" kind="text" /></p>
+    <h1 class="text-[clamp(2.125rem,5vw,4.5rem)] font-semibold leading-[1.05] tracking-tight">{title}</h1>
+    <p id="near" class="mt-4 max-w-[48ch] text-xl" hidden>Did you mean <a class="link link-primary"></a>?</p>
+    <p class="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3"><Button href="/README.html" label="See all pages" size="lg" /><Button href="/" label="Go to the home page" kind="link" size="lg" /></p>
   </div>
 </section>
 </main>
