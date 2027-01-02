@@ -248,12 +248,27 @@ class BackupBehavior(unittest.TestCase):
 
     def seed_artifacts(
         self, omit: str | None = None, empty: str | None = None, truncated: str | None = None,
+        variant_sql: str | None = None, drop_role: str | None = None,
     ) -> None:
+        """Stage the artifacts by hand. `variant_sql` dumps an altered copy of the live database, so the
+        dump lacks something live still has. `drop_role` removes one role from the globals file."""
         pg = self.staging / "class-A" / "pg"
         pg.mkdir(parents=True)
+        source = "fixture"
+        if variant_sql is not None:
+            source = "fixture_variant"
+            run(["docker", "exec", self.live, "createdb", "-U", "fixture", "-T", "fixture", source])
+            self.addCleanup(subprocess.run, ["docker", "exec", self.live, "dropdb", "-U", "fixture",
+                                             "--if-exists", source],
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+            run(["docker", "exec", self.live, "psql", "-v", "ON_ERROR_STOP=1", "-U", "fixture",
+                 "-d", source, "-c", variant_sql])
         run(["docker", "exec", self.live, "sh", "-c",
-             'pg_dump -U fixture -Fc fixture -f /tmp/backup.dump; '
+             f'pg_dump -U fixture -Fc {source} -f /tmp/backup.dump; '
              'pg_dumpall -U fixture --globals-only -f /tmp/backup-globals.sql'])
+        if drop_role is not None:
+            run(["docker", "exec", self.live, "sh", "-c",
+                 f"sed -i -E '/ROLE {drop_role}[ ;]|TO {drop_role}[ ;]|^GRANT {drop_role} /d' /tmp/backup-globals.sql"])
         for suffix, remote in ((".dump", "backup.dump"), ("-globals.sql", "backup-globals.sql")):
             if suffix == omit:
                 continue
@@ -268,6 +283,33 @@ class BackupBehavior(unittest.TestCase):
     def psql(self, sql: str) -> None:
         run(["docker", "exec", self.live, "psql", "-v", "ON_ERROR_STOP=1",
              "-U", "fixture", "-d", "fixture", "-c", sql])
+
+    def add_rls_fixture(self) -> None:
+        """Two tables with row-level security, three roles (one BYPASSRLS), passwords and grants."""
+        self.psql(
+            "create role app_rw login password 'prod-secret-rw'; "
+            "create role app_admin login bypassrls password 'prod-secret-admin'; "
+            "create role app_ro nologin; "
+            "grant app_ro to app_rw; "
+            "create table tenant_notes(id integer primary key, tenant integer not null, body text); "
+            "create table tenant_files(id integer primary key, tenant integer not null, name text); "
+            "insert into tenant_notes values (1, 1, 'a'), (2, 2, 'b'); "
+            "insert into tenant_files values (1, 1, 'f'); "
+            "alter table tenant_notes enable row level security; "
+            "alter table tenant_notes force row level security; "
+            "alter table tenant_files enable row level security; "
+            "create policy notes_by_tenant on tenant_notes for select to app_rw, app_ro "
+            "using (tenant = current_setting('app.tenant', true)::int); "
+            "create policy files_by_tenant on tenant_files to app_rw "
+            "using (tenant = current_setting('app.tenant', true)::int) "
+            "with check (tenant = current_setting('app.tenant', true)::int); "
+            "grant usage on schema public to app_rw, app_ro, app_admin; "
+            "grant select on tenant_notes, tenant_files to app_ro; "
+            "grant select, insert, update on tenant_notes, tenant_files to app_rw; "
+            "grant all on tenant_notes, tenant_files to app_admin;")
+        self.addCleanup(self.psql, "drop table if exists tenant_notes, tenant_files; "
+                                   "drop owned by app_rw, app_admin, app_ro; "
+                                   "drop role if exists app_rw, app_admin, app_ro")
 
     def add_bad_count_view(self) -> None:
         self.psql("create view fixture_bad_count as "
@@ -417,9 +459,49 @@ class BackupBehavior(unittest.TestCase):
         self.assertIn("rows live=2 restored=2", output)
         self.assertNotEqual(self.drill_metric.read_text(), 'vps_restore_test_last_success_timestamp{class="A"} 11\n')
         commands = [item["kubectl"] for item in self.events() if "kubectl" in item]
-        self.assertTrue(any("pg_restore" in command and "--no-owner" in command for command in commands))
+        self.assertTrue(any("pg_restore" in command and "--exit-on-error" in command for command in commands))
+        self.assertFalse(any("--no-owner" in command or "--no-privileges" in command for command in commands))
         self.assertTrue(any(command[:3] == ["delete", "namespace", "restore-test"] for command in commands))
         self.assertFalse((self.base / "scratch" / "vps-restore-test-A").exists())
+
+    def test_rls_roles_policies_grants_and_logins_are_restored(self) -> None:
+        self.add_rls_fixture()
+        self.script("vps-backup.sh", True)
+        output = self.script("vps-restore-test.sh", True)
+        for expected in ("drill passed (class A)", "4 roles match", "3 row-level security flags match",
+                         "2 policies match", "table and schema grants match",
+                         "3 login role(s) connected with their scratch password and ran select 1",
+                         "restore and checks passed; elapsed:"):
+            self.assertIn(expected, output)
+        self.assertNotIn("prod-secret", output)
+        self.assertIn("vps_restore_test_duration_seconds", self.drill_metric.read_text())
+        commands = self.kubectl_commands()
+        self.assertFalse(any("prod-secret" in " ".join(command) or "SCRAM-SHA-256" in " ".join(command)
+                             for command in commands))
+
+    def test_globals_without_a_required_role_fail_although_counts_match(self) -> None:
+        self.add_rls_fixture()
+        self.seed_artifacts(drop_role="app_ro")
+        output = self.script("vps-restore-test.sh", False)
+        self.assertIn("pg_restore failed", output)
+        self.assertNotIn("drill passed", output)
+        self.assertEqual(self.drill_metric.read_text(),
+                         'vps_restore_test_last_success_timestamp{class="A"} 11\n')
+
+    def test_dump_without_a_policy_fails(self) -> None:
+        self.add_rls_fixture()
+        self.seed_artifacts(variant_sql="drop policy files_by_tenant on tenant_files")
+        output = self.script("vps-restore-test.sh", False)
+        self.assertIn("policies differ, 1 object(s) — missing 1: public.tenant_files policy files_by_tenant", output)
+        self.assertIn("policies comparison failed", output)
+        self.assertNotIn("drill passed", output)
+
+    def test_dump_without_a_grant_fails(self) -> None:
+        self.add_rls_fixture()
+        self.seed_artifacts(variant_sql="revoke insert on tenant_notes from app_rw")
+        output = self.script("vps-restore-test.sh", False)
+        self.assertIn("table and schema grants differ, 1 object(s) — changed 1: app_rw on public.tenant_notes", output)
+        self.assertNotIn("drill passed", output)
 
     def test_failed_dump_keeps_other_target_diagnostics(self) -> None:
         shutil.rmtree(self.raw)
@@ -505,7 +587,7 @@ class BackupBehavior(unittest.TestCase):
         self.assertIn("refusing import", output)
         self.assertEqual(self.drill_metric.read_text(), 'vps_restore_test_last_success_timestamp{class="A"} 11\n')
         commands = [item["kubectl"] for item in self.events() if "kubectl" in item]
-        self.assertFalse(any("pg_restore" in command and "--no-owner" in command for command in commands))
+        self.assertFalse(any("pg_restore" in command and "--exit-on-error" in command for command in commands))
 
     def test_real_restic_restore_read_failure_refuses_scratch(self) -> None:
         self.seed_artifacts()

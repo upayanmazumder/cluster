@@ -107,6 +107,13 @@ The registry lists every target and its class. Class A holds the `vcap-staging` 
     stops before scratch operations. If `pg_restore --list` fails, it stops before import. Class A
     requires `gitorgasm/postgres`. Class C requires each of its `postgres` targets. The drill imports
     each dump into scratch and compares tables and counts with live.
+    It also creates the roles from the globals file in scratch, without production passwords, and
+    restores the dump with owners, privileges and policies. `pg_restore --exit-on-error` fails
+    the drill on any error. The drill compares roles, row-level security flags, policies and
+    effective grants with live. It names the differing objects and never prints a secret. Every
+    login role must connect with a random scratch password and run `select 1`. The drill prints
+    the elapsed time of each workload and writes `vps_restore_test_duration_seconds`. Time never
+    decides the result.
     The count queries on live and scratch Postgres or Mongo must both succeed. Malformed, negative
     or duplicate count records fail the drill, and so do count-processing failures. A failed drill
     does not advance the per-class metric. Query errors cannot become two empty results that

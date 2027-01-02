@@ -243,6 +243,9 @@ Delete the temporary pod before you leave. Do not delete the PVC, the PV, or the
 
 The restore drill script is the reference for these steps. It restores the newest snapshot for class A or
 class C. It imports each logical dump into a scratch database and checks the raw Postgres trees.
+For each logical dump it also creates the roles from the globals file without their passwords,
+restores owners, grants and policies strictly, compares them with production and proves that each
+login role can connect.
 It removes its scratch namespaces when it ends.
 
 ```bash
