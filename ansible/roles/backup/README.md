@@ -152,7 +152,9 @@ rules are intended to make deletion impossible. The offsite repository grows mon
    because that is the scratch superuser. It then compares production and scratch: roles
    (login, superuser, bypassrls, inherit, create, replication, connection limit and memberships),
    row-level security flags and owner of each table, policies (command, roles, `USING` and
-   `WITH CHECK`), and effective table and schema grants. It reports the number and the names of
+   `WITH CHECK`), effective table and schema grants, column grants, functions and procedures
+   outside system schemas and extensions (owner, `SECURITY DEFINER`, volatility, `proconfig` and
+   the roles that may `EXECUTE`; never the body), and sequence privileges. It reports the number and the names of
    differences, never an expression or a secret. Last, every login role must connect to the
    restored database with its scratch password and run `select 1`. A wrong password must fail
    first, otherwise the proof is void. The grantor of a role membership and database-level
@@ -203,7 +205,8 @@ Run from the repository root. CI runs this harness in the Ansible validation job
 real templates with synthetic paths, runs real restic backups/restores and Docker PostgreSQL
 dumps/imports/count queries, and adapts only fixture Kubernetes metadata/transport to Docker.
 It checks successful backup/drill metrics, a restore of row-level security policies, grants,
-roles and logins with one failing case each for a missing role, policy and grant, target/copy/registry/repository failures, a real restic
+roles and logins with one failing case each for a missing role, policy, table grant, column grant and
+`EXECUTE` grant, target/copy/registry/repository failures, a real restic
 exit-3 partial snapshot, missing/empty/truncated artifacts, a real restic restore read failure,
 and SQLite/file backup behavior. Real PostgreSQL division-by-zero views exercise live-only,
 scratch-only and both-side count failures; a newline identifier exercises malformed count output.

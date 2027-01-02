@@ -300,14 +300,23 @@ class BackupBehavior(unittest.TestCase):
             "alter table tenant_files enable row level security; "
             "create policy notes_by_tenant on tenant_notes for select to app_rw, app_ro "
             "using (tenant = current_setting('app.tenant', true)::int); "
+            "create function public.tenant_allowed(t integer) returns boolean language sql "
+            "security definer set search_path = public stable as 'select t = 1'; "
+            "revoke execute on function public.tenant_allowed(integer) from public; "
+            "grant execute on function public.tenant_allowed(integer) to app_rw; "
+            "create sequence tenant_seq; "
+            "grant usage, select on sequence tenant_seq to app_rw; "
             "create policy files_by_tenant on tenant_files to app_rw "
-            "using (tenant = current_setting('app.tenant', true)::int) "
+            "using (tenant = current_setting('app.tenant', true)::int or public.tenant_allowed(tenant)) "
             "with check (tenant = current_setting('app.tenant', true)::int); "
             "grant usage on schema public to app_rw, app_ro, app_admin; "
-            "grant select on tenant_notes, tenant_files to app_ro; "
+            "grant select on tenant_notes to app_ro; "
+            "grant select (id, tenant) on tenant_files to app_ro; "
             "grant select, insert, update on tenant_notes, tenant_files to app_rw; "
             "grant all on tenant_notes, tenant_files to app_admin;")
         self.addCleanup(self.psql, "drop table if exists tenant_notes, tenant_files; "
+                                   "drop function if exists public.tenant_allowed(integer); "
+                                   "drop sequence if exists tenant_seq; "
                                    "drop owned by app_rw, app_admin, app_ro; "
                                    "drop role if exists app_rw, app_admin, app_ro")
 
@@ -469,7 +478,8 @@ class BackupBehavior(unittest.TestCase):
         self.script("vps-backup.sh", True)
         output = self.script("vps-restore-test.sh", True)
         for expected in ("drill passed (class A)", "4 roles match", "3 row-level security flags match",
-                         "2 policies match", "table and schema grants match",
+                         "2 policies match", "table and schema grants match", "column grants match",
+                         "functions and EXECUTE grants match", "sequence grants match",
                          "3 login role(s) connected with their scratch password and ran select 1",
                          "restore and checks passed; elapsed:"):
             self.assertIn(expected, output)
@@ -501,6 +511,56 @@ class BackupBehavior(unittest.TestCase):
         self.seed_artifacts(variant_sql="revoke insert on tenant_notes from app_rw")
         output = self.script("vps-restore-test.sh", False)
         self.assertIn("table and schema grants differ, 1 object(s) — changed 1: app_rw on public.tenant_notes", output)
+        self.assertNotIn("drill passed", output)
+
+    def add_many_tables(self) -> None:
+        """400 tables with 63-character names (the identifier limit): the grants output exceeds 128 KiB."""
+        names = [f"large_catalog_fixture_table_{i:04d}_" + "x" * 30 for i in range(400)]
+        self.psql("; ".join(f"create table {name}(id integer)" for name in names)
+                  + "; grant select on " + ", ".join(names) + " to app_rw, app_ro")
+        self.addCleanup(self.psql, "drop table if exists " + ", ".join(names))
+        self.large_table = names[0]
+
+    def test_catalog_output_above_128_kib_still_compares(self) -> None:
+        self.add_rls_fixture()
+        self.add_many_tables()
+        self.script("vps-backup.sh", True)
+        output = self.script("vps-restore-test.sh", True)
+        self.assertIn("table and schema grants match", output)
+        self.assertIn("drill passed (class A)", output)
+        # A lower bound of the grants output: one JSON row per non-system role and public table.
+        sql = ("select sum(length(json_build_object('k', r.rolname || ' on public.' || c.relname, "
+               "'v', 'SELECT')::text) + 1) from pg_roles r cross join pg_class c "
+               "join pg_namespace n on n.oid = c.relnamespace where r.rolname !~ '^pg_' "
+               "and n.nspname = 'public' and c.relkind = 'r'")
+        size = int(run(["docker", "exec", self.live, "psql", "-U", "fixture", "-d", "fixture",
+                        "-tA", "-c", sql]).stdout)
+        self.assertGreater(size, 128 * 1024)
+
+    def test_missing_grant_in_catalog_above_128_kib_names_the_object(self) -> None:
+        self.add_rls_fixture()
+        self.add_many_tables()
+        self.seed_artifacts(variant_sql=f"revoke select on {self.large_table} from app_ro")
+        output = self.script("vps-restore-test.sh", False)
+        self.assertIn("rows live=", output)
+        self.assertIn(f"table and schema grants differ, 1 object(s) — changed 1: app_ro on public.{self.large_table}", output)
+        self.assertNotIn("drill passed", output)
+
+    def test_dump_without_a_column_grant_fails(self) -> None:
+        self.add_rls_fixture()
+        self.seed_artifacts(variant_sql="revoke select (id, tenant) on tenant_files from app_ro")
+        output = self.script("vps-restore-test.sh", False)
+        self.assertIn("rows live=", output)
+        self.assertIn("column grants differ, 1 object(s) — missing 1: app_ro on public.tenant_files columns", output)
+        self.assertNotIn("drill passed", output)
+
+    def test_dump_without_an_execute_grant_fails(self) -> None:
+        self.add_rls_fixture()
+        self.seed_artifacts(variant_sql="revoke execute on function public.tenant_allowed(integer) from app_rw")
+        output = self.script("vps-restore-test.sh", False)
+        self.assertIn("rows live=", output)
+        self.assertIn("functions and EXECUTE grants differ, 1 object(s) — missing 1: "
+                      "app_rw execute public.tenant_allowed(integer)", output)
         self.assertNotIn("drill passed", output)
 
     def test_failed_dump_keeps_other_target_diagnostics(self) -> None:

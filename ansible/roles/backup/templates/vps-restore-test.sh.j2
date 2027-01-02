@@ -417,6 +417,17 @@ RLS_SQL="select json_build_object('k', n.nspname || '.' || c.relname, 'v', 'owne
 POLICIES_SQL="select json_build_object('k', schemaname || '.' || tablename || ' policy ' || policyname, 'v', concat_ws(' | ', 'cmd=' || cmd, 'permissive=' || permissive, 'roles=' || coalesce((select string_agg(x, ',' order by x) from unnest(roles) x), ''), 'using=' || coalesce(qual, ''), 'check=' || coalesce(with_check, '')))::text from pg_policies order by 1"
 GRANTS_SQL="select json_build_object('k', r.rolname || ' on ' || n.nspname || '.' || c.relname, 'v', coalesce((select string_agg(p, ',' order by p) from unnest(array['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER']) p where has_table_privilege(r.oid, c.oid, p)), ''))::text from pg_roles r cross join pg_class c join pg_namespace n on n.oid = c.relnamespace where r.rolname !~ '^pg_' and r.rolname <> 'drill' and c.relkind in ('r', 'p', 'v', 'm', 'f') and n.nspname !~ '^pg_' and n.nspname <> 'information_schema' union all select json_build_object('k', r.rolname || ' on schema ' || n.nspname, 'v', coalesce((select string_agg(p, ',' order by p) from unnest(array['USAGE', 'CREATE']) p where has_schema_privilege(r.oid, n.oid, p)), ''))::text from pg_roles r cross join pg_namespace n where r.rolname !~ '^pg_' and r.rolname <> 'drill' and n.nspname !~ '^pg_' and n.nspname <> 'information_schema' order by 1"
 
+# Column grants: per role and table, the columns a privilege reaches only through a column grant,
+# because the table privilege itself is missing. One row per role and table that has such columns.
+COLUMN_GRANTS_SQL="select json_build_object('k', k, 'v', v)::text from (select r.rolname || ' on ' || n.nspname || '.' || c.relname || ' columns' as k, (select string_agg(x.p || '(' || x.cols || ')', ';' order by x.p) from (select p, string_agg(a.attname, ',' order by a.attname) as cols from unnest(array['SELECT', 'INSERT', 'UPDATE', 'REFERENCES']) p join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped and a.attacl is not null where not has_table_privilege(r.oid, c.oid, p) and has_column_privilege(r.oid, c.oid, a.attnum, p) group by p) x) as v from pg_roles r cross join pg_class c join pg_namespace n on n.oid = c.relnamespace where r.rolname !~ '^pg_' and r.rolname <> 'drill' and not r.rolsuper and c.relkind in ('r', 'p', 'v', 'm', 'f') and n.nspname !~ '^pg_' and n.nspname <> 'information_schema' and exists (select 1 from pg_attribute a2 where a2.attrelid = c.oid and a2.attacl is not null)) t where v is not null order by 1"
+# Functions and procedures outside the system schemas and outside extensions (an extension's members
+# are the same on both sides by definition): identity by schema, name and argument types, with the
+# owner, SECURITY DEFINER, volatility and settings, and one row per role that may EXECUTE. The body is
+# never selected.
+FUNCTIONS_SQL="with f as (select p.oid, p.prokind, p.prosecdef, p.provolatile, p.proconfig, p.proowner, n.nspname || '.' || p.proname || '(' || coalesce((select string_agg(t::regtype::text, ',' order by o) from unnest(p.proargtypes::oid[]) with ordinality u(t, o)), '') || ')' as ident from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname !~ '^pg_' and n.nspname <> 'information_schema' and not exists (select 1 from pg_depend d where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e')) select json_build_object('k', 'function ' || ident, 'v', concat_ws(',', 'kind=' || prokind::text, 'owner=' || pg_get_userbyid(proowner), 'secdef=' || prosecdef, 'volatile=' || provolatile::text, 'config=' || coalesce(array_to_string(proconfig, ';'), '')))::text from f union all select json_build_object('k', r.rolname || ' execute ' || f.ident, 'v', 'true')::text from f cross join pg_roles r where r.rolname !~ '^pg_' and r.rolname <> 'drill' and not r.rolsuper and has_function_privilege(r.oid, f.oid, 'EXECUTE') order by 1"
+# Sequences: the privileges each role really has, one row per role and sequence with any.
+SEQUENCES_SQL="select json_build_object('k', k, 'v', v)::text from (select r.rolname || ' on sequence ' || n.nspname || '.' || c.relname as k, (select string_agg(p, ',' order by p) from unnest(array['SELECT', 'UPDATE', 'USAGE']) p where has_sequence_privilege(r.oid, c.oid, p)) as v from pg_roles r cross join pg_class c join pg_namespace n on n.oid = c.relnamespace where r.rolname !~ '^pg_' and r.rolname <> 'drill' and not r.rolsuper and c.relkind = 'S' and n.nspname !~ '^pg_' and n.nspname <> 'information_schema') t where v is not null order by 1"
+
 # Same read path to production as the row counts: psql inside the live pod as its own superuser.
 # shellcheck disable=SC2016 # the single-quoted script is expanded by the shell inside the pod
 live_psql() { # $1 = namespace, $2 = pod, $3 = sql
@@ -424,8 +435,9 @@ live_psql() { # $1 = namespace, $2 = pod, $3 = sql
 }
 
 # Reports how many objects differ and their names. It never prints an attribute, expression or
-# password, because an expression can hold a literal.
-compare_catalog() {
+# password, because an expression can hold a literal. The rows come in files, not arguments: one
+# argument is limited to 128 KiB, and roles times tables can be larger.
+compare_catalog() { # $1 = label, $2 = live rows file, $3 = scratch rows file
   python3 - "$1" "$2" "$3" <<'PYCATALOG'
 import json
 import sys
@@ -450,8 +462,9 @@ def names(keys):
 
 label = sys.argv[1]
 try:
-    live, restored = parse(sys.argv[2]), parse(sys.argv[3])
-except ValueError as error:
+    with open(sys.argv[2], encoding="utf-8") as live_file, open(sys.argv[3], encoding="utf-8") as restored_file:
+        live, restored = parse(live_file.read()), parse(restored_file.read())
+except (OSError, ValueError) as error:
     sys.exit(f"invalid {label} query output: {error}")
 missing = live.keys() - restored.keys()
 extra = restored.keys() - live.keys()
@@ -617,15 +630,17 @@ while IFS= read -r target; do
   fi
   echo "  $tns/$workload: $toc TOC entries, $comparison"
 
-  # Roles, row-level security, policies and effective grants. Every comparison runs, so one run
+  # Roles, row-level security, policies, and effective table, column, function and sequence grants. Every comparison runs, so one run
   # names all the differences.
   catalog_bad=0
-  for check in "roles|$ROLES_SQL" "row-level security flags|$RLS_SQL" "policies|$POLICIES_SQL" "table and schema grants|$GRANTS_SQL"; do
+  live_rows="$WORKDIR/live-rows.txt"; scratch_rows="$WORKDIR/scratch-rows.txt"
+  : >"$live_rows"; : >"$scratch_rows"; chmod 600 "$live_rows" "$scratch_rows"
+  for check in "roles|$ROLES_SQL" "row-level security flags|$RLS_SQL" "policies|$POLICIES_SQL" "table and schema grants|$GRANTS_SQL" "column grants|$COLUMN_GRANTS_SQL" "functions and EXECUTE grants|$FUNCTIONS_SQL" "sequence grants|$SEQUENCES_SQL"; do
     label=${check%%|*}; sql=${check#*|}
-    if ! live_rows=$(live_psql "$tns" "$pod" "$sql"); then
+    if ! live_psql "$tns" "$pod" "$sql" >"$live_rows"; then
       fail "$tns/$workload: live $label query failed"; catalog_bad=1; continue
     fi
-    if ! scratch_rows=$(scratch_psql "$scratch_pod" "$scratch_db" "$sql"); then
+    if ! scratch_psql "$scratch_pod" "$scratch_db" "$sql" >"$scratch_rows"; then
       fail "$tns/$workload: scratch $label query failed"; catalog_bad=1; continue
     fi
     if ! comparison=$(compare_catalog "$label" "$live_rows" "$scratch_rows"); then
