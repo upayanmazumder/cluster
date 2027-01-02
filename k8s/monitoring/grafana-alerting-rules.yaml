@@ -2024,3 +2024,303 @@ groups:
     annotations:
       summary: 'Gitorgasm reports {{ $values.B.Value }} stalled collection attempts. Check worker health, queue age, and upstream errors.'
       description: 'At least one runnable collection has not written a new checkpoint for 15 minutes. The condition persisted for 5 more minutes.'
+  - uid: gitorgasm-ingestion-work-overdue
+    title: Gitorgasm activity waits for over 6 hours
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        editorMode: code
+        expr: 'max(gitorgasm_contribution_dirty_oldest_age_seconds{namespace="gitorgasm",container="worker",state=~"pending|backoff"})'
+        instant: true
+        range: false
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: A
+    - refId: B
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: __expr__
+      model:
+        type: reduce
+        expression: A
+        reducer: last
+        settings:
+          mode: dropNN
+        refId: B
+    - refId: C
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: __expr__
+      model:
+        type: threshold
+        expression: B
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 21600
+          operator:
+            type: and
+          query:
+            params:
+            - C
+          reducer:
+            type: last
+            params: []
+        refId: C
+    for: 15m
+    noDataState: OK
+    execErrState: Error
+    labels:
+      severity: warning
+      namespace: gitorgasm
+    annotations:
+      summary: 'The oldest changed GitHub object of Gitorgasm has waited for {{ humanizeDuration $values.B.Value }}. Scores and activity of at least one organization are not up to date.'
+      description: 'Compare gitorgasm_contribution_dirty_sources by state and look at the worker log. Do not delete dirty sources or reset the queue. This alert exists because ingestion stopped for 10 days in December 2026 without a page.'
+  - uid: gitorgasm-ingestion-objects-quarantined
+    title: Gitorgasm could not read some GitHub objects
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        editorMode: code
+        expr: 'sum(gitorgasm_contribution_dirty_sources{namespace="gitorgasm",container="worker",state="quarantined"})'
+        instant: true
+        range: false
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: A
+    - refId: B
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: __expr__
+      model:
+        type: reduce
+        expression: A
+        reducer: last
+        settings:
+          mode: dropNN
+        refId: B
+    - refId: C
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: __expr__
+      model:
+        type: threshold
+        expression: B
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+          operator:
+            type: and
+          query:
+            params:
+            - C
+          reducer:
+            type: last
+            params: []
+        refId: C
+    for: 15m
+    noDataState: OK
+    execErrState: Error
+    labels:
+      severity: warning
+      namespace: gitorgasm
+    annotations:
+      summary: 'Gitorgasm set {{ $values.B.Value }} GitHub objects aside, because their data could not be read. All other work continues.'
+      description: 'See gitorgasm_contribution_dirty_quarantined_sources by reason. An object is read again when it changes on GitHub or when a full pass reads it. Many objects at the same time point to a change of the GitHub API.'
+  - uid: gitorgasm-job-metrics-blind
+    title: Gitorgasm job metrics are not updated
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        editorMode: code
+        expr: '(time() - max(gitorgasm_job_metrics_last_success_timestamp_seconds{namespace="gitorgasm",container="worker"})) or absent(gitorgasm_job_metrics_last_success_timestamp_seconds{namespace="gitorgasm",container="worker"}) * 999999'
+        instant: true
+        range: false
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: A
+    - refId: B
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: __expr__
+      model:
+        type: reduce
+        expression: A
+        reducer: last
+        settings:
+          mode: dropNN
+        refId: B
+    - refId: C
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: __expr__
+      model:
+        type: threshold
+        expression: B
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 300
+          operator:
+            type: and
+          query:
+            params:
+            - C
+          reducer:
+            type: last
+            params: []
+        refId: C
+    for: 5m
+    noDataState: OK
+    execErrState: Error
+    labels:
+      severity: warning
+      namespace: gitorgasm
+    annotations:
+      summary: 'The Gitorgasm worker has not measured its queues for over 5 minutes. The other Gitorgasm ingestion alerts are blind until this is fixed.'
+      description: 'The worker answers on /metrics with old values while its database query fails. Check the worker log for the sampler error and the pod state.'
+  - uid: gitorgasm-job-attempts-exhausted
+    title: A Gitorgasm background job used all its attempts
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        editorMode: code
+        expr: 'sum(increase(gitorgasm_jobs_total{namespace="gitorgasm",container="worker",outcome="discarded"}[1h]))'
+        instant: true
+        range: false
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: A
+    - refId: B
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: __expr__
+      model:
+        type: reduce
+        expression: A
+        reducer: last
+        settings:
+          mode: dropNN
+        refId: B
+    - refId: C
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: __expr__
+      model:
+        type: threshold
+        expression: B
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+          operator:
+            type: and
+          query:
+            params:
+            - C
+          reducer:
+            type: last
+            params: []
+        refId: C
+    for: 5m
+    noDataState: OK
+    execErrState: Error
+    labels:
+      severity: warning
+      namespace: gitorgasm
+    annotations:
+      summary: 'At least one Gitorgasm job failed for good in the last hour.'
+      description: 'Group gitorgasm_jobs_total by kind and outcome to find the job. The worker log has the fixed error reason.'
+  - uid: gitorgasm-ingestion-run-idle
+    title: A Gitorgasm collection run is idle
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        editorMode: code
+        expr: 'max(gitorgasm_ingestion_idle_runs{namespace="gitorgasm",container="worker"})'
+        instant: true
+        range: false
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: A
+    - refId: B
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: __expr__
+      model:
+        type: reduce
+        expression: A
+        reducer: last
+        settings:
+          mode: dropNN
+        refId: B
+    - refId: C
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: __expr__
+      model:
+        type: threshold
+        expression: B
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+          operator:
+            type: and
+          query:
+            params:
+            - C
+          reducer:
+            type: last
+            params: []
+        refId: C
+    for: 15m
+    noDataState: OK
+    execErrState: Error
+    labels:
+      severity: warning
+      namespace: gitorgasm
+    annotations:
+      summary: 'Gitorgasm has {{ $values.B.Value }} open collection runs without a job that continues them.'
+      description: 'An idle full run has no waiting source, so the overdue alert does not see it. Check the worker log and the ingestion queue.'
