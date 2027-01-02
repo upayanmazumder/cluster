@@ -67,7 +67,8 @@ backup_restic_repository: /var/backups/restic
 # Backup/restore acceptance must accompany changes to either pin. Unknown releases fail closed.
 restic_versions:
   noble: "0.16.4-2ubuntu0.24.04.3"
-  resolute: "0.18.1-3ubuntu1"
+  # Security update of Ubuntu Pro (ESM). A node without an Ubuntu Pro subscription does not find it.
+  resolute: "0.18.1-3ubuntu1+esm1"
 restic_version: "{{ restic_versions[ansible_facts['distribution_release']] }}"
 
 # tailscale role — ANS-002
