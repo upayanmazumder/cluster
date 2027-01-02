@@ -8,10 +8,15 @@
 #   1. restores the newest class snapshot into a scratch directory,
 #   2. requires every configured logical dump and globals file before any scratch import,
 #   3. validates raw database trees (Postgres and Mongo) that are backed up as static files,
-#   4. lists each logical dump with pg_restore, imports it, and compares it with the live database,
-#   5. diffs each restored file tree against the live directory,
-#   6. deletes the scratch namespace,
-#   7. writes a success timestamp only if everything passed.
+#   4. lists each logical dump with pg_restore, creates the roles from the globals file (without their
+#      production passwords), imports the dump with owners, privileges and policies, and compares
+#      tables, row counts, roles, row-level security, policies and grants with the live database,
+#   5. proves that every login role can connect to the restored database with a scratch password,
+#   6. diffs each restored file tree against the live directory,
+#   7. deletes the scratch namespace,
+#   8. writes a success timestamp only if everything passed.
+#
+# The elapsed time is recorded next to the result and never decides it.
 #
 # Usage: vps-restore-test.sh [A|C]     (default A)
 #
@@ -32,6 +37,7 @@
 # production instance, which the brief explicitly does not ask for.
 set -uo pipefail
 
+DRILL_START=$SECONDS
 DRILL_CLASS="${1:-A}"
 case "$DRILL_CLASS" in
   A|C) ;;
@@ -56,7 +62,12 @@ if [ "$DRILL_CLASS" = "A" ]; then
 else
   SCRATCH_NS="restore-test-$(printf '%s' "$DRILL_CLASS" | tr '[:upper:]' '[:lower:]')"
 fi
-SCRATCH_PASSWORD="drill-$(date +%s)"
+# The scratch server holds a copy of production data, so its superuser password is random.
+SCRATCH_PASSWORD=$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')
+if ! [[ "$SCRATCH_PASSWORD" =~ ^[0-9a-f]{48}$ ]]; then
+  echo "could not generate a random scratch password" >&2
+  exit 1
+fi
 
 if [ -z "$RESTIC_REPOSITORY" ]; then
   echo "restic_repository not set — nothing to drill (see roles/backup/README.md)" >&2
@@ -128,7 +139,8 @@ fi
 
 # Check expected artifacts, not just whichever dumps happened to be restored. A partial historical
 # class snapshot may still carry the trusted tag. Even valid raw targets cannot mask a missing
-# Gitorgasm dump or globals file. Globals are required for recovery, but never imported into live DBs.
+# Gitorgasm dump or globals file. Globals are never imported into live DBs. Section 3 applies them to
+# the scratch server, without passwords, so that owners, grants and policies can be restored strictly.
 while IFS= read -r target; do
   tns=$(jq -r .namespace <<<"$target")
   workload=$(jq -r .workload <<<"$target")
@@ -199,7 +211,7 @@ scratch_pod_for() {
   echo "restore-pg-${slug:0:40}"
 }
 
-ensure_scratch_ns() {
+create_scratch_ns() {
   scratch_started=1
   local phase out
   phase=$(kubectl get namespace "$SCRATCH_NS" -o jsonpath='{.status.phase}' 2>/dev/null || true)
@@ -239,6 +251,33 @@ ensure_scratch_ns() {
     fi
   fi
   return 0
+}
+
+# The scratch servers hold a copy of production data, and other Pods can reach a Pod IP. This policy
+# selects every Pod in the scratch namespace and allows no ingress and no egress, so it covers the
+# Postgres and the Mongo scratch Pods. Nothing here needs the Pod network: `kubectl exec` and
+# `kubectl cp` go through the API server and the kubelet, the node pulls the image, and both the
+# pg_isready/psql calls and the mongosh calls run inside the Pod (the login proof connects to the
+# Pod's own address from inside the Pod). It is applied before any scratch Pod, also when the
+# namespace already existed, and a failure to create it fails the drill.
+ensure_scratch_ns() {
+  local out
+  create_scratch_ns || return 1
+  if ! out=$(kubectl -n "$SCRATCH_NS" apply -f - 2>&1 <<MANIFEST
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: deny-all
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+MANIFEST
+  ); then
+    echo "  ERROR creating the deny-all NetworkPolicy: $out" >&2
+    return 1
+  fi
 }
 
 ensure_scratch_pod() {
@@ -402,61 +441,213 @@ PYCOUNTS
 }
 
 # --- 3. import each dump next to its live database and compare -------------------------------
+# Catalog queries for the role, row-level security, policy and grant comparison. Every row is one
+# JSON object {"k": identity, "v": attributes}. Only the identity is ever reported. The scratch
+# superuser `drill` and the built-in `pg_*` roles and schemas are left out of both sides.
+ROLES_SQL="select json_build_object('k', r.rolname, 'v', concat_ws(',', 'login=' || r.rolcanlogin, 'super=' || r.rolsuper, 'bypassrls=' || r.rolbypassrls, 'inherit=' || r.rolinherit, 'createrole=' || r.rolcreaterole, 'createdb=' || r.rolcreatedb, 'replication=' || r.rolreplication, 'connlimit=' || r.rolconnlimit, 'member_of=' || coalesce((select string_agg(g.rolname || ':' || m.admin_option || ':' || coalesce(to_jsonb(m)->>'inherit_option', '') || ':' || coalesce(to_jsonb(m)->>'set_option', ''), ';' order by g.rolname) from pg_auth_members m join pg_roles g on g.oid = m.roleid where m.member = r.oid), '')))::text from pg_roles r where r.rolname !~ '^pg_' and r.rolname <> 'drill' order by 1"
+RLS_SQL="select json_build_object('k', n.nspname || '.' || c.relname, 'v', 'owner=' || pg_get_userbyid(c.relowner) || ',rls=' || c.relrowsecurity || ',force=' || c.relforcerowsecurity)::text from pg_class c join pg_namespace n on n.oid = c.relnamespace where c.relkind in ('r', 'p') and n.nspname !~ '^pg_' and n.nspname <> 'information_schema' order by 1"
+POLICIES_SQL="select json_build_object('k', schemaname || '.' || tablename || ' policy ' || policyname, 'v', concat_ws(' | ', 'cmd=' || cmd, 'permissive=' || permissive, 'roles=' || coalesce((select string_agg(x, ',' order by x) from unnest(roles) x), ''), 'using=' || coalesce(qual, ''), 'check=' || coalesce(with_check, '')))::text from pg_policies order by 1"
+GRANTS_SQL="select json_build_object('k', r.rolname || ' on ' || n.nspname || '.' || c.relname, 'v', coalesce((select string_agg(p, ',' order by p) from unnest(array['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER']) p where has_table_privilege(r.oid, c.oid, p)), ''))::text from pg_roles r cross join pg_class c join pg_namespace n on n.oid = c.relnamespace where r.rolname !~ '^pg_' and r.rolname <> 'drill' and c.relkind in ('r', 'p', 'v', 'm', 'f') and n.nspname !~ '^pg_' and n.nspname <> 'information_schema' union all select json_build_object('k', r.rolname || ' on schema ' || n.nspname, 'v', coalesce((select string_agg(p, ',' order by p) from unnest(array['USAGE', 'CREATE']) p where has_schema_privilege(r.oid, n.oid, p)), ''))::text from pg_roles r cross join pg_namespace n where r.rolname !~ '^pg_' and r.rolname <> 'drill' and n.nspname !~ '^pg_' and n.nspname <> 'information_schema' order by 1"
+
+# Column grants: per role and table, the columns a privilege reaches only through a column grant,
+# because the table privilege itself is missing. One row per role and table that has such columns.
+COLUMN_GRANTS_SQL="select json_build_object('k', k, 'v', v)::text from (select r.rolname || ' on ' || n.nspname || '.' || c.relname || ' columns' as k, (select string_agg(x.p || '(' || x.cols || ')', ';' order by x.p) from (select p, string_agg(a.attname, ',' order by a.attname) as cols from unnest(array['SELECT', 'INSERT', 'UPDATE', 'REFERENCES']) p join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped and a.attacl is not null where not has_table_privilege(r.oid, c.oid, p) and has_column_privilege(r.oid, c.oid, a.attnum, p) group by p) x) as v from pg_roles r cross join pg_class c join pg_namespace n on n.oid = c.relnamespace where r.rolname !~ '^pg_' and r.rolname <> 'drill' and not r.rolsuper and c.relkind in ('r', 'p', 'v', 'm', 'f') and n.nspname !~ '^pg_' and n.nspname <> 'information_schema' and exists (select 1 from pg_attribute a2 where a2.attrelid = c.oid and a2.attacl is not null)) t where v is not null order by 1"
+# Functions and procedures outside the system schemas and outside extensions (an extension's members
+# are the same on both sides by definition): identity by schema, name and argument types, with the
+# owner, SECURITY DEFINER, volatility and settings, and one row per role that may EXECUTE. The body is
+# never selected.
+FUNCTIONS_SQL="with f as (select p.oid, p.prokind, p.prosecdef, p.provolatile, p.proconfig, p.proowner, n.nspname || '.' || p.proname || '(' || coalesce((select string_agg(t::regtype::text, ',' order by o) from unnest(p.proargtypes::oid[]) with ordinality u(t, o)), '') || ')' as ident from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname !~ '^pg_' and n.nspname <> 'information_schema' and not exists (select 1 from pg_depend d where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e')) select json_build_object('k', 'function ' || ident, 'v', concat_ws(',', 'kind=' || prokind::text, 'owner=' || pg_get_userbyid(proowner), 'secdef=' || prosecdef, 'volatile=' || provolatile::text, 'config=' || coalesce(array_to_string(proconfig, ';'), '')))::text from f union all select json_build_object('k', r.rolname || ' execute ' || f.ident, 'v', 'true')::text from f cross join pg_roles r where r.rolname !~ '^pg_' and r.rolname <> 'drill' and not r.rolsuper and has_function_privilege(r.oid, f.oid, 'EXECUTE') order by 1"
+# Sequences: the privileges each role really has, one row per role and sequence with any.
+SEQUENCES_SQL="select json_build_object('k', k, 'v', v)::text from (select r.rolname || ' on sequence ' || n.nspname || '.' || c.relname as k, (select string_agg(p, ',' order by p) from unnest(array['SELECT', 'UPDATE', 'USAGE']) p where has_sequence_privilege(r.oid, c.oid, p)) as v from pg_roles r cross join pg_class c join pg_namespace n on n.oid = c.relnamespace where r.rolname !~ '^pg_' and r.rolname <> 'drill' and not r.rolsuper and c.relkind = 'S' and n.nspname !~ '^pg_' and n.nspname <> 'information_schema') t where v is not null order by 1"
+
+# Same read path to production as the row counts: psql inside the live pod as its own superuser.
+# shellcheck disable=SC2016 # the single-quoted script is expanded by the shell inside the pod
+live_psql() { # $1 = namespace, $2 = pod, $3 = sql
+  kubectl -n "$1" exec "$2" -- sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -tA -c "$1"' sh "$3"
+}
+
+# Reports how many objects differ and their names. It never prints an attribute, expression or
+# password, because an expression can hold a literal. The rows come in files, not arguments: one
+# argument is limited to 128 KiB, and roles times tables can be larger.
+compare_catalog() { # $1 = label, $2 = live rows file, $3 = scratch rows file
+  python3 - "$1" "$2" "$3" <<'PYCATALOG'
+import json
+import sys
+
+def parse(text):
+    rows = {}
+    for line in text.splitlines():
+        try:
+            row = json.loads(line)
+            key, value = row["k"], row["v"]
+        except (ValueError, KeyError, TypeError):
+            raise ValueError("malformed catalog record") from None
+        if key in rows:
+            raise ValueError(f"duplicate catalog record {key!r}")
+        rows[key] = value
+    return rows
+
+def names(keys):
+    keys = sorted(keys)
+    shown = ", ".join(keys[:10])
+    return shown + (f", +{len(keys) - 10} more" if len(keys) > 10 else "")
+
+label = sys.argv[1]
+try:
+    with open(sys.argv[2], encoding="utf-8") as live_file, open(sys.argv[3], encoding="utf-8") as restored_file:
+        live, restored = parse(live_file.read()), parse(restored_file.read())
+except (OSError, ValueError) as error:
+    sys.exit(f"invalid {label} query output: {error}")
+missing = live.keys() - restored.keys()
+extra = restored.keys() - live.keys()
+changed = {key for key in live.keys() & restored.keys() if live[key] != restored[key]}
+if missing or extra or changed:
+    parts = []
+    for word, keys in (("missing", missing), ("extra", extra), ("changed", changed)):
+        if keys:
+            parts.append(f"{word} {len(keys)}: {names(keys)}")
+    sys.exit(f"{label} differ, {len(missing) + len(extra) + len(changed)} object(s) — " + "; ".join(parts))
+print(f"{len(live)} {label} match")
+PYCATALOG
+}
+
+# Copies the dump and the password-free globals into the scratch pod, recreates the roles, then
+# restores strictly. Sets `restore_step` so the caller can say which step failed.
+restore_step=""
+restore_into_scratch() { # $1 = pod, $2 = database, $3 = dump, $4 = globals, $5 = scratch password
+  local pod="$1" db="$2" dump_file="$3" globals_file="$4" pw="$5" stmts
+  restore_step="copy into the scratch pod"
+  kubectl cp "$dump_file" "$SCRATCH_NS/$pod:/tmp/$(basename "$dump_file")" >/dev/null 2>&1 || return 1
+  kubectl cp "$globals_file" "$SCRATCH_NS/$pod:/tmp/drill-globals.sql" >/dev/null 2>&1 || return 1
+  # A reused scratch pod may still hold the roles of an earlier run.
+  restore_step="scratch cleanup"
+  scratch_psql "$pod" postgres "drop database if exists $db" >>"$RESTORE_LOG" 2>&1 || return 1
+  stmts=$(scratch_psql "$pod" postgres "select coalesce(string_agg(format('drop role %I', rolname), '; '), '') from pg_roles where rolname !~ '^pg_' and rolname <> 'drill'") || return 1
+  [ -z "$stmts" ] || scratch_psql "$pod" postgres "$stmts" >>"$RESTORE_LOG" 2>&1 || return 1
+  restore_step="role creation from globals"
+  kubectl -n "$SCRATCH_NS" exec "$pod" -- psql -U drill -d postgres -q -v ON_ERROR_STOP=1 -f /tmp/drill-globals.sql >>"$RESTORE_LOG" 2>&1 || return 1
+  restore_step="scratch passwords"
+  stmts=$(scratch_psql "$pod" postgres "select coalesce(string_agg(format('alter role %I password %L', rolname, '$pw'), '; '), '') from pg_roles where rolcanlogin and rolname <> 'drill' and rolname !~ '^pg_'") || return 1
+  [ -z "$stmts" ] || scratch_psql "$pod" postgres "$stmts" >>"$RESTORE_LOG" 2>&1 || return 1
+  restore_step="database creation"
+  scratch_psql "$pod" postgres "create database $db" >>"$RESTORE_LOG" 2>&1 || return 1
+  # Strict on purpose: owners, privileges and policies must come back, and the first error stops the
+  # restore. No error is tolerated. The one collision that could occur, a production role named like
+  # the scratch superuser, is refused before this function runs.
+  restore_step="pg_restore"
+  kubectl -n "$SCRATCH_NS" exec "$pod" -- \
+    pg_restore -U drill -d "$db" --exit-on-error "/tmp/$(basename "$dump_file")" >>"$RESTORE_LOG" 2>&1
+}
+
+# Every login role of the restored database must accept the scratch password and run `select 1`.
+# The official image trusts loopback connections, so the connection goes to the pod's own address,
+# where it needs the password. A wrong password must be refused first. Otherwise the scratch server
+# trusts everyone and the proof would mean nothing.
+# shellcheck disable=SC2016 # the single-quoted script is expanded by the shell inside the pod
+scratch_login() { # $1 = pod, $2 = role, $3 = database, $4 = password
+  kubectl -n "$SCRATCH_NS" exec "$1" -- sh -c \
+    'PGPASSWORD="$1" exec psql -h "$(hostname)" -U "$2" -d "$3" -tAc "select 1"' sh "$4" "$2" "$3" 2>/dev/null
+}
+
+prove_logins() { # $1 = pod, $2 = database, $3 = scratch password
+  local role roles out bad=0 n=0 first=""
+  roles=$(scratch_psql "$1" postgres "select rolname from pg_roles where rolcanlogin and rolname <> 'drill' and rolname !~ '^pg_' order by 1") || return 1
+  while IFS= read -r role; do
+    [ -n "$role" ] || continue
+    if [ -z "$first" ]; then
+      first="$role"
+      if scratch_login "$1" "$role" "$2" "wrong-$3" >/dev/null; then
+        echo "  the scratch server accepted a wrong password for role $role; the login proof is void" >&2
+        return 1
+      fi
+    fi
+    n=$((n + 1))
+    out=$(scratch_login "$1" "$role" "$2" "$3") || out=""
+    if [ "$out" != "1" ]; then
+      echo "  login failed for role $role" >&2
+      bad=$((bad + 1))
+    fi
+  done <<<"$roles"
+  [ "$bad" -eq 0 ] || return 1
+  echo "$n login role(s) connected with their scratch password and ran select 1"
+}
+
+RESTORE_LOG=/tmp/drill-restore.log
 while IFS= read -r target; do
   tns=$(yq -r .namespace <<<"$target"); workload=$(yq -r .workload <<<"$target")
   pod=$(kubectl get pods -n "$tns" -o name 2>/dev/null | grep "$workload" | head -1 | cut -d/ -f2)
   dump="$WORKDIR$STAGING_CLASS/pg/${tns}-${workload}.dump"
-  if [ -z "$pod" ] || [ ! -f "$dump" ]; then
-    fail "missing pod or restored dump for $tns/$workload"
+  globals="$WORKDIR$STAGING_CLASS/pg/${tns}-${workload}-globals.sql"
+  if [ -z "$pod" ] || [ ! -f "$dump" ] || [ ! -f "$globals" ]; then
+    fail "missing pod, restored dump or restored globals for $tns/$workload"
     continue
   fi
+  wl_start=$SECONDS
   scratch_db="import_$(echo "$tns-$workload" | tr -c 'a-z0-9' '_' | cut -c1-50)"
   base=$(basename "$dump")
   image=$(kubectl get pod -n "$tns" "$pod" -o jsonpath='{.spec.containers[0].image}')
   scratch_pod=$(scratch_pod_for "$tns-$workload")
-  ensure_scratch_ns
+
+  # The scratch server has one superuser, `drill`. A production role with that name cannot be
+  # recreated, and pretending otherwise would hide a difference.
+  if grep -qE '^(CREATE|ALTER) ROLE "?drill"?( |;)' "$globals"; then
+    fail "$tns/$workload: the production globals define a role named drill, which is the scratch superuser"
+    continue
+  fi
+  # The scratch copy of the globals never holds a production password or hash. It also drops the
+  # `GRANTED BY` clause of role memberships. Production records its bootstrap superuser as the
+  # grantor, and that role is a plain superuser here, which PostgreSQL refuses as a grantor without
+  # the ADMIN option. Membership, ADMIN, INHERIT and SET options stay; the grantor is not compared.
+  globals_clean="$WORKDIR/${tns}-${workload}-globals.scratch.sql"
+  if ! sed -E "s/ PASSWORD ('[^']*'|NULL)//; /^GRANT /s/ GRANTED BY [^;]*;/;/" "$globals" >"$globals_clean" \
+    || [ ! -s "$globals_clean" ] || grep -qE " PASSWORD ('|NULL)|^GRANT .* GRANTED BY " "$globals_clean"; then
+    fail "$tns/$workload: could not remove the password and grantor clauses from the globals"
+    continue
+  fi
+  scratch_role_password=$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')
+  if ! [[ "$scratch_role_password" =~ ^[0-9a-f]{48}$ ]]; then
+    fail "$tns/$workload: could not generate scratch role passwords"
+    continue
+  fi
+
+  if ! ensure_scratch_ns; then
+    fail "$tns/$workload: could not prepare the scratch namespace and its deny-all NetworkPolicy"
+    continue
+  fi
   if ! ensure_scratch_pod "$scratch_pod" "$image"; then
     fail "scratch pod $scratch_pod (image $image) never became ready for $tns/$workload"
     continue
   fi
 
-  if ! kubectl cp "$dump" "$SCRATCH_NS/$scratch_pod:/tmp/$base" >/dev/null 2>&1; then
-    fail "could not copy $base into the scratch pod"
-    continue
-  fi
-
-  if ! toc_output=$(kubectl -n "$SCRATCH_NS" exec "$scratch_pod" -- pg_restore --list "/tmp/$base"); then
+  if ! toc_output=$(kubectl cp "$dump" "$SCRATCH_NS/$scratch_pod:/tmp/$base" >/dev/null 2>&1 \
+    && kubectl -n "$SCRATCH_NS" exec "$scratch_pod" -- pg_restore --list "/tmp/$base"); then
     fail "pg_restore could not read the archive TOC for $tns/$workload; refusing import"
     continue
   fi
   toc=$(printf '%s\n' "$toc_output" | grep -c ';' || true)
-  scratch_psql "$scratch_pod" postgres "drop database if exists $scratch_db" >/dev/null
-  if ! scratch_psql "$scratch_pod" postgres "create database $scratch_db" >/dev/null; then
-    fail "could not create scratch database $scratch_db"
-    continue
-  fi
-  kubectl -n "$SCRATCH_NS" exec "$scratch_pod" -- \
-    pg_restore -U drill -d "$scratch_db" --no-owner --no-privileges "/tmp/$base" >/tmp/drill-restore.log 2>&1 || true
-  # `pg_restore` exits non-zero on mere warnings, so the comparison below decides pass/fail — but a
-  # server that vanished mid-import ("no connection to the server", "terminating connection due to
+  : >"$RESTORE_LOG"; chmod 600 "$RESTORE_LOG"
+  restore_into_scratch "$scratch_pod" "$scratch_db" "$dump" "$globals_clean" "$scratch_role_password"
+  restore_rc=$?
+  # A server that vanished mid-import ("no connection to the server", "terminating connection due to
   # administrator command") means the scratch pod itself was killed, most likely evicted under node
   # memory pressure. That is environmental, not a bad backup, so retry once against a fresh pod
   # before reporting anything.
-  if grep -qiE 'no connection to the server|terminating connection due to administrator command' /tmp/drill-restore.log; then
+  if [ "$restore_rc" -ne 0 ] && grep -qiE 'no connection to the server|terminating connection due to administrator command' "$RESTORE_LOG"; then
     echo "  note: scratch pod died during import of $base (likely eviction) — recreating it and retrying once"
     kubectl -n "$SCRATCH_NS" delete pod "$scratch_pod" --wait=true --timeout=60s >/dev/null 2>&1 || true
     if ! ensure_scratch_pod "$scratch_pod" "$image"; then
       fail "scratch pod $scratch_pod could not be recreated after dying mid-import"
       continue
     fi
-    kubectl cp "$dump" "$SCRATCH_NS/$scratch_pod:/tmp/$base" >/dev/null 2>&1 || true
-    scratch_psql "$scratch_pod" postgres "drop database if exists $scratch_db" >/dev/null
-    scratch_psql "$scratch_pod" postgres "create database $scratch_db" >/dev/null
-    kubectl -n "$SCRATCH_NS" exec "$scratch_pod" -- \
-      pg_restore -U drill -d "$scratch_db" --no-owner --no-privileges "/tmp/$base" >/tmp/drill-restore.log 2>&1 || true
+    : >"$RESTORE_LOG"
+    restore_into_scratch "$scratch_pod" "$scratch_db" "$dump" "$globals_clean" "$scratch_role_password"
+    restore_rc=$?
   fi
-  if grep -qciE '^pg_restore: error' /tmp/drill-restore.log >/dev/null; then
-    echo "  note: pg_restore reported $(grep -ciE '^pg_restore: error' /tmp/drill-restore.log) error lines for $base (comparison below decides)"
+  # Error lines can quote row data, so only their number is printed. The log stays on the host.
+  if [ "$restore_rc" -ne 0 ]; then
+    fail "$tns/$workload: $restore_step failed ($(grep -ciE '^(pg_restore: error|psql:.*ERROR)' "$RESTORE_LOG" || true) error line(s); details in $RESTORE_LOG on the host)"
+    echo "  elapsed: $((SECONDS - wl_start))s ($tns/$workload)"
+    continue
   fi
 
   if ! live_pod_tables=$(kubectl -n "$tns" exec "$pod" -- sh -c \
@@ -473,6 +664,36 @@ while IFS= read -r target; do
     continue
   fi
   echo "  $tns/$workload: $toc TOC entries, $comparison"
+
+  # Roles, row-level security, policies, and effective table, column, function and sequence grants. Every comparison runs, so one run
+  # names all the differences.
+  catalog_bad=0
+  live_rows="$WORKDIR/live-rows.txt"; scratch_rows="$WORKDIR/scratch-rows.txt"
+  : >"$live_rows"; : >"$scratch_rows"; chmod 600 "$live_rows" "$scratch_rows"
+  for check in "roles|$ROLES_SQL" "row-level security flags|$RLS_SQL" "policies|$POLICIES_SQL" "table and schema grants|$GRANTS_SQL" "column grants|$COLUMN_GRANTS_SQL" "functions and EXECUTE grants|$FUNCTIONS_SQL" "sequence grants|$SEQUENCES_SQL"; do
+    label=${check%%|*}; sql=${check#*|}
+    if ! live_psql "$tns" "$pod" "$sql" >"$live_rows"; then
+      fail "$tns/$workload: live $label query failed"; catalog_bad=1; continue
+    fi
+    if ! scratch_psql "$scratch_pod" "$scratch_db" "$sql" >"$scratch_rows"; then
+      fail "$tns/$workload: scratch $label query failed"; catalog_bad=1; continue
+    fi
+    if ! comparison=$(compare_catalog "$label" "$live_rows" "$scratch_rows"); then
+      fail "$tns/$workload: $label comparison failed"; catalog_bad=1; continue
+    fi
+    echo "  $tns/$workload: $comparison"
+  done
+  if ! comparison=$(prove_logins "$scratch_pod" "$scratch_db" "$scratch_role_password"); then
+    fail "$tns/$workload: login proof failed"; catalog_bad=1
+  else
+    echo "  $tns/$workload: $comparison"
+  fi
+  # The elapsed time is information only. A slow drill is not a failed drill.
+  if [ "$catalog_bad" -eq 0 ]; then
+    echo "  $tns/$workload: restore and checks passed; elapsed: $((SECONDS - wl_start))s"
+  else
+    echo "  $tns/$workload: elapsed: $((SECONDS - wl_start))s"
+  fi
 done < <(jq -c '.[] | select(.engine == "postgres")' <<<"$TARGETS")
 
 # --- 3b. Mongo: restore the archive into a scratch instance and compare collections -------------
@@ -494,7 +715,10 @@ while IFS= read -r target; do
   fi
   image=$(kubectl get pod -n "$tns" "$pod" -o jsonpath='{.spec.containers[0].image}')
   scratch_pod=$(scratch_mongo_pod_for "$tns-$workload")
-  ensure_scratch_ns
+  if ! ensure_scratch_ns; then
+    fail "$tns/$workload: could not prepare the scratch namespace and its deny-all NetworkPolicy"
+    continue
+  fi
   if ! ensure_scratch_mongo_pod "$scratch_pod" "$image"; then
     fail "scratch mongo pod $scratch_pod (image $image) never became ready for $tns/$workload"
     continue
@@ -582,6 +806,8 @@ if [ "$rc" -eq 0 ]; then
   {
     echo "vps_restore_test_last_success_timestamp{class=\"${DRILL_CLASS}\"} $(date +%s)"
     echo "vps_restore_test_restored_files{class=\"${DRILL_CLASS}\"} $(find "$WORKDIR" -type f 2>/dev/null | wc -l)"
+    # Information only. No alert may treat a long drill as a failed one.
+    echo "vps_restore_test_duration_seconds{class=\"${DRILL_CLASS}\"} $((SECONDS - DRILL_START))"
   } > "$TEXTFILE_DIR/vps_restore_test_class_${DRILL_CLASS}.prom.$$"
   mv "$TEXTFILE_DIR/vps_restore_test_class_${DRILL_CLASS}.prom.$$" "$TEXTFILE_DIR/vps_restore_test_class_${DRILL_CLASS}.prom"
   echo "drill passed (class ${DRILL_CLASS})"

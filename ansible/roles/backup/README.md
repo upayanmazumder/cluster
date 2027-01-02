@@ -142,9 +142,25 @@ rules are intended to make deletion impossible. The offsite repository grows mon
    `PGDMP` magic, and the globals file's `pg_dumpall` completion marker before scratch imports.
    Missing or partial Gitorgasm artifacts cannot be masked by valid unrelated raw targets.
    The archive must also pass `pg_restore --list` before import. The drill imports the dump
-   into a scratch database and compares its table list and row counts with the live database;
-   globals are checked for presence/completion, not applied to production.
+   into a scratch database and compares its table list and row counts with the live database.
    Class A has one such target. Class C has none, so its import loop does nothing.
+   The drill also applies the globals file to the scratch server only, never to production. It
+   removes every `PASSWORD` clause and every `GRANTED BY` clause from its copy first, so no
+   production hash reaches the scratch pod. It creates the roles, gives each login role a random
+   scratch password, and runs `pg_restore --exit-on-error` with owners and privileges. Any restore
+   error fails the drill. No error is tolerated. A production role named `drill` fails the drill,
+   because that is the scratch superuser. It then compares production and scratch: roles
+   (login, superuser, bypassrls, inherit, create, replication, connection limit and memberships),
+   row-level security flags and owner of each table, policies (command, roles, `USING` and
+   `WITH CHECK`), effective table and schema grants, column grants, functions and procedures
+   outside system schemas and extensions (owner, `SECURITY DEFINER`, volatility, `proconfig` and
+   the roles that may `EXECUTE`; never the body), and sequence privileges. It reports the number and the names of
+   differences, never an expression or a secret. Last, every login role must connect to the
+   restored database with its scratch password and run `select 1`. A wrong password must fail
+   first, otherwise the proof is void. The scratch superuser password is random, and a
+   `deny-all` NetworkPolicy (no ingress, no egress) is applied to the scratch namespace before any
+   scratch Pod; if it cannot be created, the drill fails. The grantor of a role membership and database-level
+   settings and grants are not compared.
 3. Requires each configured `mongo` archive to be non-empty before any scratch import, then checks
    collections and document counts. The registry has no `mongo` target today, so this loop does
    nothing.
@@ -162,7 +178,9 @@ rules are intended to make deletion impossible. The offsite repository grows mon
    a failure, not a skip.
 6. Diffs the restored file list against the live directories for each `file` target.
 7. Removes its scratch namespace and writes the per-class metric
-   `vps_restore_test_last_success_timestamp{class="A"|"C"}` only on success.
+   `vps_restore_test_last_success_timestamp{class="A"|"C"}` only on success. The same file holds
+   `vps_restore_test_duration_seconds`. The run prints the elapsed time of each workload next to
+   its result. A slow drill is not a failed drill: time never decides the result.
 
 Only the supported `postgres`, `mongo` and `file` engines are accepted. Unsupported engines fail
 registry validation rather than counting as a successful drill with uncovered targets.
@@ -188,7 +206,9 @@ RESTIC_BIN=/path/to/restic POSTGRES_IMAGE=postgres:18.7-alpine python3 scripts/c
 Run from the repository root. CI runs this harness in the Ansible validation job. It renders the
 real templates with synthetic paths, runs real restic backups/restores and Docker PostgreSQL
 dumps/imports/count queries, and adapts only fixture Kubernetes metadata/transport to Docker.
-It checks successful backup/drill metrics, target/copy/registry/repository failures, a real restic
+It checks successful backup/drill metrics, a restore of row-level security policies, grants,
+roles and logins with one failing case each for a missing role, policy, table grant, column grant and
+`EXECUTE` grant, target/copy/registry/repository failures, a real restic
 exit-3 partial snapshot, missing/empty/truncated artifacts, a real restic restore read failure,
 and SQLite/file backup behavior. Real PostgreSQL division-by-zero views exercise live-only,
 scratch-only and both-side count failures; a newline identifier exercises malformed count output.

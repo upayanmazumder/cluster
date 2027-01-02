@@ -86,8 +86,21 @@ def kubectl_adapter(args: list[str]) -> int:
         if '"kind": "Namespace"' in manifest:
             marker.touch()
             return 0
+        netpol = Path(os.environ["FIXTURE_NAMESPACE"] + ".netpol")
+        if "kind: NetworkPolicy" in manifest:
+            # Must select every Pod and allow no ingress and no egress.
+            if ns != "restore-test" or "podSelector: {}" not in manifest \
+                    or "- Ingress" not in manifest or "- Egress" not in manifest \
+                    or "ingress:" in manifest or "egress:" in manifest:
+                raise RuntimeError("unexpected fixture NetworkPolicy")
+            if os.environ.get("FAIL_NETPOL"):
+                return 43
+            netpol.touch()
+            return 0
         if ns != "restore-test" or "kind: Pod" not in manifest:
             raise RuntimeError("unexpected fixture manifest")
+        if not netpol.exists():
+            raise RuntimeError("scratch Pod created before the deny-all NetworkPolicy")
         run(["docker", "run", "--rm", "-d", "--name", scratch,
              "-e", "POSTGRES_PASSWORD=fixture", "-e", "POSTGRES_USER=drill", IMAGE])
         return 0
@@ -95,6 +108,7 @@ def kubectl_adapter(args: list[str]) -> int:
         subprocess.run(["docker", "rm", "-f", scratch], stdout=subprocess.DEVNULL,
                        stderr=subprocess.DEVNULL, check=False)
         marker.unlink(missing_ok=True)
+        Path(os.environ["FIXTURE_NAMESPACE"] + ".netpol").unlink(missing_ok=True)
         return 0
     if op == "cp" and len(tail) == 2:
         source, dest = tail
@@ -248,12 +262,27 @@ class BackupBehavior(unittest.TestCase):
 
     def seed_artifacts(
         self, omit: str | None = None, empty: str | None = None, truncated: str | None = None,
+        variant_sql: str | None = None, drop_role: str | None = None,
     ) -> None:
+        """Stage the artifacts by hand. `variant_sql` dumps an altered copy of the live database, so the
+        dump lacks something live still has. `drop_role` removes one role from the globals file."""
         pg = self.staging / "class-A" / "pg"
         pg.mkdir(parents=True)
+        source = "fixture"
+        if variant_sql is not None:
+            source = "fixture_variant"
+            run(["docker", "exec", self.live, "createdb", "-U", "fixture", "-T", "fixture", source])
+            self.addCleanup(subprocess.run, ["docker", "exec", self.live, "dropdb", "-U", "fixture",
+                                             "--if-exists", source],
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+            run(["docker", "exec", self.live, "psql", "-v", "ON_ERROR_STOP=1", "-U", "fixture",
+                 "-d", source, "-c", variant_sql])
         run(["docker", "exec", self.live, "sh", "-c",
-             'pg_dump -U fixture -Fc fixture -f /tmp/backup.dump; '
+             f'pg_dump -U fixture -Fc {source} -f /tmp/backup.dump; '
              'pg_dumpall -U fixture --globals-only -f /tmp/backup-globals.sql'])
+        if drop_role is not None:
+            run(["docker", "exec", self.live, "sh", "-c",
+                 f"sed -i -E '/ROLE {drop_role}[ ;]|TO {drop_role}[ ;]|^GRANT {drop_role} /d' /tmp/backup-globals.sql"])
         for suffix, remote in ((".dump", "backup.dump"), ("-globals.sql", "backup-globals.sql")):
             if suffix == omit:
                 continue
@@ -268,6 +297,42 @@ class BackupBehavior(unittest.TestCase):
     def psql(self, sql: str) -> None:
         run(["docker", "exec", self.live, "psql", "-v", "ON_ERROR_STOP=1",
              "-U", "fixture", "-d", "fixture", "-c", sql])
+
+    def add_rls_fixture(self) -> None:
+        """Two tables with row-level security, three roles (one BYPASSRLS), passwords and grants."""
+        self.psql(
+            "create role app_rw login password 'prod-secret-rw'; "
+            "create role app_admin login bypassrls password 'prod-secret-admin'; "
+            "create role app_ro nologin; "
+            "grant app_ro to app_rw; "
+            "create table tenant_notes(id integer primary key, tenant integer not null, body text); "
+            "create table tenant_files(id integer primary key, tenant integer not null, name text); "
+            "insert into tenant_notes values (1, 1, 'a'), (2, 2, 'b'); "
+            "insert into tenant_files values (1, 1, 'f'); "
+            "alter table tenant_notes enable row level security; "
+            "alter table tenant_notes force row level security; "
+            "alter table tenant_files enable row level security; "
+            "create policy notes_by_tenant on tenant_notes for select to app_rw, app_ro "
+            "using (tenant = current_setting('app.tenant', true)::int); "
+            "create function public.tenant_allowed(t integer) returns boolean language sql "
+            "security definer set search_path = public stable as 'select t = 1'; "
+            "revoke execute on function public.tenant_allowed(integer) from public; "
+            "grant execute on function public.tenant_allowed(integer) to app_rw; "
+            "create sequence tenant_seq; "
+            "grant usage, select on sequence tenant_seq to app_rw; "
+            "create policy files_by_tenant on tenant_files to app_rw "
+            "using (tenant = current_setting('app.tenant', true)::int or public.tenant_allowed(tenant)) "
+            "with check (tenant = current_setting('app.tenant', true)::int); "
+            "grant usage on schema public to app_rw, app_ro, app_admin; "
+            "grant select on tenant_notes to app_ro; "
+            "grant select (id, tenant) on tenant_files to app_ro; "
+            "grant select, insert, update on tenant_notes, tenant_files to app_rw; "
+            "grant all on tenant_notes, tenant_files to app_admin;")
+        self.addCleanup(self.psql, "drop table if exists tenant_notes, tenant_files; "
+                                   "drop function if exists public.tenant_allowed(integer); "
+                                   "drop sequence if exists tenant_seq; "
+                                   "drop owned by app_rw, app_admin, app_ro; "
+                                   "drop role if exists app_rw, app_admin, app_ro")
 
     def add_bad_count_view(self) -> None:
         self.psql("create view fixture_bad_count as "
@@ -417,9 +482,110 @@ class BackupBehavior(unittest.TestCase):
         self.assertIn("rows live=2 restored=2", output)
         self.assertNotEqual(self.drill_metric.read_text(), 'vps_restore_test_last_success_timestamp{class="A"} 11\n')
         commands = [item["kubectl"] for item in self.events() if "kubectl" in item]
-        self.assertTrue(any("pg_restore" in command and "--no-owner" in command for command in commands))
+        self.assertTrue(any("pg_restore" in command and "--exit-on-error" in command for command in commands))
+        self.assertFalse(any("--no-owner" in command or "--no-privileges" in command for command in commands))
         self.assertTrue(any(command[:3] == ["delete", "namespace", "restore-test"] for command in commands))
         self.assertFalse((self.base / "scratch" / "vps-restore-test-A").exists())
+
+    def test_rls_roles_policies_grants_and_logins_are_restored(self) -> None:
+        self.add_rls_fixture()
+        self.script("vps-backup.sh", True)
+        output = self.script("vps-restore-test.sh", True)
+        for expected in ("drill passed (class A)", "4 roles match", "3 row-level security flags match",
+                         "2 policies match", "table and schema grants match", "column grants match",
+                         "functions and EXECUTE grants match", "sequence grants match",
+                         "3 login role(s) connected with their scratch password and ran select 1",
+                         "restore and checks passed; elapsed:"):
+            self.assertIn(expected, output)
+        self.assertNotIn("prod-secret", output)
+        self.assertIn("vps_restore_test_duration_seconds", self.drill_metric.read_text())
+        commands = self.kubectl_commands()
+        self.assertFalse(any("prod-secret" in " ".join(command) or "SCRAM-SHA-256" in " ".join(command)
+                             for command in commands))
+
+    def test_globals_without_a_required_role_fail_although_counts_match(self) -> None:
+        self.add_rls_fixture()
+        self.seed_artifacts(drop_role="app_ro")
+        output = self.script("vps-restore-test.sh", False)
+        self.assertIn("pg_restore failed", output)
+        self.assertNotIn("drill passed", output)
+        self.assertEqual(self.drill_metric.read_text(),
+                         'vps_restore_test_last_success_timestamp{class="A"} 11\n')
+
+    def test_dump_without_a_policy_fails(self) -> None:
+        self.add_rls_fixture()
+        self.seed_artifacts(variant_sql="drop policy files_by_tenant on tenant_files")
+        output = self.script("vps-restore-test.sh", False)
+        self.assertIn("policies differ, 1 object(s) — missing 1: public.tenant_files policy files_by_tenant", output)
+        self.assertIn("policies comparison failed", output)
+        self.assertNotIn("drill passed", output)
+
+    def test_dump_without_a_grant_fails(self) -> None:
+        self.add_rls_fixture()
+        self.seed_artifacts(variant_sql="revoke insert on tenant_notes from app_rw")
+        output = self.script("vps-restore-test.sh", False)
+        self.assertIn("table and schema grants differ, 1 object(s) — changed 1: app_rw on public.tenant_notes", output)
+        self.assertNotIn("drill passed", output)
+
+    def add_many_tables(self) -> None:
+        """400 tables with 63-character names (the identifier limit): the grants output exceeds 128 KiB."""
+        names = [f"large_catalog_fixture_table_{i:04d}_" + "x" * 30 for i in range(400)]
+        self.psql("; ".join(f"create table {name}(id integer)" for name in names)
+                  + "; grant select on " + ", ".join(names) + " to app_rw, app_ro")
+        self.addCleanup(self.psql, "drop table if exists " + ", ".join(names))
+        self.large_table = names[0]
+
+    def test_catalog_output_above_128_kib_still_compares(self) -> None:
+        self.add_rls_fixture()
+        self.add_many_tables()
+        self.script("vps-backup.sh", True)
+        output = self.script("vps-restore-test.sh", True)
+        self.assertIn("table and schema grants match", output)
+        self.assertIn("drill passed (class A)", output)
+        # A lower bound of the grants output: one JSON row per non-system role and public table.
+        sql = ("select sum(length(json_build_object('k', r.rolname || ' on public.' || c.relname, "
+               "'v', 'SELECT')::text) + 1) from pg_roles r cross join pg_class c "
+               "join pg_namespace n on n.oid = c.relnamespace where r.rolname !~ '^pg_' "
+               "and n.nspname = 'public' and c.relkind = 'r'")
+        size = int(run(["docker", "exec", self.live, "psql", "-U", "fixture", "-d", "fixture",
+                        "-tA", "-c", sql]).stdout)
+        self.assertGreater(size, 128 * 1024)
+
+    def test_missing_grant_in_catalog_above_128_kib_names_the_object(self) -> None:
+        self.add_rls_fixture()
+        self.add_many_tables()
+        self.seed_artifacts(variant_sql=f"revoke select on {self.large_table} from app_ro")
+        output = self.script("vps-restore-test.sh", False)
+        self.assertIn("rows live=", output)
+        self.assertIn(f"table and schema grants differ, 1 object(s) — changed 1: app_ro on public.{self.large_table}", output)
+        self.assertNotIn("drill passed", output)
+
+    def test_dump_without_a_column_grant_fails(self) -> None:
+        self.add_rls_fixture()
+        self.seed_artifacts(variant_sql="revoke select (id, tenant) on tenant_files from app_ro")
+        output = self.script("vps-restore-test.sh", False)
+        self.assertIn("rows live=", output)
+        self.assertIn("column grants differ, 1 object(s) — missing 1: app_ro on public.tenant_files columns", output)
+        self.assertNotIn("drill passed", output)
+
+    def test_dump_without_an_execute_grant_fails(self) -> None:
+        self.add_rls_fixture()
+        self.seed_artifacts(variant_sql="revoke execute on function public.tenant_allowed(integer) from app_rw")
+        output = self.script("vps-restore-test.sh", False)
+        self.assertIn("rows live=", output)
+        self.assertIn("functions and EXECUTE grants differ, 1 object(s) — missing 1: "
+                      "app_rw execute public.tenant_allowed(integer)", output)
+        self.assertNotIn("drill passed", output)
+
+    def test_failed_network_policy_fails_the_drill_before_any_scratch_pod(self) -> None:
+        self.script("vps-backup.sh", True)
+        output = self.script("vps-restore-test.sh", False, FAIL_NETPOL="1")
+        self.assertIn("deny-all NetworkPolicy", output)
+        self.assertNotIn("starting scratch pod", output)
+        self.assertNotIn("drill passed", output)
+        self.assertEqual(self.drill_metric.read_text(), 'vps_restore_test_last_success_timestamp{class="A"} 11\n')
+        ps = run(["docker", "ps", "-a", "--filter", "name=" + self.env["FIXTURE_SCRATCH"], "--format", "{{.Names}}"])
+        self.assertEqual(ps.stdout.strip(), "")
 
     def test_failed_dump_keeps_other_target_diagnostics(self) -> None:
         shutil.rmtree(self.raw)
@@ -505,7 +671,7 @@ class BackupBehavior(unittest.TestCase):
         self.assertIn("refusing import", output)
         self.assertEqual(self.drill_metric.read_text(), 'vps_restore_test_last_success_timestamp{class="A"} 11\n')
         commands = [item["kubectl"] for item in self.events() if "kubectl" in item]
-        self.assertFalse(any("pg_restore" in command and "--no-owner" in command for command in commands))
+        self.assertFalse(any("pg_restore" in command and "--exit-on-error" in command for command in commands))
 
     def test_real_restic_restore_read_failure_refuses_scratch(self) -> None:
         self.seed_artifacts()
