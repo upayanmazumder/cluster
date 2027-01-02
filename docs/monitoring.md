@@ -85,7 +85,7 @@ The webhook URL is in `k8s/monitoring/secrets.sops.yaml`.
 | Backups | class A stale after 45 minutes, class C stale after 26 hours, etcd snapshot stale after 36 hours, offsite copy stale after 4 hours, restic check stale after 10 days, restore drill stale after 40 days |
 | Backup metrics | absent-metric rules for class A, class C, restic check, restore drill, etcd snapshot, and offsite copy |
 | Mirro | API 5xx ratio above 2%, sync broadcast p95 above 250 ms, outbox backlog above 100 rows |
-| Gitorgasm | API Service has no ready endpoints, ingestion checkpoints stopped advancing |
+| Gitorgasm | API Service has no ready endpoints, ingestion checkpoints stopped advancing, a changed object waits over 6 hours, objects in quarantine, job metrics not updated for 5 minutes, a job used all its attempts, an idle collection run |
 
 The `tls-cert-expiring` rule uses Traefik's loaded-certificate metric:
 
