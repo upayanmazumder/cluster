@@ -700,6 +700,38 @@ class BackupBehavior(unittest.TestCase):
         self.assertNotIn(str(source), files)
         self.script("vps-restore-test.sh", True)
 
+    def wrap_command(self, name: str, body: str) -> None:
+        wrapper = self.bin / name
+        wrapper.write_text("#!/usr/bin/env bash\n" + body)
+        wrapper.chmod(0o755)
+
+    def file_target_with_mixed_names(self) -> None:
+        for name in ("Zebra", "apple", "_mango", "Banana split", "banana-split"):
+            (self.raw / name).write_text("synthetic\n")
+        # coreutils of Ubuntu 26.04: sort follows the locale, comm compares bytes.
+        self.wrap_command("sort", f'[ "${{LC_ALL:-}}" = C ] && exec {shutil.which("sort")} "$@"\n'
+                                  f'LC_ALL=C exec {shutil.which("sort")} -f "$@"\n')
+        self.wrap_command("comm", f'LC_ALL=C exec {shutil.which("comm")} --check-order "$@"\n')
+        self.targets = [{"namespace": "vcap-staging", "workload": "raw", "engine": "file",
+                         "class": "A", "path": str(self.raw)}]
+        self.registry.write_text(json.dumps(self.targets))
+        self.script("vps-backup.sh", True)
+
+    def test_file_names_that_a_locale_orders_differently_are_compared(self) -> None:
+        self.file_target_with_mixed_names()
+        output = self.script("vps-restore-test.sh", True)
+        self.assertNotIn("sorted order", output)
+        self.assertIn(f"{self.raw}: 8 restored objects, all present live (8 live)", output)
+        (self.raw / "Zebra").unlink()
+        output = self.script("vps-restore-test.sh", False)
+        self.assertIn("1 object(s) restored from", output)
+        self.assertIn("first: ./Zebra", output)
+
+    def test_failed_file_comparison_fails_the_drill(self) -> None:
+        self.file_target_with_mixed_names()
+        self.wrap_command("comm", "exit 1\n")
+        self.assert_failed_drill("could not be compared with the live directory")
+
     # Registry publication (ansible/roles/backup/tasks/registry.yml), run for real by ansible-playbook
     # against temporary paths. `gitorgasm/postgres` stands in for a newly added database target, routed
     # to the Docker fixture so acceptance is a real pg_dump; `memory-book` is an already-active target

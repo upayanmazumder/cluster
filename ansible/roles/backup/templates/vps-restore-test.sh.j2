@@ -786,13 +786,18 @@ while IFS= read -r target; do
   # that existed at dump time are routinely gone later. Comparing it makes the check flap for no
   # reason; the object data and the rest of .minio.sys metadata are what must survive. The filter is
   # inert for raw database trees.
-  restored_list=$(cd "$WORKDIR$fpath" && find . -type f 2>/dev/null | grep -v '^\./\.minio\.sys/tmp/' | sort)
+  # Both lists use the byte order. In coreutils of Ubuntu 26.04, sort follows the locale and comm does not.
+  restored_list=$(cd "$WORKDIR$fpath" && find . -type f 2>/dev/null | grep -v '^\./\.minio\.sys/tmp/' | LC_ALL=C sort)
   if [ -z "$restored_list" ]; then
     fail "restore of $fpath produced no files"
     continue
   fi
-  live_list=$(cd "$fpath" 2>/dev/null && find . -type f 2>/dev/null | grep -v '^\./\.minio\.sys/tmp/' | sort)
-  missing=$(comm -23 <(printf '%s\n' "$restored_list") <(printf '%s\n' "$live_list"))
+  live_list=$(cd "$fpath" 2>/dev/null && find . -type f 2>/dev/null | grep -v '^\./\.minio\.sys/tmp/' | LC_ALL=C sort)
+  # comm fails when a list is not in order. Its output then proves nothing about missing objects.
+  if ! missing=$(LC_ALL=C comm -23 <(printf '%s\n' "$restored_list") <(printf '%s\n' "$live_list")); then
+    fail "the restored files of $fpath could not be compared with the live directory"
+    continue
+  fi
   if [ -n "$missing" ]; then
     fail "$(printf '%s\n' "$missing" | grep -c .) object(s) restored from $fpath are absent from the live directory — first: $(printf '%s\n' "$missing" | head -1)"
   else
