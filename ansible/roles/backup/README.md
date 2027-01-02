@@ -157,7 +157,9 @@ rules are intended to make deletion impossible. The offsite repository grows mon
    the roles that may `EXECUTE`; never the body), and sequence privileges. It reports the number and the names of
    differences, never an expression or a secret. Last, every login role must connect to the
    restored database with its scratch password and run `select 1`. A wrong password must fail
-   first, otherwise the proof is void. The grantor of a role membership and database-level
+   first, otherwise the proof is void. The scratch superuser password is random, and a
+   `deny-all` NetworkPolicy (no ingress, no egress) is applied to the scratch namespace before any
+   scratch Pod; if it cannot be created, the drill fails. The grantor of a role membership and database-level
    settings and grants are not compared.
 3. Requires each configured `mongo` archive to be non-empty before any scratch import, then checks
    collections and document counts. The registry has no `mongo` target today, so this loop does

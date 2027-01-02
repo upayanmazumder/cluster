@@ -62,7 +62,12 @@ if [ "$DRILL_CLASS" = "A" ]; then
 else
   SCRATCH_NS="restore-test-$(printf '%s' "$DRILL_CLASS" | tr '[:upper:]' '[:lower:]')"
 fi
-SCRATCH_PASSWORD="drill-$(date +%s)"
+# The scratch server holds a copy of production data, so its superuser password is random.
+SCRATCH_PASSWORD=$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')
+if ! [[ "$SCRATCH_PASSWORD" =~ ^[0-9a-f]{48}$ ]]; then
+  echo "could not generate a random scratch password" >&2
+  exit 1
+fi
 
 if [ -z "$RESTIC_REPOSITORY" ]; then
   echo "restic_repository not set — nothing to drill (see roles/backup/README.md)" >&2
@@ -206,7 +211,7 @@ scratch_pod_for() {
   echo "restore-pg-${slug:0:40}"
 }
 
-ensure_scratch_ns() {
+create_scratch_ns() {
   scratch_started=1
   local phase out
   phase=$(kubectl get namespace "$SCRATCH_NS" -o jsonpath='{.status.phase}' 2>/dev/null || true)
@@ -246,6 +251,33 @@ ensure_scratch_ns() {
     fi
   fi
   return 0
+}
+
+# The scratch servers hold a copy of production data, and other Pods can reach a Pod IP. This policy
+# selects every Pod in the scratch namespace and allows no ingress and no egress, so it covers the
+# Postgres and the Mongo scratch Pods. Nothing here needs the Pod network: `kubectl exec` and
+# `kubectl cp` go through the API server and the kubelet, the node pulls the image, and both the
+# pg_isready/psql calls and the mongosh calls run inside the Pod (the login proof connects to the
+# Pod's own address from inside the Pod). It is applied before any scratch Pod, also when the
+# namespace already existed, and a failure to create it fails the drill.
+ensure_scratch_ns() {
+  local out
+  create_scratch_ns || return 1
+  if ! out=$(kubectl -n "$SCRATCH_NS" apply -f - 2>&1 <<MANIFEST
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: deny-all
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+MANIFEST
+  ); then
+    echo "  ERROR creating the deny-all NetworkPolicy: $out" >&2
+    return 1
+  fi
 }
 
 ensure_scratch_pod() {
@@ -578,7 +610,10 @@ while IFS= read -r target; do
     continue
   fi
 
-  ensure_scratch_ns
+  if ! ensure_scratch_ns; then
+    fail "$tns/$workload: could not prepare the scratch namespace and its deny-all NetworkPolicy"
+    continue
+  fi
   if ! ensure_scratch_pod "$scratch_pod" "$image"; then
     fail "scratch pod $scratch_pod (image $image) never became ready for $tns/$workload"
     continue
@@ -680,7 +715,10 @@ while IFS= read -r target; do
   fi
   image=$(kubectl get pod -n "$tns" "$pod" -o jsonpath='{.spec.containers[0].image}')
   scratch_pod=$(scratch_mongo_pod_for "$tns-$workload")
-  ensure_scratch_ns
+  if ! ensure_scratch_ns; then
+    fail "$tns/$workload: could not prepare the scratch namespace and its deny-all NetworkPolicy"
+    continue
+  fi
   if ! ensure_scratch_mongo_pod "$scratch_pod" "$image"; then
     fail "scratch mongo pod $scratch_pod (image $image) never became ready for $tns/$workload"
     continue

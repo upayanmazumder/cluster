@@ -86,8 +86,21 @@ def kubectl_adapter(args: list[str]) -> int:
         if '"kind": "Namespace"' in manifest:
             marker.touch()
             return 0
+        netpol = Path(os.environ["FIXTURE_NAMESPACE"] + ".netpol")
+        if "kind: NetworkPolicy" in manifest:
+            # Must select every Pod and allow no ingress and no egress.
+            if ns != "restore-test" or "podSelector: {}" not in manifest \
+                    or "- Ingress" not in manifest or "- Egress" not in manifest \
+                    or "ingress:" in manifest or "egress:" in manifest:
+                raise RuntimeError("unexpected fixture NetworkPolicy")
+            if os.environ.get("FAIL_NETPOL"):
+                return 43
+            netpol.touch()
+            return 0
         if ns != "restore-test" or "kind: Pod" not in manifest:
             raise RuntimeError("unexpected fixture manifest")
+        if not netpol.exists():
+            raise RuntimeError("scratch Pod created before the deny-all NetworkPolicy")
         run(["docker", "run", "--rm", "-d", "--name", scratch,
              "-e", "POSTGRES_PASSWORD=fixture", "-e", "POSTGRES_USER=drill", IMAGE])
         return 0
@@ -95,6 +108,7 @@ def kubectl_adapter(args: list[str]) -> int:
         subprocess.run(["docker", "rm", "-f", scratch], stdout=subprocess.DEVNULL,
                        stderr=subprocess.DEVNULL, check=False)
         marker.unlink(missing_ok=True)
+        Path(os.environ["FIXTURE_NAMESPACE"] + ".netpol").unlink(missing_ok=True)
         return 0
     if op == "cp" and len(tail) == 2:
         source, dest = tail
@@ -562,6 +576,16 @@ class BackupBehavior(unittest.TestCase):
         self.assertIn("functions and EXECUTE grants differ, 1 object(s) — missing 1: "
                       "app_rw execute public.tenant_allowed(integer)", output)
         self.assertNotIn("drill passed", output)
+
+    def test_failed_network_policy_fails_the_drill_before_any_scratch_pod(self) -> None:
+        self.script("vps-backup.sh", True)
+        output = self.script("vps-restore-test.sh", False, FAIL_NETPOL="1")
+        self.assertIn("deny-all NetworkPolicy", output)
+        self.assertNotIn("starting scratch pod", output)
+        self.assertNotIn("drill passed", output)
+        self.assertEqual(self.drill_metric.read_text(), 'vps_restore_test_last_success_timestamp{class="A"} 11\n')
+        ps = run(["docker", "ps", "-a", "--filter", "name=" + self.env["FIXTURE_SCRATCH"], "--format", "{{.Names}}"])
+        self.assertEqual(ps.stdout.strip(), "")
 
     def test_failed_dump_keeps_other_target_diagnostics(self) -> None:
         shutil.rmtree(self.raw)
